@@ -1,0 +1,183 @@
+/**
+ * AFRI TITAN Hub encrypted team sync.
+ * Bind this Apps Script to a Google Sheet owned by the company account.
+ * Saved hub content is encrypted by the browser before it reaches this script.
+ */
+function setupHubSync() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Open Apps Script from the company Google Sheet.');
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('SHEET_ID', ss.getId());
+  var sh = ss.getSheetByName('Encrypted sync') || ss.insertSheet('Encrypted sync');
+  if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, 5).setValues([['Record', 'Revision', 'IV', 'Ciphertext 1', 'Ciphertext 2']]);
+  sh.setFrozenRows(1);
+  var pw = ss.getSheetByName('Encrypted sign in') || ss.insertSheet('Encrypted sign in');
+  if (pw.getLastRow() === 0) pw.getRange(1, 1, 1, 6).setValues([['Slot', 'Login', 'Verification', 'Updated', 'IV', 'Ciphertext']]);
+  pw.setFrozenRows(1);
+  if (!props.getProperty('AUTH_HASH')) {
+    var code = Utilities.getUuid() + '-' + Utilities.getUuid();
+    props.setProperty('PAIR_CODE', code);
+    props.setProperty('PAIR_EXPIRES', String(Date.now() + 60 * 60 * 1000));
+    Logger.log('One-time pairing code (valid for one hour): ' + code);
+  } else {
+    Logger.log('Sync is already paired. No new pairing code is needed.');
+  }
+}
+function hubOutput_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function hubHash_(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function(b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function hubEqual_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (!a || !b || a.length !== b.length) return false;
+  var x = 0;
+  for (var i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+function doGet() { return hubOutput_({ok:true, service:'encrypted-sync'}); }
+
+function hubWrite_(sh, rowNumber, values) {
+  if (sh.getMaxRows() < rowNumber) sh.insertRowsAfter(sh.getMaxRows(), rowNumber - sh.getMaxRows() + 100);
+  if (sh.getMaxColumns() < values.length) sh.insertColumnsAfter(sh.getMaxColumns(), values.length - sh.getMaxColumns());
+  var range = sh.getRange(rowNumber, 1, 1, values.length);
+  range.setNumberFormat('@');
+  range.setValues([values]);
+}
+function hubRows_(sh) {
+  if (!sh) throw new Error('Run setupHubSync first');
+  return sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues() : [];
+}
+function hubPack_(s) { return 'v:' + s; }
+function hubUnpack_(s) { s = String(s || ''); return s.indexOf('v:') === 0 ? s.slice(2) : s; }
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!e || !e.postData || !e.postData.contents || e.postData.contents.length > 4000000)
+      return hubOutput_({ok:false,error:'Invalid request'});
+    var req = JSON.parse(e.postData.contents);
+    lock.waitLock(20000);
+    var props = PropertiesService.getScriptProperties();
+
+    if (req.action === 'pair') {
+      var expires = Number(props.getProperty('PAIR_EXPIRES') || 0);
+      if (props.getProperty('AUTH_HASH') || Date.now() > expires ||
+          !hubEqual_(req.code, props.getProperty('PAIR_CODE')))
+        return hubOutput_({ok:false,error:'Pairing code is invalid or expired'});
+      if (!/^[a-f0-9]{64}$/.test(String(req.authHash || '')))
+        return hubOutput_({ok:false,error:'Invalid pairing data'});
+      props.setProperty('AUTH_HASH', req.authHash);
+      props.deleteProperty('PAIR_CODE');
+      props.deleteProperty('PAIR_EXPIRES');
+      return hubOutput_({ok:true});
+    }
+
+    var ss = SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
+    var loginSheet = ss.getSheetByName('Encrypted sign in');
+
+    if (req.action === 'login') {
+      if (!/^[a-f0-9]{64}$/.test(String(req.loginId || '')) || !req.loginAuth)
+        return hubOutput_({ok:false,error:'Name or password is incorrect'});
+      var lr = hubRows_(loginSheet);
+      for (var li = 0; li < lr.length; li++) {
+        if (hubUnpack_(lr[li][1]) === req.loginId && hubEqual_(hubHash_(String(req.loginAuth)), hubUnpack_(lr[li][2])))
+          return hubOutput_({ok:true,envelope:{id:req.loginId,iv:hubUnpack_(lr[li][4]),ct:hubUnpack_(lr[li][5])}});
+      }
+      return hubOutput_({ok:false,error:'Name or password is incorrect'});
+    }
+
+    if (!req.auth || !hubEqual_(hubHash_(String(req.auth)), props.getProperty('AUTH_HASH')))
+      return hubOutput_({ok:false,error:'Not authorised'});
+
+    if (req.login && /^[a-f0-9]{64}$/.test(String(req.login.slot || '')) &&
+        /^[a-f0-9]{64}$/.test(String(req.login.authHash || '')) && hubValid_(req.login)) {
+      var loginRows = hubRows_(loginSheet), found = -1;
+      for (var q = 0; q < loginRows.length; q++) {
+        if (hubUnpack_(loginRows[q][0]) === req.login.slot) { found = q; break; }
+      }
+      if (found < 0 || String(req.login.updated || '') > String(loginRows[found][3] || '')) {
+        var L = req.login;
+        hubWrite_(loginSheet, found < 0 ? loginSheet.getLastRow() + 1 : found + 2,
+          [hubPack_(L.slot),hubPack_(L.id),hubPack_(L.authHash),String(L.updated || ''),hubPack_(L.iv),hubPack_(L.ct)]);
+      }
+    }
+
+    var cache = CacheService.getScriptCache();
+    if (req.presence && hubValid_(req.presence) && req.presence.ct.length < 20000) {
+      var members = JSON.parse(cache.get('presence-index') || '[]');
+      var pid = req.presence.id;
+      if (members.indexOf(pid) < 0 && members.length < 30) members.push(pid);
+      if (req.presence.offline) cache.remove('presence-' + pid);
+      else cache.put('presence-' + pid, JSON.stringify(req.presence), 180);
+      cache.put('presence-index', JSON.stringify(members), 21600);
+    }
+
+    var sh = ss.getSheetByName('Encrypted sync');
+    var rows = hubRows_(sh);
+    var index = {}, revision = Number(props.getProperty('REVISION') || 0);
+    rows.forEach(function(r, i) {
+      if (r[0]) index[hubUnpack_(r[0])] = i;
+      revision = Math.max(revision, Number(r[1]) || 0);
+    });
+    var conflicts = [], accepted = [];
+    var changes = Array.isArray(req.changes) ? req.changes : [];
+    if (changes.length > 100) return hubOutput_({ok:false,error:'Too many changes in one request'});
+
+    changes.forEach(function(ch) {
+      if (!hubValid_(ch)) throw new Error('Only encrypted records are accepted');
+    });
+    changes.forEach(function(ch) {
+      var i = index[ch.id];
+      var current = i === undefined ? 0 : Number(rows[i][1] || 0);
+      if (Number(ch.base || 0) !== current) {
+        if (i !== undefined) conflicts.push(hubRecord_(rows[i]));
+        return;
+      }
+      revision++;
+      var width = Math.max(5, sh.getLastColumn());
+      var row = [hubPack_(ch.id), revision, hubPack_(ch.iv)];
+      for (var p = 0; p < ch.ct.length; p += 45000) row.push(hubPack_(ch.ct.slice(p, p + 45000)));
+      while (row.length < width) row.push('');
+      if (i === undefined) { i = rows.length; index[ch.id] = i; rows.push(row); }
+      else rows[i] = row;
+      hubWrite_(sh, i + 2, row);
+      accepted.push({id:ch.id,rev:revision});
+    });
+    if (accepted.length) props.setProperty('REVISION', String(revision));
+
+    var since = Number(req.since || 0), records = [], size = 0, more = false, cursor = revision;
+    var pending = rows.filter(function(r) { return Number(r[1]) > since; })
+      .sort(function(a, b) { return Number(a[1]) - Number(b[1]); });
+    for (var k = 0; k < pending.length; k++) {
+      var rec = hubRecord_(pending[k]);
+      if (records.length && size + rec.ct.length > 1500000) {
+        more = true; cursor = records[records.length - 1].rev; break;
+      }
+      records.push(rec); size += rec.ct.length;
+    }
+    var presence = [];
+    JSON.parse(cache.get('presence-index') || '[]').forEach(function(id) {
+      var v = cache.get('presence-' + id);
+      if (v) presence.push(JSON.parse(v));
+    });
+    return hubOutput_({ok:true,revision:cursor,more:more,records:records,conflicts:conflicts,accepted:accepted,presence:presence});
+  } catch (err) {
+    return hubOutput_({ok:false,error:String(err && err.message || err)});
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+function hubValid_(r) {
+  return !!r && /^[a-f0-9]{64}$/.test(String(r.id || '')) &&
+    /^[A-Za-z0-9+/]{16}$/.test(String(r.iv || '')) &&
+    typeof r.ct === 'string' && r.ct.length >= 24 && r.ct.length <= 450000 &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(r.ct);
+}
+function hubRecord_(r) {
+  var ct = '';
+  for (var i = 3; i < r.length; i++) ct += hubUnpack_(r[i]);
+  return {id:hubUnpack_(r[0]),rev:Number(r[1]),iv:hubUnpack_(r[2]),ct:ct};
+}

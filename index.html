@@ -342,6 +342,39 @@ html.desktop .tradergrid{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr)
 html.desktop #gamebody canvas.traderchart{width:100%;height:auto;max-width:none;margin:10px 0}
 html.desktop #gamebody[data-game]{}
 @media(prefers-reduced-motion:reduce){#tab-games *,#tab-games{animation:none!important;transition:none!important}}
+
+#hubmodal .box,#hubmodal>.box{max-width:850px;width:100%;max-height:92vh;overflow:auto;text-align:left}
+#hubmodal{z-index:30;align-items:flex-start;padding-top:3vh}
+#hubmodal h2{margin:0;font-size:21px;overflow-wrap:anywhere}
+.hubmodalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+#hubmodal input,#hubmodal textarea,#hubmodal select,.hubsection input,.hubsection textarea,.hubsection select{max-width:100%;box-sizing:border-box;width:100%}
+#hubmodal .hubinline input,.hubsection .hubinline input{width:auto}
+#hubmodal pre,.hubsection pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#hubtoolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;align-items:center}
+#hubtoolbar:empty{display:none}
+html.desktop #hubtoolbar{padding-left:24px;padding-right:24px}
+.hubsection>summary{cursor:pointer;font-weight:700;color:var(--gold2);padding:6px 0}
+.hubsectionbody{margin-top:10px}
+.hubitem{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+.hubitem:first-child{border-top:0}
+.hubgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.hubgrid>*{min-width:0}
+.hubactions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hubstat{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.hubstat b{display:block;font-size:24px;color:var(--gold2)}
+.warnbox.hubred{border:2px solid var(--red);color:#ffb3aa;font-weight:600}
+.hubscroll{overflow-x:auto;max-width:100%}
+.hubscroll table{width:100%;border-collapse:collapse}
+.hubscroll th,.hubscroll td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+
+
+html.hub-light{--bg:#f5f1e8;--card:#fffdf8;--card2:#eee8db;--line:#c9bea8;--txt:#211e18;--mut:#625b4e;--gold:#805b0b;--gold2:#765308;--red:#b3332b;--green:#247342;--blue:#245f98;color-scheme:light}
+html.hub-light header.top,html.hub-light nav.tabs{background:#fffdf8}
+html.hub-light .btn.primary{color:#fff}
+html.hub-light .guide{background:rgba(30,27,20,.65)}
+html.hub-light .warnbox.hubred{color:#9c241c}
+html.hub-dark{color-scheme:dark}
+body{zoom:var(--hubzoom,1)}
 </style>
 </head>
 <body>
@@ -428,7 +461,10 @@ function loadState(){
 }
 function saveState(){
  manualDncCache=null;
- try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); return true; } catch(e){ return false; }
+ var ok=false;
+ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); ok=true; } catch(e){ ok=false; }
+ if(!hubApplyingRemote && typeof hubHook==='function' && DATA)hubHook('saved');
+ return ok;
 }
 function ls(id){ if(!state.leads[id]) state.leads[id] = {}; return state.leads[id]; }
 function touch(id){ state.updated[id] = new Date().toISOString(); }
@@ -444,6 +480,687 @@ function member(id){ for (var i=0;i<DATA.team.length;i++) if (DATA.team[i].id ==
 function memberName(id){ var m = member(id); return m ? m.name : ''; }
 function me(){ return member(ME) || DATA.team[0]; }
 
+
+// ---------- Shared upgrade features ----------
+var hubApplyingRemote=false, hubAPI={}, hubLeadContext='';
+function sharedAll(){if(!state.shared||typeof state.shared!=='object')state.shared={};return state.shared;}
+function sharedGet(k){var v=sharedAll()[k];return v&&!v.deleted?v:null;}
+function sharedList(type,lead){
+ var s=sharedAll();
+ return Object.keys(s).map(function(k){return s[k];}).filter(function(v){return v&&!v.deleted&&v.type===type&&(lead===undefined||v.lead===lead);});
+}
+function sharedSet(k,type,value,lead,noSave){
+ var old=sharedAll()[k],now=monoTime(old&&old.updated);
+ var v=Object.assign({},value||{},{key:k,type:type,by:ME,updated:now});
+ if(lead!==undefined)v.lead=lead;
+ sharedAll()[k]=v;
+ if(!noSave)saveState();
+ return v;
+}
+function hubId(){return Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(6))).map(function(b){return b.toString(16).padStart(2,'0');}).join('');}
+function addLeadActivity(id,text){
+ var k='activity:'+hubId();
+ return sharedSet(k,'activity',{text:text,at:new Date().toISOString()},id,true);
+}
+function leadLock(lead){
+ if(!lead)return null;
+ var s=state.leads[lead.id]||{};
+ if(s.contactLock&&s.contactLock.by&&s.contactLock.until){
+   if(Date.parse(s.contactLock.until)>Date.now())return s.contactLock;
+   return null;
+ }
+ if(s.contactLockCleared)return null;
+ var sent=s.sentDate||lead.sentDate||'';
+ var who=s.sentBy||s.assignee||lead.assignee||'';
+ if(sent&&who&&(s.status||lead.status)!=='not_sent'){
+   var end=Date.parse(addDays(sent,7)+'T00:00:00');
+   if(end>Date.now())return {by:who,since:sent,until:new Date(end).toISOString()};
+ }
+ return null;
+}
+function lockedByOther(lead){var l=leadLock(lead);return l&&l.by!==ME?l:null;}
+function lockText(l){return 'Reserved for '+(memberName(l.by)||'a teammate')+' until '+localDay(l.until)+'. Ask for a handover if needed.';}
+function reserveLead(lead){
+ if(!lead||dncHit(lead)||lead.localNew)return;
+ var current=leadLock(lead);
+ if(current)return;
+ var x=ls(lead.id),now=new Date();
+ x.contactLock={by:ME,since:now.toISOString(),until:new Date(now.getTime()+7*86400000).toISOString()};
+ x.contactLockCleared=false;
+ touch(lead.id);
+}
+function hubSafeUrl(u){
+ try{var x=new URL(String(u||''));return x.protocol==='https:'||x.protocol==='http:'?x.href:'';}catch(e){return '';}
+}
+function hubTime(iso){
+ if(!iso)return '';
+ var d=new Date(iso);if(isNaN(d))return String(iso);
+ return d.toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' SAST';
+}
+function hubModal(title,html){
+ var box=byId('hubmodal');
+ if(!box){
+   box=document.createElement('div');box.id='hubmodal';box.className='guide';
+   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+   document.body.appendChild(box);
+ }
+ box.setAttribute('aria-label',title);
+ box.innerHTML='<div class="box"><div class="hubmodalhead"><h2>'+esc(title)+'</h2><button type="button" class="btn small" data-hubclose="1">Close</button></div><div id="hubmodalbody">'+html+'</div></div>';
+ return byId('hubmodalbody');
+}
+function closeHubModal(){var b=byId('hubmodal');if(b)b.remove();}
+function hubValue(root,selector){var e=typeof root==='string'?document.querySelector(root):root;return e&&selector?(e.querySelector(selector)||{}).value||'':(e||{}).value||'';}
+function hubBlock(tab,id,title,module,fn,open){
+ return '<details class="card hubsection" id="'+id+'" data-hubmodule="'+module+'" data-hubfn="'+fn+'"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div class="hubsectionbody"></div></details>';
+}
+function runHubSection(el){
+ if(!el||!DATA)return;
+ var mod=el.getAttribute('data-hubmodule'),fn=el.getAttribute('data-hubfn');
+ withHubModule(mod,function(){
+   if(!el.isConnected||!DATA)return;
+   var body=el.querySelector(':scope > .hubsectionbody');
+   if(body&&hubAPI[fn])hubAPI[fn](body);
+ });
+}
+document.addEventListener('toggle',function(ev){
+ var t=ev.target;
+ if(t&&t.matches&&t.matches('details[data-hubmodule]')&&t.open)runHubSection(t);
+},true);
+function openLeadWorkspace(id){
+ var lead=findLead(id);if(!lead)return;
+ hubLeadContext=id;
+ hubModal(lead.company,'<div class="note">Loading lead tools...</div>');
+ withHubModule('hub-team',function(){if(byId('hubmodal')&&hubLeadContext===id)hubAPI.leadWorkspace(id);});
+}
+document.addEventListener('click',function(ev){
+ if(ev.target.closest('[data-hubclose]')){closeHubModal();return;}
+ if(!DATA)return;
+ var w=ev.target.closest('[data-leadtools]');
+ if(w){openLeadWorkspace(w.getAttribute('data-leadtools'));return;}
+ var m=ev.target.closest('[data-hubopen]');
+ if(m){
+   var mod=m.getAttribute('data-hubopen'),fn=m.getAttribute('data-fn');
+   withHubModule(mod,function(){if(hubAPI[fn])hubAPI[fn](m);});
+ }
+},true);
+
+// Enforce reservations before any contact action runs.
+window.addEventListener('click',function(ev){
+ if(!DATA||!ev.target.closest)return;
+ var a=ev.target.closest('a,button');if(!a)return;
+ var card=a.closest('[data-id]');
+ var id=a.getAttribute('data-source')||a.getAttribute('data-mailkey')&&findLead(a.getAttribute('data-mailkey'))&&a.getAttribute('data-mailkey')||a.getAttribute('data-id')||a.getAttribute('data-call')||a.getAttribute('data-linkedin')||a.getAttribute('data-lead')||(card&&card.getAttribute('data-id'));
+ var href=a.getAttribute('href')||'';
+ var contact=a.hasAttribute('data-webmail')||a.hasAttribute('data-linkedin')||a.hasAttribute('data-form')||a.hasAttribute('data-call')||
+   /^(mailto:|tel:|https:\/\/wa\.me\/)/.test(href)||
+   (a.getAttribute('data-act')==='copy')||
+   (a.id==='manuallinkedin');
+ if(!id&&a.id==='manuallinkedin')id=hubLeadContext;
+ if(!contact||!id)return;
+ var lead=findLead(id);if(!lead)return;
+ var lock=lockedByOther(lead);
+ var restriction=hubHook('leadRestriction',lead).filter(function(x){return typeof x==='string'&&x;})[0];
+ if(lock||restriction){
+   ev.preventDefault();ev.stopImmediatePropagation();
+   toast(lock?lockText(lock):restriction);
+   return;
+ }
+ hubLeadContext=id;
+},true);
+
+
+var hubSections={};
+function hubAddSections(tab){
+ if(!DATA)return;
+ var root=byId('tab-'+tab);if(!root)return;
+ Array.prototype.forEach.call(root.querySelectorAll(':scope > .hubsections'),function(e){e.remove();});
+ var list=hubSections[tab]||[],html='';
+ list.forEach(function(x){
+   if(x.only&&x.only.indexOf(ME)<0)return;
+   html+=hubBlock(tab,x.id,x.title,x.module,x.fn,false);
+ });
+ var extra=hubHook('tabTop',tab).join('');
+ if(extra)root.insertAdjacentHTML('afterbegin',extra);
+ if(html){
+   var wrap='<div class="hubsections">'+html+'</div>';
+   if(tab==='team'){
+     var first=root.querySelector('h2');
+     if(first)first.insertAdjacentHTML('afterend',wrap);else root.insertAdjacentHTML('afterbegin',wrap);
+   }else root.insertAdjacentHTML('beforeend',wrap);
+ }
+ 
+}
+function addHubSection(tab,id,title,module,fn,only){
+ hubSections[tab]=hubSections[tab]||[];
+ hubSections[tab].push({id:id,title:title,module:module,fn:fn,only:only||null});
+}
+addHubSection('team','hub-sync-section','Automatic team sync','hub-team','syncPanel');
+addHubSection('team','hub-presence-section','Who is working on what','hub-team','presencePanel');
+addHubSection('team','hub-mentions-section','Mentions and handovers for me','hub-team','inboxPanel');
+addHubSection('team','hub-summary-section','Daily team summary','hub-team','summaryPanel');
+addHubSection('team','hub-dashboard-section','Team dashboard','hub-team','dashboardPanel',['zeyad','lucky']);
+
+var hubPublicEndpoint=null;
+function hubValidSyncUrl(u){return /^https:\/\/script\.google\.com\/(?:u\/\d+\/)?(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(u||''));}
+function hubSyncKnown(){
+ try{
+  var c=JSON.parse(localStorage.getItem('afriTitanHubSync.v1')||'{}');
+  if(c.enabled===false)return false;
+  return !!(hubValidSyncUrl(c.url)||(DATA&&hubValidSyncUrl(DATA.syncUrl))||hubPublicEndpoint);
+ }catch(e){return false;}
+}
+async function hubEndpoint(data,ignoreDisabled){
+ var c={};try{c=JSON.parse(localStorage.getItem('afriTitanHubSync.v1')||'{}');}catch(e){}
+ if(c.enabled===false&&!ignoreDisabled)return '';
+ if(hubValidSyncUrl(c.url))return c.url;
+ if(data&&hubValidSyncUrl(data.syncUrl))return data.syncUrl;
+ if(hubPublicEndpoint===null){
+  try{
+   var r=await fetch('sync-endpoint.json',{cache:'no-cache'});
+   var d=r.ok?await r.json():{};
+   hubPublicEndpoint=hubValidSyncUrl(d.url)?d.url:'';
+  }catch(e){return '';}
+ }
+ return hubPublicEndpoint||'';
+}
+(function captureSyncLink(){
+ if(location.hash.indexOf('#hubsync=')!==0)return;
+ try{
+  var u=decodeURIComponent(location.hash.slice(9));
+  if(hubValidSyncUrl(u)){
+   var c=JSON.parse(localStorage.getItem('afriTitanHubSync.v1')||'{}');
+   if(!c.url||c.url===u){c.url=u;c.enabled=true;c.records=c.records||{};c.revision=c.revision||0;localStorage.setItem('afriTitanHubSync.v1',JSON.stringify(c));}
+  }
+ }catch(e){}
+ history.replaceState(null,'',location.pathname+location.search);
+})();
+
+async function hubRememberPassword(id,password,raw){
+ if(!password)return;
+ if(!await hubEndpoint(DATA))return;
+ var copy=new Uint8Array(raw);
+ try{
+  await loadHubModule('hub-team');
+  var profiles=loadProfiles(),logins={};
+  try{logins=JSON.parse(localStorage.getItem('afriTitanHubLogin.v1')||'{}');}catch(e){}
+  if(profiles[id]&&(!logins[id]||logins[id].wrappedKey!==profiles[id].wrappedKey))
+    await hubAPI.makeLogin(id,password,copy);
+ }catch(e){console.error('Cross device password setup will be retried at the next sign in.');}
+ finally{wipe(copy);}
+}
+
+function withHubModuleLogin(url,name){
+ loadHubModule('hub-team').then(function(ok){
+  if(ok)hubAPI.showDeviceLogin(url,name||'');
+ }).catch(function(){msg('Could not load sign in. Check your connection and try again.');});
+}
+function hubStarted(){
+ var header=document.querySelector('header.top');
+ if(header&&!byId('hubtoolbar')){
+   var bar=document.createElement('div');bar.id='hubtoolbar';
+   var main=document.querySelector('#app main.wrap');main.insertBefore(bar,main.firstChild);
+ }
+ renderHubToolbar();
+ setTimeout(function(){
+   if(!DATA||!SESSION)return;
+   hubHook('started');
+   hubEndpoint(DATA).then(function(url){
+    if(!DATA||!SESSION)return;
+    if(url)return loadHubModule('hub-team').then(function(ok){if(ok&&DATA){renderHubToolbar();hubAPI.startSync();}});
+   }).catch(function(e){console.error(e);});
+ },300);
+}
+function renderHubToolbar(){
+ var bar=byId('hubtoolbar');if(!bar||!DATA)return;
+ bar.innerHTML=hubHook('toolbar').join('')+
+ '<button type="button" class="btn small" data-hubopen="hub-system" data-fn="displayPanel">Display and offline</button>';
+}
+
+
+
+
+
+
+/* LAZY BRIDGE START */
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-system": "2ef2b78b6b84"};
+
+var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
+function loadHubModule(name){
+ if(lazyLoaded[name])return Promise.resolve(true);
+ if(lazyLoading[name])return lazyLoading[name];
+ if(!lazyManifest[name])return Promise.resolve(false);
+ lazyLoading[name]=new Promise(function(resolve,reject){
+  var el=document.createElement('script');
+  el.src=name+'.js?v='+lazyManifest[name];
+  el.onload=function(){
+   try{
+    if(!lazyEnv)lazyEnv=Object.defineProperties({},{
+ACTIVE_KEY:{enumerable:true,configurable:true,get:function(){try{return ACTIVE_KEY;}catch(e){return undefined;}},set:function(v){ACTIVE_KEY=v;}},
+BOARD_STAGES:{enumerable:true,configurable:true,get:function(){try{return BOARD_STAGES;}catch(e){return undefined;}},set:function(v){BOARD_STAGES=v;}},
+BUTTON_HELP:{enumerable:true,configurable:true,get:function(){try{return BUTTON_HELP;}catch(e){return undefined;}},set:function(v){BUTTON_HELP=v;}},
+CALL_FIELDS:{enumerable:true,configurable:true,get:function(){try{return CALL_FIELDS;}catch(e){return undefined;}},set:function(v){CALL_FIELDS=v;}},
+COUNTRY_MARKETS:{enumerable:true,configurable:true,get:function(){try{return COUNTRY_MARKETS;}catch(e){return undefined;}},set:function(v){COUNTRY_MARKETS=v;}},
+DATA:{enumerable:true,configurable:true,get:function(){try{return DATA;}catch(e){return undefined;}},set:function(v){DATA=v;}},
+DEAL_STAGES:{enumerable:true,configurable:true,get:function(){try{return DEAL_STAGES;}catch(e){return undefined;}},set:function(v){DEAL_STAGES=v;}},
+ENC:{enumerable:true,configurable:true,get:function(){try{return ENC;}catch(e){return undefined;}},set:function(v){ENC=v;}},
+ENGLISH_X:{enumerable:true,configurable:true,get:function(){try{return ENGLISH_X;}catch(e){return undefined;}},set:function(v){ENGLISH_X=v;}},
+EXTRA_REF:{enumerable:true,configurable:true,get:function(){try{return EXTRA_REF;}catch(e){return undefined;}},set:function(v){EXTRA_REF=v;}},
+G:{enumerable:true,configurable:true,get:function(){try{return G;}catch(e){return undefined;}},set:function(v){G=v;}},
+GAMES:{enumerable:true,configurable:true,get:function(){try{return GAMES;}catch(e){return undefined;}},set:function(v){GAMES=v;}},
+GAME_LEVELS:{enumerable:true,configurable:true,get:function(){try{return GAME_LEVELS;}catch(e){return undefined;}},set:function(v){GAME_LEVELS=v;}},
+GRADE_X:{enumerable:true,configurable:true,get:function(){try{return GRADE_X;}catch(e){return undefined;}},set:function(v){GRADE_X=v;}},
+IDLE_MS:{enumerable:true,configurable:true,get:function(){try{return IDLE_MS;}catch(e){return undefined;}},set:function(v){IDLE_MS=v;}},
+LIMITS_KEY:{enumerable:true,configurable:true,get:function(){try{return LIMITS_KEY;}catch(e){return undefined;}},set:function(v){LIMITS_KEY=v;}},
+LOCK_NOTE:{enumerable:true,configurable:true,get:function(){try{return LOCK_NOTE;}catch(e){return undefined;}},set:function(v){LOCK_NOTE=v;}},
+ME:{enumerable:true,configurable:true,get:function(){try{return ME;}catch(e){return undefined;}},set:function(v){ME=v;}},
+MORNING_LINES:{enumerable:true,configurable:true,get:function(){try{return MORNING_LINES;}catch(e){return undefined;}},set:function(v){MORNING_LINES=v;}},
+N:{enumerable:true,configurable:true,get:function(){try{return N;}catch(e){return undefined;}},set:function(v){N=v;}},
+NCNDA_STAGES:{enumerable:true,configurable:true,get:function(){try{return NCNDA_STAGES;}catch(e){return undefined;}},set:function(v){NCNDA_STAGES=v;}},
+NC_STAGES:{enumerable:true,configurable:true,get:function(){try{return NC_STAGES;}catch(e){return undefined;}},set:function(v){NC_STAGES=v;}},
+NOWISO:{enumerable:true,configurable:true,get:function(){try{return NOWISO;}catch(e){return undefined;}},set:function(v){NOWISO=v;}},
+PASS_KEY:{enumerable:true,configurable:true,get:function(){try{return PASS_KEY;}catch(e){return undefined;}},set:function(v){PASS_KEY=v;}},
+PENDING:{enumerable:true,configurable:true,get:function(){try{return PENDING;}catch(e){return undefined;}},set:function(v){PENDING=v;}},
+PERSONAL_ITER:{enumerable:true,configurable:true,get:function(){try{return PERSONAL_ITER;}catch(e){return undefined;}},set:function(v){PERSONAL_ITER=v;}},
+POINT_NAMES:{enumerable:true,configurable:true,get:function(){try{return POINT_NAMES;}catch(e){return undefined;}},set:function(v){POINT_NAMES=v;}},
+POINT_VALUES:{enumerable:true,configurable:true,get:function(){try{return POINT_VALUES;}catch(e){return undefined;}},set:function(v){POINT_VALUES=v;}},
+PORTS_X:{enumerable:true,configurable:true,get:function(){try{return PORTS_X;}catch(e){return undefined;}},set:function(v){PORTS_X=v;}},
+PRICE_FIELDS:{enumerable:true,configurable:true,get:function(){try{return PRICE_FIELDS;}catch(e){return undefined;}},set:function(v){PRICE_FIELDS=v;}},
+PROFILE_FIELDS:{enumerable:true,configurable:true,get:function(){try{return PROFILE_FIELDS;}catch(e){return undefined;}},set:function(v){PROFILE_FIELDS=v;}},
+PROFILE_KEY:{enumerable:true,configurable:true,get:function(){try{return PROFILE_KEY;}catch(e){return undefined;}},set:function(v){PROFILE_KEY=v;}},
+QUIZ_X:{enumerable:true,configurable:true,get:function(){try{return QUIZ_X;}catch(e){return undefined;}},set:function(v){QUIZ_X=v;}},
+SCAM_X:{enumerable:true,configurable:true,get:function(){try{return SCAM_X;}catch(e){return undefined;}},set:function(v){SCAM_X=v;}},
+SERVICES:{enumerable:true,configurable:true,get:function(){try{return SERVICES;}catch(e){return undefined;}},set:function(v){SERVICES=v;}},
+SESSION:{enumerable:true,configurable:true,get:function(){try{return SESSION;}catch(e){return undefined;}},set:function(v){SESSION=v;}},
+STAGE_DOCS:{enumerable:true,configurable:true,get:function(){try{return STAGE_DOCS;}catch(e){return undefined;}},set:function(v){STAGE_DOCS=v;}},
+STATE_KEY:{enumerable:true,configurable:true,get:function(){try{return STATE_KEY;}catch(e){return undefined;}},set:function(v){STATE_KEY=v;}},
+TABS:{enumerable:true,configurable:true,get:function(){try{return TABS;}catch(e){return undefined;}},set:function(v){TABS=v;}},
+TOOLS:{enumerable:true,configurable:true,get:function(){try{return TOOLS;}catch(e){return undefined;}},set:function(v){TOOLS=v;}},
+TRANSLATIONS_X:{enumerable:true,configurable:true,get:function(){try{return TRANSLATIONS_X;}catch(e){return undefined;}},set:function(v){TRANSLATIONS_X=v;}},
+WHO_KEY:{enumerable:true,configurable:true,get:function(){try{return WHO_KEY;}catch(e){return undefined;}},set:function(v){WHO_KEY=v;}},
+X:{enumerable:true,configurable:true,get:function(){try{return X;}catch(e){return undefined;}},set:function(v){X=v;}},
+XSCRIPTS:{enumerable:true,configurable:true,get:function(){try{return XSCRIPTS;}catch(e){return undefined;}},set:function(v){XSCRIPTS=v;}},
+XT:{enumerable:true,configurable:true,get:function(){try{return XT;}catch(e){return undefined;}},set:function(v){XT=v;}},
+_origShow:{enumerable:true,configurable:true,get:function(){try{return _origShow;}catch(e){return undefined;}},set:function(v){_origShow=v;}},
+_renderToday:{enumerable:true,configurable:true,get:function(){try{return _renderToday;}catch(e){return undefined;}},set:function(v){_renderToday=v;}},
+activeProfile:{enumerable:true,configurable:true,get:function(){try{return activeProfile;}catch(e){return undefined;}},set:function(v){activeProfile=v;}},
+addDays:{enumerable:true,configurable:true,get:function(){try{return addDays;}catch(e){return undefined;}},set:function(v){addDays=v;}},
+addHubSection:{enumerable:true,configurable:true,get:function(){try{return addHubSection;}catch(e){return undefined;}},set:function(v){addHubSection=v;}},
+addLeadActivity:{enumerable:true,configurable:true,get:function(){try{return addLeadActivity;}catch(e){return undefined;}},set:function(v){addLeadActivity=v;}},
+addX:{enumerable:true,configurable:true,get:function(){try{return addX;}catch(e){return undefined;}},set:function(v){addX=v;}},
+applyLocks:{enumerable:true,configurable:true,get:function(){try{return applyLocks;}catch(e){return undefined;}},set:function(v){applyLocks=v;}},
+authForm:{enumerable:true,configurable:true,get:function(){try{return authForm;}catch(e){return undefined;}},set:function(v){authForm=v;}},
+authGen:{enumerable:true,configurable:true,get:function(){try{return authGen;}catch(e){return undefined;}},set:function(v){authGen=v;}},
+award:{enumerable:true,configurable:true,get:function(){try{return award;}catch(e){return undefined;}},set:function(v){award=v;}},
+awardExistingNcnda:{enumerable:true,configurable:true,get:function(){try{return awardExistingNcnda;}catch(e){return undefined;}},set:function(v){awardExistingNcnda=v;}},
+b64:{enumerable:true,configurable:true,get:function(){try{return b64;}catch(e){return undefined;}},set:function(v){b64=v;}},
+backupLead:{enumerable:true,configurable:true,get:function(){try{return backupLead;}catch(e){return undefined;}},set:function(v){backupLead=v;}},
+badgesX:{enumerable:true,configurable:true,get:function(){try{return badgesX;}catch(e){return undefined;}},set:function(v){badgesX=v;}},
+bindStrength:{enumerable:true,configurable:true,get:function(){try{return bindStrength;}catch(e){return undefined;}},set:function(v){bindStrength=v;}},
+blockCheck:{enumerable:true,configurable:true,get:function(){try{return blockCheck;}catch(e){return undefined;}},set:function(v){blockCheck=v;}},
+bounceBanner:{enumerable:true,configurable:true,get:function(){try{return bounceBanner;}catch(e){return undefined;}},set:function(v){bounceBanner=v;}},
+bouncesMarkedToday:{enumerable:true,configurable:true,get:function(){try{return bouncesMarkedToday;}catch(e){return undefined;}},set:function(v){bouncesMarkedToday=v;}},
+builderOut:{enumerable:true,configurable:true,get:function(){try{return builderOut;}catch(e){return undefined;}},set:function(v){builderOut=v;}},
+burst:{enumerable:true,configurable:true,get:function(){try{return burst;}catch(e){return undefined;}},set:function(v){burst=v;}},
+busy:{enumerable:true,configurable:true,get:function(){try{return busy;}catch(e){return undefined;}},set:function(v){busy=v;}},
+buttonHelp:{enumerable:true,configurable:true,get:function(){try{return buttonHelp;}catch(e){return undefined;}},set:function(v){buttonHelp=v;}},
+byId:{enumerable:true,configurable:true,get:function(){try{return byId;}catch(e){return undefined;}},set:function(v){byId=v;}},
+bytes:{enumerable:true,configurable:true,get:function(){try{return bytes;}catch(e){return undefined;}},set:function(v){bytes=v;}},
+calendarX:{enumerable:true,configurable:true,get:function(){try{return calendarX;}catch(e){return undefined;}},set:function(v){calendarX=v;}},
+canvasX:{enumerable:true,configurable:true,get:function(){try{return canvasX;}catch(e){return undefined;}},set:function(v){canvasX=v;}},
+capBox:{enumerable:true,configurable:true,get:function(){try{return capBox;}catch(e){return undefined;}},set:function(v){capBox=v;}},
+ccFor:{enumerable:true,configurable:true,get:function(){try{return ccFor;}catch(e){return undefined;}},set:function(v){ccFor=v;}},
+celebrate:{enumerable:true,configurable:true,get:function(){try{return celebrate;}catch(e){return undefined;}},set:function(v){celebrate=v;}},
+chainGame:{enumerable:true,configurable:true,get:function(){try{return chainGame;}catch(e){return undefined;}},set:function(v){chainGame=v;}},
+changeDealTask:{enumerable:true,configurable:true,get:function(){try{return changeDealTask;}catch(e){return undefined;}},set:function(v){changeDealTask=v;}},
+changeLead:{enumerable:true,configurable:true,get:function(){try{return changeLead;}catch(e){return undefined;}},set:function(v){changeLead=v;}},
+checkIdle:{enumerable:true,configurable:true,get:function(){try{return checkIdle;}catch(e){return undefined;}},set:function(v){checkIdle=v;}},
+checkNewPw:{enumerable:true,configurable:true,get:function(){try{return checkNewPw;}catch(e){return undefined;}},set:function(v){checkNewPw=v;}},
+checklist:{enumerable:true,configurable:true,get:function(){try{return checklist;}catch(e){return undefined;}},set:function(v){checklist=v;}},
+clearHub:{enumerable:true,configurable:true,get:function(){try{return clearHub;}catch(e){return undefined;}},set:function(v){clearHub=v;}},
+clearPending:{enumerable:true,configurable:true,get:function(){try{return clearPending;}catch(e){return undefined;}},set:function(v){clearPending=v;}},
+cloneX:{enumerable:true,configurable:true,get:function(){try{return cloneX;}catch(e){return undefined;}},set:function(v){cloneX=v;}},
+closeHubModal:{enumerable:true,configurable:true,get:function(){try{return closeHubModal;}catch(e){return undefined;}},set:function(v){closeHubModal=v;}},
+commodityCheck:{enumerable:true,configurable:true,get:function(){try{return commodityCheck;}catch(e){return undefined;}},set:function(v){commodityCheck=v;}},
+commodityData:{enumerable:true,configurable:true,get:function(){try{return commodityData;}catch(e){return undefined;}},set:function(v){commodityData=v;}},
+commodityFilter:{enumerable:true,configurable:true,get:function(){try{return commodityFilter;}catch(e){return undefined;}},set:function(v){commodityFilter=v;}},
+commodityLeads:{enumerable:true,configurable:true,get:function(){try{return commodityLeads;}catch(e){return undefined;}},set:function(v){commodityLeads=v;}},
+commodityLink:{enumerable:true,configurable:true,get:function(){try{return commodityLink;}catch(e){return undefined;}},set:function(v){commodityLink=v;}},
+commodityNormal:{enumerable:true,configurable:true,get:function(){try{return commodityNormal;}catch(e){return undefined;}},set:function(v){commodityNormal=v;}},
+commodityPrice:{enumerable:true,configurable:true,get:function(){try{return commodityPrice;}catch(e){return undefined;}},set:function(v){commodityPrice=v;}},
+commodityRequest:{enumerable:true,configurable:true,get:function(){try{return commodityRequest;}catch(e){return undefined;}},set:function(v){commodityRequest=v;}},
+companyCounts:{enumerable:true,configurable:true,get:function(){try{return companyCounts;}catch(e){return undefined;}},set:function(v){companyCounts=v;}},
+convoyGame:{enumerable:true,configurable:true,get:function(){try{return convoyGame;}catch(e){return undefined;}},set:function(v){convoyGame=v;}},
+copyBtn:{enumerable:true,configurable:true,get:function(){try{return copyBtn;}catch(e){return undefined;}},set:function(v){copyBtn=v;}},
+copyLinkedIn:{enumerable:true,configurable:true,get:function(){try{return copyLinkedIn;}catch(e){return undefined;}},set:function(v){copyLinkedIn=v;}},
+copyText:{enumerable:true,configurable:true,get:function(){try{return copyText;}catch(e){return undefined;}},set:function(v){copyText=v;}},
+countUse:{enumerable:true,configurable:true,get:function(){try{return countUse;}catch(e){return undefined;}},set:function(v){countUse=v;}},
+csvX:{enumerable:true,configurable:true,get:function(){try{return csvX;}catch(e){return undefined;}},set:function(v){csvX=v;}},
+currentTab:{enumerable:true,configurable:true,get:function(){try{return currentTab;}catch(e){return undefined;}},set:function(v){currentTab=v;}},
+dailyChallenge:{enumerable:true,configurable:true,get:function(){try{return dailyChallenge;}catch(e){return undefined;}},set:function(v){dailyChallenge=v;}},
+daysBetween:{enumerable:true,configurable:true,get:function(){try{return daysBetween;}catch(e){return undefined;}},set:function(v){daysBetween=v;}},
+dealCard:{enumerable:true,configurable:true,get:function(){try{return dealCard;}catch(e){return undefined;}},set:function(v){dealCard=v;}},
+dealOwner:{enumerable:true,configurable:true,get:function(){try{return dealOwner;}catch(e){return undefined;}},set:function(v){dealOwner=v;}},
+dealTaskDone:{enumerable:true,configurable:true,get:function(){try{return dealTaskDone;}catch(e){return undefined;}},set:function(v){dealTaskDone=v;}},
+decorateDesktop:{enumerable:true,configurable:true,get:function(){try{return decorateDesktop;}catch(e){return undefined;}},set:function(v){decorateDesktop=v;}},
+deriveWrap:{enumerable:true,configurable:true,get:function(){try{return deriveWrap;}catch(e){return undefined;}},set:function(v){deriveWrap=v;}},
+desktopBreakpointChanged:{enumerable:true,configurable:true,get:function(){try{return desktopBreakpointChanged;}catch(e){return undefined;}},set:function(v){desktopBreakpointChanged=v;}},
+desktopEmailUse:{enumerable:true,configurable:true,get:function(){try{return desktopEmailUse;}catch(e){return undefined;}},set:function(v){desktopEmailUse=v;}},
+desktopRenderTeam:{enumerable:true,configurable:true,get:function(){try{return desktopRenderTeam;}catch(e){return undefined;}},set:function(v){desktopRenderTeam=v;}},
+desktopReturnFocus:{enumerable:true,configurable:true,get:function(){try{return desktopReturnFocus;}catch(e){return undefined;}},set:function(v){desktopReturnFocus=v;}},
+desktopShowTab:{enumerable:true,configurable:true,get:function(){try{return desktopShowTab;}catch(e){return undefined;}},set:function(v){desktopShowTab=v;}},
+desktopStartGame:{enumerable:true,configurable:true,get:function(){try{return desktopStartGame;}catch(e){return undefined;}},set:function(v){desktopStartGame=v;}},
+desktopWidth:{enumerable:true,configurable:true,get:function(){try{return desktopWidth;}catch(e){return undefined;}},set:function(v){desktopWidth=v;}},
+destroyGame:{enumerable:true,configurable:true,get:function(){try{return destroyGame;}catch(e){return undefined;}},set:function(v){destroyGame=v;}},
+dieselGame:{enumerable:true,configurable:true,get:function(){try{return dieselGame;}catch(e){return undefined;}},set:function(v){dieselGame=v;}},
+diffValue:{enumerable:true,configurable:true,get:function(){try{return diffValue;}catch(e){return undefined;}},set:function(v){diffValue=v;}},
+dismissedLeads:{enumerable:true,configurable:true,get:function(){try{return dismissedLeads;}catch(e){return undefined;}},set:function(v){dismissedLeads=v;}},
+dismissedSkipped:{enumerable:true,configurable:true,get:function(){try{return dismissedSkipped;}catch(e){return undefined;}},set:function(v){dismissedSkipped=v;}},
+dncHit:{enumerable:true,configurable:true,get:function(){try{return dncHit;}catch(e){return undefined;}},set:function(v){dncHit=v;}},
+dncIndex:{enumerable:true,configurable:true,get:function(){try{return dncIndex;}catch(e){return undefined;}},set:function(v){dncIndex=v;}},
+domainX:{enumerable:true,configurable:true,get:function(){try{return domainX;}catch(e){return undefined;}},set:function(v){domainX=v;}},
+download:{enumerable:true,configurable:true,get:function(){try{return download;}catch(e){return undefined;}},set:function(v){download=v;}},
+drawHUD:{enumerable:true,configurable:true,get:function(){try{return drawHUD;}catch(e){return undefined;}},set:function(v){drawHUD=v;}},
+drawParticles:{enumerable:true,configurable:true,get:function(){try{return drawParticles;}catch(e){return undefined;}},set:function(v){drawParticles=v;}},
+drawRoad:{enumerable:true,configurable:true,get:function(){try{return drawRoad;}catch(e){return undefined;}},set:function(v){drawRoad=v;}},
+drawRoadObject:{enumerable:true,configurable:true,get:function(){try{return drawRoadObject;}catch(e){return undefined;}},set:function(v){drawRoadObject=v;}},
+drawTruckTop:{enumerable:true,configurable:true,get:function(){try{return drawTruckTop;}catch(e){return undefined;}},set:function(v){drawTruckTop=v;}},
+dueList:{enumerable:true,configurable:true,get:function(){try{return dueList;}catch(e){return undefined;}},set:function(v){dueList=v;}},
+duplicateKeys:{enumerable:true,configurable:true,get:function(){try{return duplicateKeys;}catch(e){return undefined;}},set:function(v){duplicateKeys=v;}},
+eff:{enumerable:true,configurable:true,get:function(){try{return eff;}catch(e){return undefined;}},set:function(v){eff=v;}},
+emailParts:{enumerable:true,configurable:true,get:function(){try{return emailParts;}catch(e){return undefined;}},set:function(v){emailParts=v;}},
+emailProblem:{enumerable:true,configurable:true,get:function(){try{return emailProblem;}catch(e){return undefined;}},set:function(v){emailProblem=v;}},
+enterApp:{enumerable:true,configurable:true,get:function(){try{return enterApp;}catch(e){return undefined;}},set:function(v){enterApp=v;}},
+esc:{enumerable:true,configurable:true,get:function(){try{return esc;}catch(e){return undefined;}},set:function(v){esc=v;}},
+exportData:{enumerable:true,configurable:true,get:function(){try{return exportData;}catch(e){return undefined;}},set:function(v){exportData=v;}},
+exportRows:{enumerable:true,configurable:true,get:function(){try{return exportRows;}catch(e){return undefined;}},set:function(v){exportRows=v;}},
+exportUpdates:{enumerable:true,configurable:true,get:function(){try{return exportUpdates;}catch(e){return undefined;}},set:function(v){exportUpdates=v;}},
+fallbackCopy:{enumerable:true,configurable:true,get:function(){try{return fallbackCopy;}catch(e){return undefined;}},set:function(v){fallbackCopy=v;}},
+fetchData:{enumerable:true,configurable:true,get:function(){try{return fetchData;}catch(e){return undefined;}},set:function(v){fetchData=v;}},
+fieldX:{enumerable:true,configurable:true,get:function(){try{return fieldX;}catch(e){return undefined;}},set:function(v){fieldX=v;}},
+fill:{enumerable:true,configurable:true,get:function(){try{return fill;}catch(e){return undefined;}},set:function(v){fill=v;}},
+fillBuilderLeads:{enumerable:true,configurable:true,get:function(){try{return fillBuilderLeads;}catch(e){return undefined;}},set:function(v){fillBuilderLeads=v;}},
+filters:{enumerable:true,configurable:true,get:function(){try{return filters;}catch(e){return undefined;}},set:function(v){filters=v;}},
+findLead:{enumerable:true,configurable:true,get:function(){try{return findLead;}catch(e){return undefined;}},set:function(v){findLead=v;}},
+finishGame:{enumerable:true,configurable:true,get:function(){try{return finishGame;}catch(e){return undefined;}},set:function(v){finishGame=v;}},
+fld:{enumerable:true,configurable:true,get:function(){try{return fld;}catch(e){return undefined;}},set:function(v){fld=v;}},
+fmt:{enumerable:true,configurable:true,get:function(){try{return fmt;}catch(e){return undefined;}},set:function(v){fmt=v;}},
+followMine:{enumerable:true,configurable:true,get:function(){try{return followMine;}catch(e){return undefined;}},set:function(v){followMine=v;}},
+followText:{enumerable:true,configurable:true,get:function(){try{return followText;}catch(e){return undefined;}},set:function(v){followText=v;}},
+formX:{enumerable:true,configurable:true,get:function(){try{return formX;}catch(e){return undefined;}},set:function(v){formX=v;}},
+gameAudio:{enumerable:true,configurable:true,get:function(){try{return gameAudio;}catch(e){return undefined;}},set:function(v){gameAudio=v;}},
+gameBest:{enumerable:true,configurable:true,get:function(){try{return gameBest;}catch(e){return undefined;}},set:function(v){gameBest=v;}},
+gameBlock:{enumerable:true,configurable:true,get:function(){try{return gameBlock;}catch(e){return undefined;}},set:function(v){gameBlock=v;}},
+gameFrame:{enumerable:true,configurable:true,get:function(){try{return gameFrame;}catch(e){return undefined;}},set:function(v){gameFrame=v;}},
+gameIcon:{enumerable:true,configurable:true,get:function(){try{return gameIcon;}catch(e){return undefined;}},set:function(v){gameIcon=v;}},
+gameLevel:{enumerable:true,configurable:true,get:function(){try{return gameLevel;}catch(e){return undefined;}},set:function(v){gameLevel=v;}},
+gameMenuExtras:{enumerable:true,configurable:true,get:function(){try{return gameMenuExtras;}catch(e){return undefined;}},set:function(v){gameMenuExtras=v;}},
+gameMuteButton:{enumerable:true,configurable:true,get:function(){try{return gameMuteButton;}catch(e){return undefined;}},set:function(v){gameMuteButton=v;}},
+gameMuted:{enumerable:true,configurable:true,get:function(){try{return gameMuted;}catch(e){return undefined;}},set:function(v){gameMuted=v;}},
+gameSound:{enumerable:true,configurable:true,get:function(){try{return gameSound;}catch(e){return undefined;}},set:function(v){gameSound=v;}},
+gameTotal:{enumerable:true,configurable:true,get:function(){try{return gameTotal;}catch(e){return undefined;}},set:function(v){gameTotal=v;}},
+gameWeek:{enumerable:true,configurable:true,get:function(){try{return gameWeek;}catch(e){return undefined;}},set:function(v){gameWeek=v;}},
+grRect:{enumerable:true,configurable:true,get:function(){try{return grRect;}catch(e){return undefined;}},set:function(v){grRect=v;}},
+grText:{enumerable:true,configurable:true,get:function(){try{return grText;}catch(e){return undefined;}},set:function(v){grText=v;}},
+gradeGame:{enumerable:true,configurable:true,get:function(){try{return gradeGame;}catch(e){return undefined;}},set:function(v){gradeGame=v;}},
+gradeNumber:{enumerable:true,configurable:true,get:function(){try{return gradeNumber;}catch(e){return undefined;}},set:function(v){gradeNumber=v;}},
+hideGuide:{enumerable:true,configurable:true,get:function(){try{return hideGuide;}catch(e){return undefined;}},set:function(v){hideGuide=v;}},
+holidayList:{enumerable:true,configurable:true,get:function(){try{return holidayList;}catch(e){return undefined;}},set:function(v){holidayList=v;}},
+holidayX:{enumerable:true,configurable:true,get:function(){try{return holidayX;}catch(e){return undefined;}},set:function(v){holidayX=v;}},
+hubAPI:{enumerable:true,configurable:true,get:function(){try{return hubAPI;}catch(e){return undefined;}},set:function(v){hubAPI=v;}},
+hubAddSections:{enumerable:true,configurable:true,get:function(){try{return hubAddSections;}catch(e){return undefined;}},set:function(v){hubAddSections=v;}},
+hubApplyDisplay:{enumerable:true,configurable:true,get:function(){try{return hubApplyDisplay;}catch(e){return undefined;}},set:function(v){hubApplyDisplay=v;}},
+hubApplyingRemote:{enumerable:true,configurable:true,get:function(){try{return hubApplyingRemote;}catch(e){return undefined;}},set:function(v){hubApplyingRemote=v;}},
+hubBlock:{enumerable:true,configurable:true,get:function(){try{return hubBlock;}catch(e){return undefined;}},set:function(v){hubBlock=v;}},
+hubDisplayPrefs:{enumerable:true,configurable:true,get:function(){try{return hubDisplayPrefs;}catch(e){return undefined;}},set:function(v){hubDisplayPrefs=v;}},
+hubEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubEndpoint;}catch(e){return undefined;}},set:function(v){hubEndpoint=v;}},
+hubHook:{enumerable:true,configurable:true,get:function(){try{return hubHook;}catch(e){return undefined;}},set:function(v){hubHook=v;}},
+hubId:{enumerable:true,configurable:true,get:function(){try{return hubId;}catch(e){return undefined;}},set:function(v){hubId=v;}},
+hubLeadContext:{enumerable:true,configurable:true,get:function(){try{return hubLeadContext;}catch(e){return undefined;}},set:function(v){hubLeadContext=v;}},
+hubModal:{enumerable:true,configurable:true,get:function(){try{return hubModal;}catch(e){return undefined;}},set:function(v){hubModal=v;}},
+hubPublicEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubPublicEndpoint;}catch(e){return undefined;}},set:function(v){hubPublicEndpoint=v;}},
+hubRememberPassword:{enumerable:true,configurable:true,get:function(){try{return hubRememberPassword;}catch(e){return undefined;}},set:function(v){hubRememberPassword=v;}},
+hubSafeUrl:{enumerable:true,configurable:true,get:function(){try{return hubSafeUrl;}catch(e){return undefined;}},set:function(v){hubSafeUrl=v;}},
+hubSections:{enumerable:true,configurable:true,get:function(){try{return hubSections;}catch(e){return undefined;}},set:function(v){hubSections=v;}},
+hubStarted:{enumerable:true,configurable:true,get:function(){try{return hubStarted;}catch(e){return undefined;}},set:function(v){hubStarted=v;}},
+hubSyncKnown:{enumerable:true,configurable:true,get:function(){try{return hubSyncKnown;}catch(e){return undefined;}},set:function(v){hubSyncKnown=v;}},
+hubTime:{enumerable:true,configurable:true,get:function(){try{return hubTime;}catch(e){return undefined;}},set:function(v){hubTime=v;}},
+hubValidSyncUrl:{enumerable:true,configurable:true,get:function(){try{return hubValidSyncUrl;}catch(e){return undefined;}},set:function(v){hubValidSyncUrl=v;}},
+hubValue:{enumerable:true,configurable:true,get:function(){try{return hubValue;}catch(e){return undefined;}},set:function(v){hubValue=v;}},
+icsDate:{enumerable:true,configurable:true,get:function(){try{return icsDate;}catch(e){return undefined;}},set:function(v){icsDate=v;}},
+icsEscape:{enumerable:true,configurable:true,get:function(){try{return icsEscape;}catch(e){return undefined;}},set:function(v){icsEscape=v;}},
+icsUTC:{enumerable:true,configurable:true,get:function(){try{return icsUTC;}catch(e){return undefined;}},set:function(v){icsUTC=v;}},
+importUpdates:{enumerable:true,configurable:true,get:function(){try{return importUpdates;}catch(e){return undefined;}},set:function(v){importUpdates=v;}},
+isDesktop:{enumerable:true,configurable:true,get:function(){try{return isDesktop;}catch(e){return undefined;}},set:function(v){isDesktop=v;}},
+isImportedPartner:{enumerable:true,configurable:true,get:function(){try{return isImportedPartner;}catch(e){return undefined;}},set:function(v){isImportedPartner=v;}},
+isTraded:{enumerable:true,configurable:true,get:function(){try{return isTraded;}catch(e){return undefined;}},set:function(v){isTraded=v;}},
+isUSCanada:{enumerable:true,configurable:true,get:function(){try{return isUSCanada;}catch(e){return undefined;}},set:function(v){isUSCanada=v;}},
+jsonSafe:{enumerable:true,configurable:true,get:function(){try{return jsonSafe;}catch(e){return undefined;}},set:function(v){jsonSafe=v;}},
+lastActivity:{enumerable:true,configurable:true,get:function(){try{return lastActivity;}catch(e){return undefined;}},set:function(v){lastActivity=v;}},
+lazyLoaded:{enumerable:true,configurable:true,get:function(){try{return lazyLoaded;}catch(e){return undefined;}},set:function(v){lazyLoaded=v;}},
+lazyManifest:{enumerable:true,configurable:true,get:function(){try{return lazyManifest;}catch(e){return undefined;}},set:function(v){lazyManifest=v;}},
+leadCard:{enumerable:true,configurable:true,get:function(){try{return leadCard;}catch(e){return undefined;}},set:function(v){leadCard=v;}},
+leadLock:{enumerable:true,configurable:true,get:function(){try{return leadLock;}catch(e){return undefined;}},set:function(v){leadLock=v;}},
+leaderboardX:{enumerable:true,configurable:true,get:function(){try{return leaderboardX;}catch(e){return undefined;}},set:function(v){leaderboardX=v;}},
+legacyCopy:{enumerable:true,configurable:true,get:function(){try{return legacyCopy;}catch(e){return undefined;}},set:function(v){legacyCopy=v;}},
+letterX:{enumerable:true,configurable:true,get:function(){try{return letterX;}catch(e){return undefined;}},set:function(v){letterX=v;}},
+levelName:{enumerable:true,configurable:true,get:function(){try{return levelName;}catch(e){return undefined;}},set:function(v){levelName=v;}},
+levelX:{enumerable:true,configurable:true,get:function(){try{return levelX;}catch(e){return undefined;}},set:function(v){levelX=v;}},
+lfilters:{enumerable:true,configurable:true,get:function(){try{return lfilters;}catch(e){return undefined;}},set:function(v){lfilters=v;}},
+limitDay:{enumerable:true,configurable:true,get:function(){try{return limitDay;}catch(e){return undefined;}},set:function(v){limitDay=v;}},
+limitFor:{enumerable:true,configurable:true,get:function(){try{return limitFor;}catch(e){return undefined;}},set:function(v){limitFor=v;}},
+limitNote:{enumerable:true,configurable:true,get:function(){try{return limitNote;}catch(e){return undefined;}},set:function(v){limitNote=v;}},
+limitReached:{enumerable:true,configurable:true,get:function(){try{return limitReached;}catch(e){return undefined;}},set:function(v){limitReached=v;}},
+limitText:{enumerable:true,configurable:true,get:function(){try{return limitText;}catch(e){return undefined;}},set:function(v){limitText=v;}},
+linkBtn:{enumerable:true,configurable:true,get:function(){try{return linkBtn;}catch(e){return undefined;}},set:function(v){linkBtn=v;}},
+linkedInNotice:{enumerable:true,configurable:true,get:function(){try{return linkedInNotice;}catch(e){return undefined;}},set:function(v){linkedInNotice=v;}},
+linkedInUrl:{enumerable:true,configurable:true,get:function(){try{return linkedInUrl;}catch(e){return undefined;}},set:function(v){linkedInUrl=v;}},
+linkedLead:{enumerable:true,configurable:true,get:function(){try{return linkedLead;}catch(e){return undefined;}},set:function(v){linkedLead=v;}},
+listTool:{enumerable:true,configurable:true,get:function(){try{return listTool;}catch(e){return undefined;}},set:function(v){listTool=v;}},
+listX:{enumerable:true,configurable:true,get:function(){try{return listX;}catch(e){return undefined;}},set:function(v){listX=v;}},
+loadHubModule:{enumerable:true,configurable:true,get:function(){try{return loadHubModule;}catch(e){return undefined;}},set:function(v){loadHubModule=v;}},
+loadLimits:{enumerable:true,configurable:true,get:function(){try{return loadLimits;}catch(e){return undefined;}},set:function(v){loadLimits=v;}},
+loadProfiles:{enumerable:true,configurable:true,get:function(){try{return loadProfiles;}catch(e){return undefined;}},set:function(v){loadProfiles=v;}},
+loadState:{enumerable:true,configurable:true,get:function(){try{return loadState;}catch(e){return undefined;}},set:function(v){loadState=v;}},
+loaderGame:{enumerable:true,configurable:true,get:function(){try{return loaderGame;}catch(e){return undefined;}},set:function(v){loaderGame=v;}},
+localDay:{enumerable:true,configurable:true,get:function(){try{return localDay;}catch(e){return undefined;}},set:function(v){localDay=v;}},
+lockHub:{enumerable:true,configurable:true,get:function(){try{return lockHub;}catch(e){return undefined;}},set:function(v){lockHub=v;}},
+lockText:{enumerable:true,configurable:true,get:function(){try{return lockText;}catch(e){return undefined;}},set:function(v){lockText=v;}},
+lockedByOther:{enumerable:true,configurable:true,get:function(){try{return lockedByOther;}catch(e){return undefined;}},set:function(v){lockedByOther=v;}},
+logTool:{enumerable:true,configurable:true,get:function(){try{return logTool;}catch(e){return undefined;}},set:function(v){logTool=v;}},
+longestX:{enumerable:true,configurable:true,get:function(){try{return longestX;}catch(e){return undefined;}},set:function(v){longestX=v;}},
+loopGame:{enumerable:true,configurable:true,get:function(){try{return loopGame;}catch(e){return undefined;}},set:function(v){loopGame=v;}},
+ls:{enumerable:true,configurable:true,get:function(){try{return ls;}catch(e){return undefined;}},set:function(v){ls=v;}},
+mailto:{enumerable:true,configurable:true,get:function(){try{return mailto;}catch(e){return undefined;}},set:function(v){mailto=v;}},
+manualDncCache:{enumerable:true,configurable:true,get:function(){try{return manualDncCache;}catch(e){return undefined;}},set:function(v){manualDncCache=v;}},
+marketOptions:{enumerable:true,configurable:true,get:function(){try{return marketOptions;}catch(e){return undefined;}},set:function(v){marketOptions=v;}},
+marketX:{enumerable:true,configurable:true,get:function(){try{return marketX;}catch(e){return undefined;}},set:function(v){marketX=v;}},
+matchStatus:{enumerable:true,configurable:true,get:function(){try{return matchStatus;}catch(e){return undefined;}},set:function(v){matchStatus=v;}},
+me:{enumerable:true,configurable:true,get:function(){try{return me;}catch(e){return undefined;}},set:function(v){me=v;}},
+member:{enumerable:true,configurable:true,get:function(){try{return member;}catch(e){return undefined;}},set:function(v){member=v;}},
+memberName:{enumerable:true,configurable:true,get:function(){try{return memberName;}catch(e){return undefined;}},set:function(v){memberName=v;}},
+memoryGame:{enumerable:true,configurable:true,get:function(){try{return memoryGame;}catch(e){return undefined;}},set:function(v){memoryGame=v;}},
+mergeExtra:{enumerable:true,configurable:true,get:function(){try{return mergeExtra;}catch(e){return undefined;}},set:function(v){mergeExtra=v;}},
+money:{enumerable:true,configurable:true,get:function(){try{return money;}catch(e){return undefined;}},set:function(v){money=v;}},
+monoTime:{enumerable:true,configurable:true,get:function(){try{return monoTime;}catch(e){return undefined;}},set:function(v){monoTime=v;}},
+msg:{enumerable:true,configurable:true,get:function(){try{return msg;}catch(e){return undefined;}},set:function(v){msg=v;}},
+myCounters:{enumerable:true,configurable:true,get:function(){try{return myCounters;}catch(e){return undefined;}},set:function(v){myCounters=v;}},
+myWorkItems:{enumerable:true,configurable:true,get:function(){try{return myWorkItems;}catch(e){return undefined;}},set:function(v){myWorkItems=v;}},
+ncSigned:{enumerable:true,configurable:true,get:function(){try{return ncSigned;}catch(e){return undefined;}},set:function(v){ncSigned=v;}},
+need:{enumerable:true,configurable:true,get:function(){try{return need;}catch(e){return undefined;}},set:function(v){need=v;}},
+newPwFields:{enumerable:true,configurable:true,get:function(){try{return newPwFields;}catch(e){return undefined;}},set:function(v){newPwFields=v;}},
+nextQueue:{enumerable:true,configurable:true,get:function(){try{return nextQueue;}catch(e){return undefined;}},set:function(v){nextQueue=v;}},
+normName:{enumerable:true,configurable:true,get:function(){try{return normName;}catch(e){return undefined;}},set:function(v){normName=v;}},
+noteCallUse:{enumerable:true,configurable:true,get:function(){try{return noteCallUse;}catch(e){return undefined;}},set:function(v){noteCallUse=v;}},
+noteX:{enumerable:true,configurable:true,get:function(){try{return noteX;}catch(e){return undefined;}},set:function(v){noteX=v;}},
+num:{enumerable:true,configurable:true,get:function(){try{return num;}catch(e){return undefined;}},set:function(v){num=v;}},
+oldRenderScriptsX:{enumerable:true,configurable:true,get:function(){try{return oldRenderScriptsX;}catch(e){return undefined;}},set:function(v){oldRenderScriptsX=v;}},
+oldTeamX:{enumerable:true,configurable:true,get:function(){try{return oldTeamX;}catch(e){return undefined;}},set:function(v){oldTeamX=v;}},
+oldTodayX:{enumerable:true,configurable:true,get:function(){try{return oldTodayX;}catch(e){return undefined;}},set:function(v){oldTodayX=v;}},
+on:{enumerable:true,configurable:true,get:function(){try{return on;}catch(e){return undefined;}},set:function(v){on=v;}},
+onHub:{enumerable:true,configurable:true,get:function(){try{return onHub;}catch(e){return undefined;}},set:function(v){onHub=v;}},
+openData:{enumerable:true,configurable:true,get:function(){try{return openData;}catch(e){return undefined;}},set:function(v){openData=v;}},
+openLeadWorkspace:{enumerable:true,configurable:true,get:function(){try{return openLeadWorkspace;}catch(e){return undefined;}},set:function(v){openLeadWorkspace=v;}},
+openLinkedIn:{enumerable:true,configurable:true,get:function(){try{return openLinkedIn;}catch(e){return undefined;}},set:function(v){openLinkedIn=v;}},
+openWithInvite:{enumerable:true,configurable:true,get:function(){try{return openWithInvite;}catch(e){return undefined;}},set:function(v){openWithInvite=v;}},
+openerFor:{enumerable:true,configurable:true,get:function(){try{return openerFor;}catch(e){return undefined;}},set:function(v){openerFor=v;}},
+opts:{enumerable:true,configurable:true,get:function(){try{return opts;}catch(e){return undefined;}},set:function(v){opts=v;}},
+originalRemoveChannelPanels:{enumerable:true,configurable:true,get:function(){try{return originalRemoveChannelPanels;}catch(e){return undefined;}},set:function(v){originalRemoveChannelPanels=v;}},
+out:{enumerable:true,configurable:true,get:function(){try{return out;}catch(e){return undefined;}},set:function(v){out=v;}},
+outputX:{enumerable:true,configurable:true,get:function(){try{return outputX;}catch(e){return undefined;}},set:function(v){outputX=v;}},
+ownerOf:{enumerable:true,configurable:true,get:function(){try{return ownerOf;}catch(e){return undefined;}},set:function(v){ownerOf=v;}},
+pauseGame:{enumerable:true,configurable:true,get:function(){try{return pauseGame;}catch(e){return undefined;}},set:function(v){pauseGame=v;}},
+pctX:{enumerable:true,configurable:true,get:function(){try{return pctX;}catch(e){return undefined;}},set:function(v){pctX=v;}},
+pendingDaily:{enumerable:true,configurable:true,get:function(){try{return pendingDaily;}catch(e){return undefined;}},set:function(v){pendingDaily=v;}},
+pendingUndo:{enumerable:true,configurable:true,get:function(){try{return pendingUndo;}catch(e){return undefined;}},set:function(v){pendingUndo=v;}},
+playSound:{enumerable:true,configurable:true,get:function(){try{return playSound;}catch(e){return undefined;}},set:function(v){playSound=v;}},
+playing:{enumerable:true,configurable:true,get:function(){try{return playing;}catch(e){return undefined;}},set:function(v){playing=v;}},
+pointEvents:{enumerable:true,configurable:true,get:function(){try{return pointEvents;}catch(e){return undefined;}},set:function(v){pointEvents=v;}},
+pointLead:{enumerable:true,configurable:true,get:function(){try{return pointLead;}catch(e){return undefined;}},set:function(v){pointLead=v;}},
+portGame:{enumerable:true,configurable:true,get:function(){try{return portGame;}catch(e){return undefined;}},set:function(v){portGame=v;}},
+preX:{enumerable:true,configurable:true,get:function(){try{return preX;}catch(e){return undefined;}},set:function(v){preX=v;}},
+preserveView:{enumerable:true,configurable:true,get:function(){try{return preserveView;}catch(e){return undefined;}},set:function(v){preserveView=v;}},
+profileCheck:{enumerable:true,configurable:true,get:function(){try{return profileCheck;}catch(e){return undefined;}},set:function(v){profileCheck=v;}},
+progressX:{enumerable:true,configurable:true,get:function(){try{return progressX;}catch(e){return undefined;}},set:function(v){progressX=v;}},
+pwField:{enumerable:true,configurable:true,get:function(){try{return pwField;}catch(e){return undefined;}},set:function(v){pwField=v;}},
+questionGame:{enumerable:true,configurable:true,get:function(){try{return questionGame;}catch(e){return undefined;}},set:function(v){questionGame=v;}},
+randX:{enumerable:true,configurable:true,get:function(){try{return randX;}catch(e){return undefined;}},set:function(v){randX=v;}},
+readX:{enumerable:true,configurable:true,get:function(){try{return readX;}catch(e){return undefined;}},set:function(v){readX=v;}},
+recordList:{enumerable:true,configurable:true,get:function(){try{return recordList;}catch(e){return undefined;}},set:function(v){recordList=v;}},
+recordSendUse:{enumerable:true,configurable:true,get:function(){try{return recordSendUse;}catch(e){return undefined;}},set:function(v){recordSendUse=v;}},
+recs:{enumerable:true,configurable:true,get:function(){try{return recs;}catch(e){return undefined;}},set:function(v){recs=v;}},
+redrawProgress:{enumerable:true,configurable:true,get:function(){try{return redrawProgress;}catch(e){return undefined;}},set:function(v){redrawProgress=v;}},
+redrawX:{enumerable:true,configurable:true,get:function(){try{return redrawX;}catch(e){return undefined;}},set:function(v){redrawX=v;}},
+refresh:{enumerable:true,configurable:true,get:function(){try{return refresh;}catch(e){return undefined;}},set:function(v){refresh=v;}},
+remindersX:{enumerable:true,configurable:true,get:function(){try{return remindersX;}catch(e){return undefined;}},set:function(v){remindersX=v;}},
+removeChannelPanels:{enumerable:true,configurable:true,get:function(){try{return removeChannelPanels;}catch(e){return undefined;}},set:function(v){removeChannelPanels=v;}},
+renderCommodities:{enumerable:true,configurable:true,get:function(){try{return renderCommodities;}catch(e){return undefined;}},set:function(v){renderCommodities=v;}},
+renderCommodityList:{enumerable:true,configurable:true,get:function(){try{return renderCommodityList;}catch(e){return undefined;}},set:function(v){renderCommodityList=v;}},
+renderCompany:{enumerable:true,configurable:true,get:function(){try{return renderCompany;}catch(e){return undefined;}},set:function(v){renderCompany=v;}},
+renderDeals:{enumerable:true,configurable:true,get:function(){try{return renderDeals;}catch(e){return undefined;}},set:function(v){renderDeals=v;}},
+renderFollow:{enumerable:true,configurable:true,get:function(){try{return renderFollow;}catch(e){return undefined;}},set:function(v){renderFollow=v;}},
+renderGames:{enumerable:true,configurable:true,get:function(){try{return renderGames;}catch(e){return undefined;}},set:function(v){renderGames=v;}},
+renderHelp:{enumerable:true,configurable:true,get:function(){try{return renderHelp;}catch(e){return undefined;}},set:function(v){renderHelp=v;}},
+renderHubToolbar:{enumerable:true,configurable:true,get:function(){try{return renderHubToolbar;}catch(e){return undefined;}},set:function(v){renderHubToolbar=v;}},
+renderLeadList:{enumerable:true,configurable:true,get:function(){try{return renderLeadList;}catch(e){return undefined;}},set:function(v){renderLeadList=v;}},
+renderLeads:{enumerable:true,configurable:true,get:function(){try{return renderLeads;}catch(e){return undefined;}},set:function(v){renderLeads=v;}},
+renderLogistics:{enumerable:true,configurable:true,get:function(){try{return renderLogistics;}catch(e){return undefined;}},set:function(v){renderLogistics=v;}},
+renderMyWork:{enumerable:true,configurable:true,get:function(){try{return renderMyWork;}catch(e){return undefined;}},set:function(v){renderMyWork=v;}},
+renderScripts:{enumerable:true,configurable:true,get:function(){try{return renderScripts;}catch(e){return undefined;}},set:function(v){renderScripts=v;}},
+renderTeam:{enumerable:true,configurable:true,get:function(){try{return renderTeam;}catch(e){return undefined;}},set:function(v){renderTeam=v;}},
+renderToday:{enumerable:true,configurable:true,get:function(){try{return renderToday;}catch(e){return undefined;}},set:function(v){renderToday=v;}},
+renderToolStats:{enumerable:true,configurable:true,get:function(){try{return renderToolStats;}catch(e){return undefined;}},set:function(v){renderToolStats=v;}},
+renderTools:{enumerable:true,configurable:true,get:function(){try{return renderTools;}catch(e){return undefined;}},set:function(v){renderTools=v;}},
+reopenTool:{enumerable:true,configurable:true,get:function(){try{return reopenTool;}catch(e){return undefined;}},set:function(v){reopenTool=v;}},
+requestBuilder:{enumerable:true,configurable:true,get:function(){try{return requestBuilder;}catch(e){return undefined;}},set:function(v){requestBuilder=v;}},
+reserveLead:{enumerable:true,configurable:true,get:function(){try{return reserveLead;}catch(e){return undefined;}},set:function(v){reserveLead=v;}},
+restoreLeadFields:{enumerable:true,configurable:true,get:function(){try{return restoreLeadFields;}catch(e){return undefined;}},set:function(v){restoreLeadFields=v;}},
+restoreView:{enumerable:true,configurable:true,get:function(){try{return restoreView;}catch(e){return undefined;}},set:function(v){restoreView=v;}},
+resumeGame:{enumerable:true,configurable:true,get:function(){try{return resumeGame;}catch(e){return undefined;}},set:function(v){resumeGame=v;}},
+revokePoint:{enumerable:true,configurable:true,get:function(){try{return revokePoint;}catch(e){return undefined;}},set:function(v){revokePoint=v;}},
+rewardsAfter:{enumerable:true,configurable:true,get:function(){try{return rewardsAfter;}catch(e){return undefined;}},set:function(v){rewardsAfter=v;}},
+runCalc:{enumerable:true,configurable:true,get:function(){try{return runCalc;}catch(e){return undefined;}},set:function(v){runCalc=v;}},
+runHubSection:{enumerable:true,configurable:true,get:function(){try{return runHubSection;}catch(e){return undefined;}},set:function(v){runHubSection=v;}},
+safeKey:{enumerable:true,configurable:true,get:function(){try{return safeKey;}catch(e){return undefined;}},set:function(v){safeKey=v;}},
+saveLimits:{enumerable:true,configurable:true,get:function(){try{return saveLimits;}catch(e){return undefined;}},set:function(v){saveLimits=v;}},
+saveProfile:{enumerable:true,configurable:true,get:function(){try{return saveProfile;}catch(e){return undefined;}},set:function(v){saveProfile=v;}},
+saveRec:{enumerable:true,configurable:true,get:function(){try{return saveRec;}catch(e){return undefined;}},set:function(v){saveRec=v;}},
+saveState:{enumerable:true,configurable:true,get:function(){try{return saveState;}catch(e){return undefined;}},set:function(v){saveState=v;}},
+scriptByTitle:{enumerable:true,configurable:true,get:function(){try{return scriptByTitle;}catch(e){return undefined;}},set:function(v){scriptByTitle=v;}},
+scriptQ:{enumerable:true,configurable:true,get:function(){try{return scriptQ;}catch(e){return undefined;}},set:function(v){scriptQ=v;}},
+sectionKey:{enumerable:true,configurable:true,get:function(){try{return sectionKey;}catch(e){return undefined;}},set:function(v){sectionKey=v;}},
+sentTodayCount:{enumerable:true,configurable:true,get:function(){try{return sentTodayCount;}catch(e){return undefined;}},set:function(v){sentTodayCount=v;}},
+setGameScore:{enumerable:true,configurable:true,get:function(){try{return setGameScore;}catch(e){return undefined;}},set:function(v){setGameScore=v;}},
+sharedAll:{enumerable:true,configurable:true,get:function(){try{return sharedAll;}catch(e){return undefined;}},set:function(v){sharedAll=v;}},
+sharedCheck:{enumerable:true,configurable:true,get:function(){try{return sharedCheck;}catch(e){return undefined;}},set:function(v){sharedCheck=v;}},
+sharedGet:{enumerable:true,configurable:true,get:function(){try{return sharedGet;}catch(e){return undefined;}},set:function(v){sharedGet=v;}},
+sharedList:{enumerable:true,configurable:true,get:function(){try{return sharedList;}catch(e){return undefined;}},set:function(v){sharedList=v;}},
+sharedSet:{enumerable:true,configurable:true,get:function(){try{return sharedSet;}catch(e){return undefined;}},set:function(v){sharedSet=v;}},
+showCallScript:{enumerable:true,configurable:true,get:function(){try{return showCallScript;}catch(e){return undefined;}},set:function(v){showCallScript=v;}},
+showChangePassword:{enumerable:true,configurable:true,get:function(){try{return showChangePassword;}catch(e){return undefined;}},set:function(v){showChangePassword=v;}},
+showCreatePassword:{enumerable:true,configurable:true,get:function(){try{return showCreatePassword;}catch(e){return undefined;}},set:function(v){showCreatePassword=v;}},
+showDesktopEmail:{enumerable:true,configurable:true,get:function(){try{return showDesktopEmail;}catch(e){return undefined;}},set:function(v){showDesktopEmail=v;}},
+showDesktopNumber:{enumerable:true,configurable:true,get:function(){try{return showDesktopNumber;}catch(e){return undefined;}},set:function(v){showDesktopNumber=v;}},
+showGuide:{enumerable:true,configurable:true,get:function(){try{return showGuide;}catch(e){return undefined;}},set:function(v){showGuide=v;}},
+showInvite:{enumerable:true,configurable:true,get:function(){try{return showInvite;}catch(e){return undefined;}},set:function(v){showInvite=v;}},
+showLogin:{enumerable:true,configurable:true,get:function(){try{return showLogin;}catch(e){return undefined;}},set:function(v){showLogin=v;}},
+showManualLinkedIn:{enumerable:true,configurable:true,get:function(){try{return showManualLinkedIn;}catch(e){return undefined;}},set:function(v){showManualLinkedIn=v;}},
+showNextTask:{enumerable:true,configurable:true,get:function(){try{return showNextTask;}catch(e){return undefined;}},set:function(v){showNextTask=v;}},
+showPicker:{enumerable:true,configurable:true,get:function(){try{return showPicker;}catch(e){return undefined;}},set:function(v){showPicker=v;}},
+showSwitch:{enumerable:true,configurable:true,get:function(){try{return showSwitch;}catch(e){return undefined;}},set:function(v){showSwitch=v;}},
+showTab:{enumerable:true,configurable:true,get:function(){try{return showTab;}catch(e){return undefined;}},set:function(v){showTab=v;}},
+showUndoToast:{enumerable:true,configurable:true,get:function(){try{return showUndoToast;}catch(e){return undefined;}},set:function(v){showUndoToast=v;}},
+showWelcome:{enumerable:true,configurable:true,get:function(){try{return showWelcome;}catch(e){return undefined;}},set:function(v){showWelcome=v;}},
+shuffleX:{enumerable:true,configurable:true,get:function(){try{return shuffleX;}catch(e){return undefined;}},set:function(v){shuffleX=v;}},
+signX:{enumerable:true,configurable:true,get:function(){try{return signX;}catch(e){return undefined;}},set:function(v){signX=v;}},
+skill:{enumerable:true,configurable:true,get:function(){try{return skill;}catch(e){return undefined;}},set:function(v){skill=v;}},
+skipTask:{enumerable:true,configurable:true,get:function(){try{return skipTask;}catch(e){return undefined;}},set:function(v){skipTask=v;}},
+skippedOrder:{enumerable:true,configurable:true,get:function(){try{return skippedOrder;}catch(e){return undefined;}},set:function(v){skippedOrder=v;}},
+soundOn:{enumerable:true,configurable:true,get:function(){try{return soundOn;}catch(e){return undefined;}},set:function(v){soundOn=v;}},
+srcX:{enumerable:true,configurable:true,get:function(){try{return srcX;}catch(e){return undefined;}},set:function(v){srcX=v;}},
+start:{enumerable:true,configurable:true,get:function(){try{return start;}catch(e){return undefined;}},set:function(v){start=v;}},
+startGame:{enumerable:true,configurable:true,get:function(){try{return startGame;}catch(e){return undefined;}},set:function(v){startGame=v;}},
+state:{enumerable:true,configurable:true,get:function(){try{return state;}catch(e){return undefined;}},set:function(v){state=v;}},
+statusLabel:{enumerable:true,configurable:true,get:function(){try{return statusLabel;}catch(e){return undefined;}},set:function(v){statusLabel=v;}},
+stopGameLoop:{enumerable:true,configurable:true,get:function(){try{return stopGameLoop;}catch(e){return undefined;}},set:function(v){stopGameLoop=v;}},
+streakX:{enumerable:true,configurable:true,get:function(){try{return streakX;}catch(e){return undefined;}},set:function(v){streakX=v;}},
+strengthText:{enumerable:true,configurable:true,get:function(){try{return strengthText;}catch(e){return undefined;}},set:function(v){strengthText=v;}},
+submit:{enumerable:true,configurable:true,get:function(){try{return submit;}catch(e){return undefined;}},set:function(v){submit=v;}},
+sumPoints:{enumerable:true,configurable:true,get:function(){try{return sumPoints;}catch(e){return undefined;}},set:function(v){sumPoints=v;}},
+swipeGame:{enumerable:true,configurable:true,get:function(){try{return swipeGame;}catch(e){return undefined;}},set:function(v){swipeGame=v;}},
+syncLocalLeads:{enumerable:true,configurable:true,get:function(){try{return syncLocalLeads;}catch(e){return undefined;}},set:function(v){syncLocalLeads=v;}},
+tetrisGame:{enumerable:true,configurable:true,get:function(){try{return tetrisGame;}catch(e){return undefined;}},set:function(v){tetrisGame=v;}},
+to64:{enumerable:true,configurable:true,get:function(){try{return to64;}catch(e){return undefined;}},set:function(v){to64=v;}},
+toast:{enumerable:true,configurable:true,get:function(){try{return toast;}catch(e){return undefined;}},set:function(v){toast=v;}},
+todayStr:{enumerable:true,configurable:true,get:function(){try{return todayStr;}catch(e){return undefined;}},set:function(v){todayStr=v;}},
+toolQ:{enumerable:true,configurable:true,get:function(){try{return toolQ;}catch(e){return undefined;}},set:function(v){toolQ=v;}},
+touch:{enumerable:true,configurable:true,get:function(){try{return touch;}catch(e){return undefined;}},set:function(v){touch=v;}},
+traderGame:{enumerable:true,configurable:true,get:function(){try{return traderGame;}catch(e){return undefined;}},set:function(v){traderGame=v;}},
+tycoonGame:{enumerable:true,configurable:true,get:function(){try{return tycoonGame;}catch(e){return undefined;}},set:function(v){tycoonGame=v;}},
+typeLabel:{enumerable:true,configurable:true,get:function(){try{return typeLabel;}catch(e){return undefined;}},set:function(v){typeLabel=v;}},
+undoChange:{enumerable:true,configurable:true,get:function(){try{return undoChange;}catch(e){return undefined;}},set:function(v){undoChange=v;}},
+undoSendUse:{enumerable:true,configurable:true,get:function(){try{return undoSendUse;}catch(e){return undefined;}},set:function(v){undoSendUse=v;}},
+uniq:{enumerable:true,configurable:true,get:function(){try{return uniq;}catch(e){return undefined;}},set:function(v){uniq=v;}},
+unwrapProfile:{enumerable:true,configurable:true,get:function(){try{return unwrapProfile;}catch(e){return undefined;}},set:function(v){unwrapProfile=v;}},
+updateDesktop:{enumerable:true,configurable:true,get:function(){try{return updateDesktop;}catch(e){return undefined;}},set:function(v){updateDesktop=v;}},
+updateDesktopGuide:{enumerable:true,configurable:true,get:function(){try{return updateDesktopGuide;}catch(e){return undefined;}},set:function(v){updateDesktopGuide=v;}},
+updateParticles:{enumerable:true,configurable:true,get:function(){try{return updateParticles;}catch(e){return undefined;}},set:function(v){updateParticles=v;}},
+updateRec:{enumerable:true,configurable:true,get:function(){try{return updateRec;}catch(e){return undefined;}},set:function(v){updateRec=v;}},
+usedToday:{enumerable:true,configurable:true,get:function(){try{return usedToday;}catch(e){return undefined;}},set:function(v){usedToday=v;}},
+v:{enumerable:true,configurable:true,get:function(){try{return v;}catch(e){return undefined;}},set:function(v){v=v;}},
+vals:{enumerable:true,configurable:true,get:function(){try{return vals;}catch(e){return undefined;}},set:function(v){vals=v;}},
+waLink:{enumerable:true,configurable:true,get:function(){try{return waLink;}catch(e){return undefined;}},set:function(v){waLink=v;}},
+weekendX:{enumerable:true,configurable:true,get:function(){try{return weekendX;}catch(e){return undefined;}},set:function(v){weekendX=v;}},
+weeklyGameRows:{enumerable:true,configurable:true,get:function(){try{return weeklyGameRows;}catch(e){return undefined;}},set:function(v){weeklyGameRows=v;}},
+weeklyGamesHTML:{enumerable:true,configurable:true,get:function(){try{return weeklyGamesHTML;}catch(e){return undefined;}},set:function(v){weeklyGamesHTML=v;}},
+wipe:{enumerable:true,configurable:true,get:function(){try{return wipe;}catch(e){return undefined;}},set:function(v){wipe=v;}},
+withHubModule:{enumerable:true,configurable:true,get:function(){try{return withHubModule;}catch(e){return undefined;}},set:function(v){withHubModule=v;}},
+withHubModuleLogin:{enumerable:true,configurable:true,get:function(){try{return withHubModuleLogin;}catch(e){return undefined;}},set:function(v){withHubModuleLogin=v;}},
+wrapProfile:{enumerable:true,configurable:true,get:function(){try{return wrapProfile;}catch(e){return undefined;}},set:function(v){wrapProfile=v;}},
+writeProfiles:{enumerable:true,configurable:true,get:function(){try{return writeProfiles;}catch(e){return undefined;}},set:function(v){writeProfiles=v;}},
+xid:{enumerable:true,configurable:true,get:function(){try{return xid;}catch(e){return undefined;}},set:function(v){xid=v;}},
+zoneDate:{enumerable:true,configurable:true,get:function(){try{return zoneDate;}catch(e){return undefined;}},set:function(v){zoneDate=v;}},
+zoneParts:{enumerable:true,configurable:true,get:function(){try{return zoneParts;}catch(e){return undefined;}},set:function(v){zoneParts=v;}},
+zoneText:{enumerable:true,configurable:true,get:function(){try{return zoneText;}catch(e){return undefined;}},set:function(v){zoneText=v;}}
+});
+    window.afriHubModules[name](lazyEnv);
+    lazyLoaded[name]=true;delete lazyLoading[name];resolve(true);
+   }catch(e){delete lazyLoading[name];el.remove();reject(e);}
+  };
+  el.onerror=function(){delete lazyLoading[name];el.remove();reject(new Error('Could not load '+name));};
+  document.head.appendChild(el);
+ });
+ return lazyLoading[name];
+}
+function withHubModule(name,fn){
+ return loadHubModule(name).then(function(ok){if(ok&&DATA)fn();}).catch(function(e){console.error(e);if(DATA)toast('This section could not load. Check your connection and try again.');});
+}
+function hubHook(name){
+ var args=Array.prototype.slice.call(arguments,1),out=[];
+ (hubHooks[name]||[]).forEach(function(fn){try{out.push(fn.apply(null,args));}catch(e){console.error(e);}});
+ return out;
+}
+function onHub(name,fn){(hubHooks[name]=hubHooks[name]||[]).push(fn);}
+/* LAZY BRIDGE END */
 // ---------- personal passwords ----------
 var PROFILE_KEY = 'afriTitanHubProfiles.v2';
 var ACTIVE_KEY = 'afriTitanHubActive.v2';
@@ -498,7 +1215,9 @@ async function wrapProfile(id, name, password, raw){
   return {name:name, kdf:'PBKDF2-SHA256', iterations:PERSONAL_ITER, cipher:'AES-GCM-256', salt:to64(salt), iv:to64(iv), wrappedKey:to64(wrapped)};
 }
 function saveProfile(id, rec){
-  var p = loadProfiles(); p[id] = rec; writeProfiles(p);
+  var p = loadProfiles();
+  if(!rec.updated)rec.updated=monoTime(p[id]&&p[id].updated);
+  p[id] = rec; writeProfiles(p);
   localStorage.setItem(ACTIVE_KEY, id);
   localStorage.setItem(WHO_KEY, id);
 }
@@ -513,6 +1232,9 @@ function clearPending(){
   PENDING = null;
 }
 function clearHub(){
+  if(typeof hubHook==='function'&&DATA)hubHook('lock');
+  if(typeof closeHubModal==='function')closeHubModal();
+  var toolbar=document.getElementById('hubtoolbar');if(toolbar)toolbar.innerHTML='';
   if(typeof destroyGame==='function')destroyGame();
   var conf=document.getElementById('confetti');if(conf)conf.remove();
   if (SESSION) wipe(SESSION.raw);
@@ -606,6 +1328,15 @@ function showInvite(opts){
   authForm('AFRI TITAN RESOURCES', intro, pwField('pass', 'Invite code from Zeyad'), 'Continue', extra);
   on('backlogin', function(){ showWelcome(opts.reset); });
   on('backswitch', showSwitch);
+  if(!opts.reset){
+   var inviteForm=byId('authform');
+   hubEndpoint(null).then(function(url){
+    if(!url||inviteForm!==byId('authform'))return;
+    var box=document.querySelector('#loginbox .authlinks');if(!box)return;
+    box.insertAdjacentHTML('afterbegin',linkBtn('devicelogin','I already have a personal password'));
+    on('devicelogin',function(){withHubModuleLogin(url);});
+   });
+  }
   submit(async function(){
     var pass = byId('pass').value;
     if (!pass){ msg('Enter the invite code from Zeyad.'); return; }
@@ -619,6 +1350,18 @@ function showInvite(opts){
       if (byId('pass')) byId('pass').value = '';
       PENDING = opened; DATA = opened.data;
       lastActivity = Date.now();
+      if(!opts.reset && await hubEndpoint(DATA)){
+        msg('Checking for your saved password...');
+        try{
+         await loadHubModule('hub-team');
+         await hubAPI.prepareInvite(opened);
+        }catch(syncError){
+         if(gen!==authGen)return;
+         // Do not create a replacement password while existing passwords cannot be checked.
+         opened.syncUnavailable=true;
+        }
+        if(gen!==authGen)return;
+      }
       if (opts.reset) {
         var profiles = loadProfiles();
         delete profiles[opts.reset];
@@ -647,9 +1390,20 @@ function showWelcome(id){
     var gen = authGen, raw = null;
     busy(true); msg('Unlocking...');
     try {
+      var remoteLogin=null;
       try { raw = await unwrapProfile(id, password); }
-      catch(e){ if (gen === authGen){ msg('Wrong password. Try again.'); busy(false); byId('personalpw').value = ''; } return; }
-      password = '';
+      catch(e){
+        try{
+         var loginUrl=await hubEndpoint(null);
+         if(!loginUrl)throw e;
+         await loadHubModule('hub-team');
+         await fetchData();
+         remoteLogin=await hubAPI.retryPassword(id,password,loginUrl);
+         raw=remoteLogin.raw;
+        }catch(e2){
+         if (gen === authGen){ msg('Wrong password. Try again.'); busy(false); if(byId('personalpw'))byId('personalpw').value = ''; } return;
+        }
+      }
       try { await fetchData(); }
       catch(e){ if (gen === authGen){ msg('Could not load the data file. Check your connection.'); busy(false); } return; }
       var data;
@@ -657,6 +1411,10 @@ function showWelcome(id){
       catch(e){ if (gen === authGen){ msg('The hub data has changed. Use the invite code again to set up this device.'); busy(false); } return; }
       if (gen !== authGen) return;
       if (!data.team.some(function(m){ return m.id === id; })){ msg('This person is no longer on the team.'); busy(false); return; }
+      DATA=data;
+      await hubRememberPassword(id,password,raw);
+      password='';
+      if(gen!==authGen){DATA=null;return;}
       ME = id;
       SESSION = {id:id, raw:raw}; raw = null;
       DATA = data;
@@ -693,6 +1451,10 @@ byId('pickgrid').addEventListener('click', function(ev){
     showWelcome(id);
     return;
   }
+  if(PENDING.syncUnavailable){
+    alert('The team sync could not be reached. Your saved password could not be checked. Connect to the internet and use the invite code again.');
+    lockHub();return;
+  }
   PENDING.person = id;
   showCreatePassword(id);
 });
@@ -714,6 +1476,9 @@ function showCreatePassword(id){
       if (gen !== authGen || PENDING !== pending) return;
       try { saveProfile(id, rec); }
       catch(e){ msg('This browser could not save your password. Allow site storage and try again.'); busy(false); return; }
+      DATA=pending.data;
+      await hubRememberPassword(id,byId('newpw').value,pending.raw);
+      if(gen!==authGen||PENDING!==pending)return;
       PENDING = null;
       SESSION = {id:id, raw:pending.raw};
       DATA = pending.data;
@@ -741,6 +1506,7 @@ function enterApp(){
   var sel = byId('whosel');
   sel.innerHTML = '<option value="' + esc(ME) + '" selected>' + esc(me().name) + '</option><option value="__switch">Switch person</option>';
   showTab(currentTab);
+  hubStarted();
 }
 byId('whosel').addEventListener('change', function(){
   if (this.value === '__switch') showSwitch();
@@ -772,6 +1538,8 @@ function showChangePassword(){
       var rec = await wrapProfile(session.id, loadProfiles()[session.id].name, byId('newpw').value, oldRaw);
       if (closed || SESSION !== session) return;
       saveProfile(session.id, rec);
+      await hubRememberPassword(session.id,byId('newpw').value,oldRaw);
+      hubHook('saved');
       box.remove();
       toast('Password changed');
     } catch(e){
@@ -812,7 +1580,23 @@ window.addEventListener('focus', checkIdle);
 window.addEventListener('pageshow', checkIdle);
 setInterval(checkIdle, 15000);
 
+function hubDisplayPrefs(){
+ try{return Object.assign({theme:'dark',size:'normal'},JSON.parse(localStorage.getItem('afriTitanHubDisplay.v1')||'{}'));}
+ catch(e){return {theme:'dark',size:'normal'};}
+}
+function hubApplyDisplay(){
+ var d=hubDisplayPrefs(),root=document.documentElement;
+ root.classList.toggle('hub-light',d.theme==='light');
+ root.classList.toggle('hub-dark',d.theme!=='light');
+ root.style.setProperty('--hubzoom',d.size==='large'?'1.15':d.size==='xlarge'?'1.3':d.size==='small'?'0.92':'1');
+ var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',d.theme==='light'?'#f5f1e8':'#0a1730');
+}
 function start(){
+ hubApplyDisplay();
+  if('serviceWorker' in navigator && window.isSecureContext){
+   window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});
+   if(document.readyState==='complete')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});
+  }
   try { sessionStorage.removeItem(PASS_KEY); localStorage.removeItem(PASS_KEY); } catch(e){}
   var id = activeProfile();
   if (id) showWelcome(id); else showInvite();
@@ -934,6 +1718,9 @@ function leadCard(lead, mode){
   if (lead.partnerTypes && lead.partnerTypes.length && (lead.type !== 'partner' || lead.logistics)) lead.partnerTypes.forEach(function(pt){h += '<span class="chip">' + esc(pt) + '</span>';});
   if (e.sentDate) h += '<span class="chip">Sent ' + esc(e.sentDate) + '</span>';
   if (e.outcome) h += '<span class="chip blue">' + esc(e.outcome) + '</span>';
+  var cardLock=leadLock(lead);
+  if(cardLock)h+='<span class="chip '+(cardLock.by===ME?'':'red')+'">'+esc(cardLock.by===ME?'Reserved for you until '+localDay(cardLock.until):'Reserved: '+memberName(cardLock.by)+' until '+localDay(cardLock.until))+'</span>';
+  h+=hubHook('cardChips',lead,e).join('');
   if (e.owner) h += '<span class="chip' + (e.owner === ME ? ' green' : '') + '">Owner: ' + esc(memberName(e.owner)) + '</span>';
   h += '</div>';
   if (lead.reason) h += '<div class="reason">' + esc(lead.reason) + '</div>';
@@ -993,6 +1780,8 @@ function leadCard(lead, mode){
     h+='<button class="btn small" data-act="dnc" data-id="'+esc(lead.id)+'">Do not contact</button></div>';
     h += '</details>';
   }
+  h+=hubHook('cardWarnings',lead,e).join('');
+  h+='<div class="actions2"><button type="button" class="btn small" data-leadtools="'+esc(lead.id)+'">Lead tools and shared notes</button></div>';
   h += '</div>';
   return h;
 }
@@ -1261,7 +2050,8 @@ function renderScripts(){
 // ---------- daily limits ----------
 var LIMITS_KEY = 'afriTitanHubLimits.v1';
 function loadLimits(){ try { return JSON.parse(localStorage.getItem(LIMITS_KEY) || '{}'); } catch(e){ return {}; } }
-function saveLimits(x){ try { localStorage.setItem(LIMITS_KEY, JSON.stringify(x)); } catch(e){} }
+function saveLimits(x){ try { localStorage.setItem(LIMITS_KEY, JSON.stringify(x)); } catch(e){}
+ if(!hubApplyingRemote && typeof hubHook==='function' && DATA)hubHook('saved'); }
 function limitDay(L,who){
  var d=todayStr();
  L[who]=L[who]||{};L[who][d]=L[who][d]||{};
@@ -1507,7 +2297,7 @@ function renderTeam(){
     h += '<span class="chip gold">Emails today: ' + limitText('email', m.id) + '</span><span class="chip">WhatsApp today: ' + limitText('whatsapp', m.id) + '</span><span class="chip">LinkedIn today: ' + limitText('linkedin', m.id) + '</span><span class="chip">Forms today: ' + limitText('form', m.id) + '</span>' + (bouncesMarkedToday(m.id) >= 2 ? '<span class="chip red">' + bouncesMarkedToday(m.id) + ' bounces marked today: pause email</span>' : '') + '</div></div>';
   });
   h += '<div class="card">'+weeklyGamesHTML()+'</div>';
-  h += '<h2>Share progress</h2><div class="card"><div class="note">Progress is saved on this phone only. To share it with the team, export your updates and send the file. Others can import it to merge.</div><div class="actions2"><button class="btn primary" id="expupd">Export my updates</button><label class="btn">Import updates<input type="file" id="impupd" accept=".json,application/json" class="hidden"></label></div><div id="impmsg" class="note"></div></div>';
+  h += '<h2>Share progress</h2><div class="card"><div class="note">Use Export and Import to share progress manually or keep a backup. These remain available when automatic team sync is connected.</div><div class="actions2"><button class="btn primary" id="expupd">Export my updates</button><label class="btn">Import updates<input type="file" id="impupd" accept=".json,application/json" class="hidden"></label></div><div id="impmsg" class="note"></div></div>';
   h += '<button class="btn full" data-changepw="1">Change my password</button>';
   h += limitNote();
   document.getElementById('tab-team').innerHTML = h;
@@ -1515,7 +2305,7 @@ function renderTeam(){
   document.getElementById('impupd').addEventListener('change', importUpdates);
 }
 function exportUpdates(){
-  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits(), extra: X(), checks: state.checks, lists: state.lists, skipped: state.skipped || {}, skipOrder: state.skipOrder || {}, taskUpdated: state.taskUpdated || {}};
+  var payload = {shared:sharedAll(),app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits(), extra: X(), checks: state.checks, lists: state.lists, skipped: state.skipped || {}, skipOrder: state.skipOrder || {}, taskUpdated: state.taskUpdated || {}};
   download('afri-titan-updates-' + ME + '-' + todayStr() + '.json', JSON.stringify(payload, null, 1), 'application/json');
 }
 function importUpdates(ev){
@@ -1552,6 +2342,13 @@ function importUpdates(ev){
           state.skipOrder[k]=Number((p.skipOrder||{})[k])||0;
           state.taskUpdated[tk]=incoming;
         }
+      });
+      Object.keys(p.shared||{}).forEach(function(k){
+        if(!safeKey(k))return;
+        var v=p.shared[k];
+        if(!v||typeof v!=='object'||Array.isArray(v)||typeof v.type!=='string')return;
+        var cur=sharedAll()[k];
+        if(!cur||String(v.updated||'')>String(cur.updated||''))sharedAll()[k]=v;
       });
       if(p.extra) mergeExtra(p.extra);
       Object.keys(p.checks || {}).forEach(function(k){
@@ -1912,14 +2709,20 @@ function changeLead(id,act,target){
  var lead=findLead(id);if(!lead)return;
  var before=eff(lead);
  if(act!=='unsent'&&(before.blocked||lead.localNew)){toast('This lead is blocked from contact');return;}
+ var heldLock=lockedByOther(lead);
+ if(heldLock&&act!=='dnc'){toast(lockText(heldLock));return;}
+ var actionRestriction=hubHook('leadRestriction',lead,act).filter(function(v){return typeof v==='string'&&v;})[0];
+ if(actionRestriction&&(act==='sent'||act==='fusent')){toast(actionRestriction);return;}
  if(act==='sent'&&before.status!=='not_sent')return;
  if(act==='fusent'&&(before.status!=='sent'||before.fuSent))return;
  if((act==='replied'||act==='declined')&&before.status===act)return;
  var v=preserveView(),u=backupLead(id,target),x=ls(id),key='lead:'+id;
- if(act==='sent'){x.status='sent';x.sentDate=todayStr();}
+ if(act==='sent'){reserveLead(lead);x.status='sent';x.sentDate=todayStr();x.sentBy=ME;}
  if(act==='unsent'){
    x.status='';
    x.sentDate='';
+   x.contactLock=null;
+   x.contactLockCleared=true;
  }
  if(act==='fusent'){x.followUpSent=true;x.followUpSentDate=todayStr();}
  if(act==='replied')x.status='replied';
@@ -1940,6 +2743,9 @@ function changeLead(id,act,target){
  if(state.skipped)delete state.skipped[key];
  pointLead(lead,act,{sent:before.status==='sent'||before.status==='replied',follow:before.fuSent,replied:before.status==='replied'});
  state.updated[id]=monoTime(state.updated[id]);
+ var historyLabels={sent:'Marked sent',fusent:'Follow up marked sent',replied:'Marked replied',declined:'Marked declined',dnc:'Marked do not contact',unsent:'Marked not sent'};
+ addLeadActivity(id,historyLabels[act]||act);
+ hubHook('leadChanged',lead,act,x);
  u.saved=saveState();
  u.after=cloneX(x);
  u.pointsAfter={};
@@ -1981,6 +2787,7 @@ function undoChange(){
      toast('This lead has changed since then');return;
    }
    restoreLeadFields(u.id,u.before,u.after);
+   addLeadActivity(u.id,'Undid the previous status change');
    undoSendUse(u.usage,true);
    Object.keys(u.points).forEach(function(k){
      var a=u.points[k],b=u.pointsAfter[k],now=X().points[k];
@@ -2105,8 +2912,13 @@ function reopenTool(el){
 }
 document.addEventListener('change', function(ev){
   var t = ev.target;
-  if (t.matches('select[data-act="outcome"]')){ var os = ls(t.getAttribute('data-id')); os.outcome = t.value; if (t.value === 'Bounced'){ os.bounceDate = todayStr(); os.bounceBy = ME; } else { delete os.bounceDate; delete os.bounceBy; } touch(t.getAttribute('data-id')); saveState(); toast('Saved'); refresh(); }
-  if (t.matches('select[data-act="owner"]')){ ls(t.getAttribute('data-id')).assignee = t.value; touch(t.getAttribute('data-id')); saveState(); toast('Owner saved'); refresh(); }
+  if (t.matches('select[data-act="outcome"]')){ addLeadActivity(t.getAttribute('data-id'),'Outcome: '+(t.value||'cleared')); var os = ls(t.getAttribute('data-id')); os.outcome = t.value; if (t.value === 'Bounced'){ os.bounceDate = todayStr(); os.bounceBy = ME; } else { delete os.bounceDate; delete os.bounceBy; } touch(t.getAttribute('data-id')); saveState(); toast('Saved'); refresh(); }
+  if (t.matches('select[data-act="owner"]')){
+ var ownerLead=findLead(t.getAttribute('data-id')),ownerLock=lockedByOther(ownerLead);
+ if(ownerLock){toast(lockText(ownerLock));refresh();return;}
+ if(ownerLead&&leadLock(ownerLead)&&t.value&&t.value!==ME){toast('Use Lead tools and Handover to transfer this reserved lead.');refresh();return;}
+ addLeadActivity(t.getAttribute('data-id'),'Owner changed to '+(memberName(t.value)||'not assigned'));
+ ls(t.getAttribute('data-id')).assignee = t.value; touch(t.getAttribute('data-id')); saveState(); toast('Owner saved'); refresh(); }
   if (t.matches('input[data-chk]')){ var k = t.getAttribute('data-chk'); state.checks[k] = state.checks[k] || {}; state.checks[k][t.getAttribute('data-i')] = t.checked; saveState(); t.closest('.chk').classList.toggle('done', t.checked); }
 });
 document.addEventListener('input', function(ev){
@@ -2322,7 +3134,7 @@ function showManualLinkedIn(text,url,id,copied){
   removeChannelPanels();
   var p=document.createElement('div');p.id='channelpanel';p.className='guide';
   p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','LinkedIn message');
-  p.innerHTML='<div class="box"><h3>'+(copied?'Message copied, paste it in LinkedIn':'Copy this message before opening LinkedIn')+'</h3><textarea readonly id="manualmessage">'+esc(text)+'</textarea><div class="actions2"><a class="btn primary" id="manuallinkedin" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open LinkedIn</a><button class="btn" data-closepanel="1">Close</button></div></div>';
+  p.innerHTML='<div class="box"><h3>'+(copied?'Message copied, paste it in LinkedIn':'Copy this message before opening LinkedIn')+'</h3><textarea readonly id="manualmessage">'+esc(text)+'</textarea><div class="actions2"><a class="btn primary" data-lead="'+esc(id)+'" id="manuallinkedin" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open LinkedIn</a><button class="btn" data-closepanel="1">Close</button></div></div>';
   document.body.appendChild(p);
   on('manuallinkedin',function(){countUse('linkedin',id);applyLocks();});
 }
@@ -2341,7 +3153,7 @@ function showCallScript(lead){
   p.setAttribute('role','dialog');p.setAttribute('aria-label','Call script');
   p.innerHTML='<div class="callhead"><div><h3>Call script</h3><div class="note">'+esc(lead.company)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
     (lead.precious?'<div class="warnbox">Introducer only. Agree nothing on this call.</div>':'')+
-    '<pre class="msg">'+esc(text)+'</pre><a class="btn full" href="tel:'+esc(lead.phone)+'">Open dialer again</a>';
+    '<pre class="msg">'+esc(text)+'</pre><a class="btn full" data-lead="'+esc(lead.id)+'" href="tel:'+esc(lead.phone)+'">Open dialer again</a>';
   if(isDesktop()){
    p.innerHTML='<div class="callhead"><div><h3>Call details</h3><div class="note">'+esc(lead.company)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
    (lead.precious?'<div class="warnbox">Introducer only. Agree nothing on this call.</div>':'')+
@@ -5028,6 +5840,7 @@ function showTab(tab, keepScroll){
   if (tab === 'company') renderCompany();
   if (tab === 'games') renderGames();
   if (tab === 'help') renderHelp();
+  hubAddSections(tab);
   applyLocks();
   if (!keepScroll) window.scrollTo(0, 0);
 }
