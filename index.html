@@ -394,6 +394,10 @@ label.f input,label.f select{display:block;width:100%}
 .dlcolumn h3{position:sticky;top:-10px;background:var(--card2);padding:8px 0;z-index:2}
 html.desktop #tab-deals > #hub-pipeline,html.desktop #tab-deals > #hub-pipeline[open]{grid-column:1/-1;width:100%;box-sizing:border-box}
 .dlcard button{overflow-wrap:normal}
+.lrring{text-align:center;padding:8px}.lrring svg{display:block;width:112px;height:112px;margin:0 auto 6px}
+.lrfield{border:0;padding:10px 0;min-width:0}.lrfield legend{padding:0;max-width:100%}
+#hubmodal input[type=radio],.lrfield input[type=radio]{width:20px;min-width:20px}
+.dealTotals,.hubstat .lraw{overflow-wrap:anywhere}.hubstat b.lraw{font-size:16px}
 </style>
 </head>
 <body>
@@ -843,8 +847,11 @@ function renderHubToolbar(){
 
 
 
+
+
+
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-system": "2ef2b78b6b84"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -1033,6 +1040,7 @@ holidayX:{enumerable:true,configurable:true,get:function(){try{return holidayX;}
 hubAB:{enumerable:true,configurable:true,get:function(){try{return hubAB;}catch(e){return undefined;}},set:function(v){hubAB=v;}},
 hubAPI:{enumerable:true,configurable:true,get:function(){try{return hubAPI;}catch(e){return undefined;}},set:function(v){hubAPI=v;}},
 hubAddSections:{enumerable:true,configurable:true,get:function(){try{return hubAddSections;}catch(e){return undefined;}},set:function(v){hubAddSections=v;}},
+hubAlertBanner:{enumerable:true,configurable:true,get:function(){try{return hubAlertBanner;}catch(e){return undefined;}},set:function(v){hubAlertBanner=v;}},
 hubApplyDisplay:{enumerable:true,configurable:true,get:function(){try{return hubApplyDisplay;}catch(e){return undefined;}},set:function(v){hubApplyDisplay=v;}},
 hubApplyingRemote:{enumerable:true,configurable:true,get:function(){try{return hubApplyingRemote;}catch(e){return undefined;}},set:function(v){hubApplyingRemote=v;}},
 hubBaseOpener:{enumerable:true,configurable:true,get:function(){try{return hubBaseOpener;}catch(e){return undefined;}},set:function(v){hubBaseOpener=v;}},
@@ -1058,9 +1066,14 @@ hubId:{enumerable:true,configurable:true,get:function(){try{return hubId;}catch(
 hubKycBanner:{enumerable:true,configurable:true,get:function(){try{return hubKycBanner;}catch(e){return undefined;}},set:function(v){hubKycBanner=v;}},
 hubKycList:{enumerable:true,configurable:true,get:function(){try{return hubKycList;}catch(e){return undefined;}},set:function(v){hubKycList=v;}},
 hubLeadContext:{enumerable:true,configurable:true,get:function(){try{return hubLeadContext;}catch(e){return undefined;}},set:function(v){hubLeadContext=v;}},
+hubLearningRenderCommodity:{enumerable:true,configurable:true,get:function(){try{return hubLearningRenderCommodity;}catch(e){return undefined;}},set:function(v){hubLearningRenderCommodity=v;}},
+hubLearningTabs:{enumerable:true,configurable:true,get:function(){try{return hubLearningTabs;}catch(e){return undefined;}},set:function(v){hubLearningTabs=v;}},
 hubModal:{enumerable:true,configurable:true,get:function(){try{return hubModal;}catch(e){return undefined;}},set:function(v){hubModal=v;}},
+hubMyAlertHits:{enumerable:true,configurable:true,get:function(){try{return hubMyAlertHits;}catch(e){return undefined;}},set:function(v){hubMyAlertHits=v;}},
 hubNewLeadTimer:{enumerable:true,configurable:true,get:function(){try{return hubNewLeadTimer;}catch(e){return undefined;}},set:function(v){hubNewLeadTimer=v;}},
+hubOpenCommodityTool:{enumerable:true,configurable:true,get:function(){try{return hubOpenCommodityTool;}catch(e){return undefined;}},set:function(v){hubOpenCommodityTool=v;}},
 hubOpenSearchTab:{enumerable:true,configurable:true,get:function(){try{return hubOpenSearchTab;}catch(e){return undefined;}},set:function(v){hubOpenSearchTab=v;}},
+hubPriceChange:{enumerable:true,configurable:true,get:function(){try{return hubPriceChange;}catch(e){return undefined;}},set:function(v){hubPriceChange=v;}},
 hubProfileHtml:{enumerable:true,configurable:true,get:function(){try{return hubProfileHtml;}catch(e){return undefined;}},set:function(v){hubProfileHtml=v;}},
 hubPublicEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubPublicEndpoint;}catch(e){return undefined;}},set:function(v){hubPublicEndpoint=v;}},
 hubRememberPassword:{enumerable:true,configurable:true,get:function(){try{return hubRememberPassword;}catch(e){return undefined;}},set:function(v){hubRememberPassword=v;}},
@@ -1523,6 +1536,96 @@ hubAddSections=function(tab){
  if(root&&tab==='deals'){
    var pipeline=byId('hub-pipeline');
    if(pipeline){pipeline.open=true;var firstDeal=root.querySelector('.filters');if(firstDeal)firstDeal.insertAdjacentElement('beforebegin',pipeline);}
+ }
+};
+
+function hubPriceChange(p){
+ if(!p.previous||!(Number(p.previous.value)>0))return '<div class="note">No earlier comparable price yet</div>';
+ var diff=Number(p.value)-Number(p.previous.value),pct=diff/Number(p.previous.value)*100;
+ var arrow=diff>0?'&#8593;':diff<0?'&#8595;':'&#8594;';
+ var color=diff>0?'var(--green)':diff<0?'var(--red)':'var(--mut)';
+ var text=(diff>0?'Up ':diff<0?'Down ':'')+ (diff===0?'No change':Math.abs(diff).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ('+Math.abs(pct).toFixed(2)+'%)');
+ return '<div class="note" style="color:'+color+'" title="Previous price: '+esc(p.previous.value)+'"><span aria-hidden="true">'+arrow+'</span> '+esc(text)+' <span style="color:var(--mut)">since '+esc(p.previous.date)+'</span></div>';
+}
+addHubSection('commodities','hub-price-alerts','My price alerts','hub-learning','alertsPanel');
+addHubSection('commodities','hub-commodity-news','Commodity news','hub-learning','newsPanel');
+addHubSection('commodities','hub-lessons','Short trade lessons','hub-learning','lessonsPanel');
+addHubSection('commodities','hub-glossary','Trade glossary','hub-learning','glossaryPanel');
+addHubSection('commodities','hub-quiz','Quiz and badges','hub-learning','quizPanel');
+addHubSection('today','hub-goals-today','My goals','hub-learning','goalsPanel');
+addHubSection('mywork','hub-goals-work','My goals','hub-learning','goalsPanel');
+addHubSection('team','hub-weekly-challenge','Weekly team challenge','hub-learning','challengePanel');
+addHubSection('team','hub-hall-fame','Monthly hall of fame','hub-learning','famePanel');
+addHubSection('games','hub-games-quiz','Quiz and badges','hub-learning','quizPanel');
+addHubSection('games','hub-games-challenge','Weekly team challenge','hub-learning','challengePanel');
+addHubSection('games','hub-games-fame','Monthly hall of fame','hub-learning','famePanel');
+
+function hubMyAlertHits(){
+ if(!DATA||!commodityData)return [];
+ return sharedList('pricealert').filter(function(a){
+  if(a.member!==ME)return false;
+  var c=(commodityData.items||[]).filter(function(x){return x.id===a.commodity;})[0];
+  var p=c&&(c.prices||[]).filter(function(x){return [x.source||'',x.basis||'',x.unit||''].join('|')===a.series;})[0];
+  if(!p)return false;
+  return a.direction==='above'?Number(p.value)>=Number(a.target):Number(p.value)<=Number(a.target);
+ });
+}
+function hubAlertBanner(tab){
+ if(!DATA||['today','commodities','mywork'].indexOf(tab)<0)return;
+ var root=byId('tab-'+tab);if(!root)return;
+ var old=root.querySelector(':scope > .hubalertbanner');if(old)old.remove();
+ var hits=hubMyAlertHits();if(!hits.length)return;
+ var names=hits.map(function(a){var c=commodityData.items.filter(function(x){return x.id===a.commodity;})[0];return c?c.name:a.commodity;});
+ var box=document.createElement('div');box.className='warnbox hubalertbanner';
+ box.innerHTML='<b>Price alert'+(hits.length===1?'':'s')+' reached:</b> '+esc(Array.from(new Set(names)).join(', '))+' <button type="button" class="btn small" data-hubalerts="1">View alerts</button>';
+ root.insertAdjacentElement('afterbegin',box);
+}
+var hubLearningRenderCommodity=renderCommodityList;
+renderCommodityList=function(){
+ var result=hubLearningRenderCommodity.apply(this,arguments);
+ if(DATA){
+  Array.from(document.querySelectorAll('#commoditylist [data-commodity]')).forEach(function(card){
+   var id=card.getAttribute('data-commodity');
+   var c=commodityData&&commodityData.items.filter(function(x){return x.id===id;})[0];
+   if(!c||card.querySelector('.hubcommoditylinks'))return;
+   card.insertAdjacentHTML('beforeend','<div class="hubactions hubcommoditylinks"><button type="button" class="btn small" data-hubnews="'+esc(id)+'">News</button>'+
+    ((c.prices||[]).length?'<button type="button" class="btn small" data-hubpricealert="'+esc(id)+'">Set price alert</button>':'')+'</div>');
+  });
+  if(currentTab==='commodities'&&!byId('hub-commodity-news'))hubAddSections('commodities');
+  else hubAlertBanner(currentTab);
+ }
+ return result;
+};
+function hubOpenCommodityTool(id,commodity){
+ if(currentTab!=='commodities')showTab('commodities');
+ var tries=0;
+ function go(){
+  if(!DATA||currentTab!=='commodities')return;
+  var el=byId(id);
+  if(!el){if(++tries<20)setTimeout(go,150);return;}
+  var body=el.querySelector(':scope > .hubsectionbody');
+  if(commodity)body.setAttribute('data-commodity',commodity);
+  if(el.open)runHubSection(el);else el.open=true;
+  el.scrollIntoView({block:'start'});
+ }
+ go();
+}
+document.addEventListener('click',function(ev){
+ if(!DATA||!ev.target.closest)return;
+ var n=ev.target.closest('[data-hubnews],[data-hubpricealert],[data-hubalerts]');if(!n)return;
+ if(n.hasAttribute('data-hubnews'))hubOpenCommodityTool('hub-commodity-news',n.getAttribute('data-hubnews'));
+ else if(n.hasAttribute('data-hubpricealert'))hubOpenCommodityTool('hub-price-alerts',n.getAttribute('data-hubpricealert'));
+ else hubOpenCommodityTool('hub-price-alerts','');
+});
+var hubLearningTabs=hubAddSections;
+hubAddSections=function(tab){
+ hubLearningTabs(tab);
+ if(!DATA)return;
+ if(['today','commodities','mywork'].indexOf(tab)>=0&&sharedList('pricealert').some(function(a){return a.member===ME;})){
+  if(commodityData)hubAlertBanner(tab);
+  else fetch('commodities.json').then(function(r){return r.ok?r.json():null;}).then(function(d){
+   if(d&&DATA){if(!commodityData)commodityData=d;if(currentTab===tab)hubAlertBanner(tab);}
+  }).catch(function(){});
  }
 };
 
@@ -3334,6 +3437,7 @@ function commodityPrice(p){
   var currency = p.unit.indexOf('USD ') === 0 ? 'USD ' : '';
   var unit = currency ? p.unit.slice(4) : p.unit;
   return '<div class="commodityprice"><div class="pricevalue">' + currency + esc(value) + ' <small>' + esc(unit) + '</small></div>' +
+    hubPriceChange(p) +
     '<div class="note">' + esc(p.basis) + '<br>' + esc(p.dateLabel) + ' | ' + commodityLink(p.url,p.source) + '</div>' +
     (p.stale ? '<div class="note">This source could not be refreshed. Showing the last saved price.</div>' : '') + '</div>';
 }
