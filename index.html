@@ -159,6 +159,129 @@ progress::-webkit-progress-value{background:var(--gold)}
 .answers .incorrect{border-color:var(--red);background:#422326}
 .question{font-size:19px;font-weight:600;margin:12px 0}
 @media(prefers-reduced-motion:reduce){#confetti{display:none}}
+
+/* Laptop layout. Phone layout remains as above. */
+.desktoponly{display:none}
+html.desktop .desktoponly{display:block}
+html.desktop .phoneonly{display:none!important}
+html.desktop{font-size:16px}
+html.desktop body{font-size:16px}
+html.desktop header.top{left:0;margin-left:220px;padding:12px 32px;background:rgba(10,23,48,.98);height:68px}
+html.desktop header.top h1{font-size:20px}
+html.desktop select.who{max-width:240px;width:220px}
+html.desktop nav.tabs{top:0;bottom:0;left:0;right:auto;width:220px;flex-direction:column;padding:18px 12px;gap:3px;overflow-y:auto;overflow-x:hidden;border-top:0;border-right:1px solid var(--line);background:#081329}
+html.desktop nav.tabs::before{content:"AFRI TITAN";font-size:20px;font-weight:700;color:var(--gold);padding:8px 12px 20px}
+html.desktop nav.tabs button{display:flex;align-items:center;flex:0 0 auto;width:100%;min-width:0;min-height:44px;padding:8px 12px;gap:12px;font-size:15px;text-align:left;border-radius:9px}
+html.desktop nav.tabs button b{display:inline-flex;justify-content:center;width:22px;font-size:18px}
+html.desktop nav.tabs button:hover{background:var(--card);color:var(--txt)}
+html.desktop nav.tabs button.on{background:var(--card2);color:var(--gold2);box-shadow:inset 3px 0 0 var(--gold)}
+@media(min-width:1024px) and (max-height:800px){
+ html.desktop nav.tabs{padding-top:10px;gap:1px}
+ html.desktop nav.tabs::before{padding-bottom:10px}
+ html.desktop nav.tabs button{min-height:40px;padding-top:5px;padding-bottom:5px}
+}
+html.desktop #app main.wrap{max-width:none;margin:0 0 0 220px;padding:22px 32px 48px}
+html.desktop h2{font-size:21px;margin:22px 0 10px}
+html.desktop .card h3{font-size:17px}
+html.desktop main > section:not(.hidden):first-child > h2:first-child{margin-top:0}
+html.desktop .card{padding:18px;min-width:0;overflow-wrap:anywhere}
+html.desktop .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:12px 0 16px}
+html.desktop .stat{padding:16px 18px}
+html.desktop .filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+html.desktop #tab-leads .filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.desktop #tab-leads .filters > *{grid-column:span 2}
+html.desktop #tab-leads .filters > #fq{grid-column:span 2}
+html.desktop #tab-leads .filters > #fowner{grid-column:span 2}
+html.desktop #tab-deals .filters{grid-template-columns:minmax(240px,360px)}
+html.desktop .partnerbar{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;align-items:center}
+html.desktop .partnerbar > .row{grid-column:1;gap:18px}
+html.desktop .partnerbar > label{grid-column:1;grid-row:2;margin:0}
+html.desktop .partnerbar > #fpartner{grid-column:2;grid-row:2;max-width:480px}
+html.desktop .partnerbar > .note{grid-column:1/-1}
+html.desktop #tab-today,html.desktop #tab-mywork,html.desktop #tab-deals,html.desktop #tab-follow,
+html.desktop #tab-scripts,html.desktop #tab-tools,html.desktop #tab-team,html.desktop #tab-company,
+html.desktop #llist,html.desktop #commoditylist,html.desktop #tab-mywork > details[open]{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:0;align-items:start;
+}
+html.desktop #tab-tools,html.desktop #tab-scripts,html.desktop #tab-team,html.desktop #tab-help,
+html.desktop #commoditylist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;align-items:start}
+html.desktop main > section:not(.hidden) > *,html.desktop #llist > *,html.desktop #commoditylist > *,html.desktop #tab-mywork > details[open] > *{grid-column:1/-1;min-width:0}
+html.desktop :is(#tab-today,#tab-mywork,#tab-deals,#tab-follow,#tab-scripts,#tab-tools,#tab-team,#tab-company,#tab-help,#llist,#commoditylist) > .card,
+html.desktop #tab-mywork > details[open] > .card{grid-column:auto;margin-bottom:16px;align-self:stretch}
+html.desktop #tab-today > .progresscard{grid-column:1/-1}
+html.desktop :is(#tab-tools,#tab-scripts) > details.card[open]{grid-column:1/-1}
+html.desktop #tab-help > .card:first-of-type{align-self:stretch}
+html.desktop #tab-team > .card:has(table){grid-column:1/-1}
+html.desktop #tab-mywork #nexttask{max-width:360px}
+html.desktop #tab-mywork [data-changepw]{justify-self:start}
+html.desktop #taskbox{margin-top:12px}
+html.desktop #taskbox .task{max-width:none}
+html.desktop .actions{display:flex;flex-wrap:wrap;gap:8px}
+html.desktop .actions .btn{flex:1 1 90px;min-height:42px;padding:8px 10px}
+html.desktop .btn:hover{border-color:var(--gold)}
+html.desktop :is(button,a,input,select,textarea,summary,canvas):focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+html.desktop table.t{width:100%;font-size:15px}
+html.desktop table.t td,html.desktop table.t th{padding:11px 14px}
+html.desktop table.t th{background:var(--card2)}
+html.desktop .xform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:start}
+html.desktop .xform > *{grid-column:1/-1}
+html.desktop .xform:has(> input),html.desktop .xform:has(> select){max-width:1100px}
+html.desktop .xtool{max-width:100%}
+html.desktop pre.msg{max-width:100%}
+html.desktop .commoditycontrols{grid-template-columns:100px 1fr 1fr;grid-template-rows:auto;align-items:center;gap:12px}
+html.desktop .commodityrow{display:contents}
+html.desktop #tab-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;align-items:start;grid-column:1/-1}
+html.desktop #tab-games > *{grid-column:1/-1}
+html.desktop #tab-games > .gamechoice{grid-column:auto;min-height:120px;margin-bottom:16px}
+html.desktop #tab-games > .card:not(.gamechoice){width:100%;max-width:1100px;justify-self:center}
+html.desktop #gamebody:has(> canvas){display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px);gap:12px 24px;align-content:start}
+html.desktop #gamebody > canvas{grid-column:1;grid-row:1/span 6;width:100%;max-width:460px;max-height:calc(100vh - 230px);min-height:280px;object-fit:contain;justify-self:center;margin:8px 0}
+html.desktop #gamebody:has(> canvas) > :not(canvas){grid-column:2}
+html.desktop #gamebody > .gameover{grid-column:1/-1}
+html.desktop .toast{bottom:28px;left:calc(50% + 110px)}
+html.desktop .callpanel{left:220px;right:0;bottom:auto;top:12vh;width:min(620px,calc(100% - 260px));max-width:620px;max-height:76vh;padding:22px}
+html.desktop .guide .box{max-width:620px;padding:26px}
+html.desktop #picker .loginbox{max-width:640px}
+html.desktop #picker .pickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.desktop .emailchoices{display:grid;gap:10px;margin:16px 0}
+html.desktop .callnumber{font-size:26px;font-weight:700;color:var(--gold2);user-select:all;margin:12px 0 8px}
+html.desktop .boardstage .xrec{max-width:100%}
+@media(min-width:1680px){
+ html.desktop nav.tabs{width:250px}
+ html.desktop header.top{margin-left:250px;padding-left:40px;padding-right:40px}
+ html.desktop #app main.wrap{margin-left:250px;padding-left:40px;padding-right:40px}
+ html.desktop :is(#tab-today,#tab-mywork,#tab-deals,#tab-follow,#llist,#tab-team),
+ html.desktop #tab-mywork > details[open]{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}
+ html.desktop :is(#commoditylist,#tab-scripts,#tab-tools,#tab-company){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}
+ html.desktop #commoditylist{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html.desktop #tab-help{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:20px}
+ html.desktop .callpanel{left:250px;width:min(620px,calc(100% - 290px))}
+ html.desktop #gamebody > canvas{max-width:560px}
+}
+html.desktop .desktopreplaced{display:none}
+
+html.desktop #tab-logistics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+html.desktop #tab-logistics > *{grid-column:1/-1}
+html.desktop #tab-logistics > .card{grid-column:auto;margin-bottom:16px;align-self:stretch}
+html.desktop .commoditycontrols{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+html.desktop .commoditycontrols > label{width:auto}
+html.desktop .commoditycontrols > #commodityq{flex:2 1 260px;width:auto}
+html.desktop #commoditysection{flex:1 1 200px;width:auto}
+html.desktop #commoditytraded{flex:0 0 auto;white-space:nowrap}
+html.desktop .partnerbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+html.desktop .partnerbar > label{margin:0}
+html.desktop .partnerbar > #fpartner{width:auto;flex:1 1 240px;max-width:420px}
+html.desktop .partnerbar > .note{width:100%}
+html.desktop .actions .btn{text-align:center;white-space:nowrap}
+html.desktop #tab-games > [data-gameback]{justify-self:start}
+html.desktop #gamebody > canvas{width:auto;height:clamp(300px,calc(100vh - 335px),720px);min-height:0;max-height:none;max-width:100%;object-fit:contain}
+html.desktop #gamebody > canvas[height="300"]{width:100%;height:auto;max-width:600px}
+@media(min-width:1680px){
+ html.desktop #tab-logistics{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}
+ html.desktop #gamebody > canvas{max-width:100%}
+}
+html.desktop .actions .btn{flex:1 1 72px;white-space:normal;line-height:1.2}
+html.desktop .partnerbar > #fpartner{flex:0 1 360px}
 </style>
 </head>
 <body>
@@ -1704,6 +1827,9 @@ var BUTTON_HELP=[
  'Call opens your dialer and shows the script on screen.'
 ];
 function buttonHelp(){
+  if(typeof isDesktop==='function'&&isDesktop()){
+   return '<h3>How the buttons work</h3><ul class="buttonhelp"><li>Email lets you choose Gmail, Outlook or your email app, with the message already typed.</li><li>WhatsApp opens WhatsApp Web or Desktop with the message ready.</li><li>LinkedIn and Contact form copy the message for you, so paste it and send.</li><li>Call shows the phone number, a copy number button and the script.</li></ul>';
+  }
   return '<h3>How the buttons work</h3><ul class="buttonhelp">'+BUTTON_HELP.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>';
 }
 function linkedInUrl(lead){
@@ -1791,6 +1917,12 @@ function showCallScript(lead){
   p.innerHTML='<div class="callhead"><div><h3>Call script</h3><div class="note">'+esc(lead.company)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
     (lead.precious?'<div class="warnbox">Introducer only. Agree nothing on this call.</div>':'')+
     '<pre class="msg">'+esc(text)+'</pre><a class="btn full" href="tel:'+esc(lead.phone)+'">Open dialer again</a>';
+  if(isDesktop()){
+   p.innerHTML='<div class="callhead"><div><h3>Call details</h3><div class="note">'+esc(lead.company)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
+   (lead.precious?'<div class="warnbox">Introducer only. Agree nothing on this call.</div>':'')+
+   '<div class="callnumber">'+esc(lead.phone)+'</div><button class="btn primary full" data-desktopcopy="'+esc(lead.phone)+'" data-copynumber="1">Copy number</button>'+
+   '<pre class="msg" style="margin-top:12px">'+esc(text)+'</pre>';
+  }
   document.body.appendChild(p);
 }
 document.addEventListener('click',function(ev){
@@ -3364,6 +3496,249 @@ document.addEventListener('keydown',function(ev){
  }else if(ev.key===' '&&G.drop){ev.preventDefault();G.drop();}
 });
 
+// ---------- Laptop controls ----------
+var desktopWidth=window.matchMedia('(min-width:1024px)');
+function isDesktop(){
+ return desktopWidth.matches && !/Android|iPhone|iPod|Windows Phone|Mobile/i.test(navigator.userAgent);
+}
+function updateDesktop(){document.documentElement.classList.toggle('desktop',isDesktop());}
+updateDesktop();
+var desktopReturnFocus=null;
+var originalRemoveChannelPanels=removeChannelPanels;
+removeChannelPanels=function(){
+ originalRemoveChannelPanels();
+ if(desktopReturnFocus){
+  var target=desktopReturnFocus;desktopReturnFocus=null;
+  if(document.body.contains(target)){try{target.focus({preventScroll:true});}catch(e){}}
+ }
+};
+
+function emailParts(href){
+ var raw=String(href||'').replace(/^mailto:/i,''),i=raw.indexOf('?');
+ var params=new URLSearchParams(i<0?'':raw.slice(i+1));
+ return {to:decodeURIComponent(i<0?raw:raw.slice(0,i)),cc:params.get('cc')||'',subject:params.get('subject')||'',body:params.get('body')||''};
+}
+function linkedLead(a){
+ var card=a.closest('.card[data-id]');
+ var id=card?card.getAttribute('data-id'):(a.getAttribute('data-lead')||a.getAttribute('data-call')||'');
+ return id&&DATA?DATA.leads.filter(function(l){return l.id===id;})[0]||null:null;
+}
+function emailProblem(a,parts){
+ if(!DATA)return 'Unlock the hub first.';
+ var lead=linkedLead(a);
+ if(lead){
+  if(eff(lead).blocked||lead.localNew)return 'This lead is blocked from contact.';
+  if(lead.usCanada)return 'No cold email to US or Canada leads.';
+  if(lead.emailIssue)return lead.emailIssue;
+  if((lead.wave==='monday'||lead.wave==='next')&&me().id!=='zeyad')return 'Ready queue emails go from the director address only.';
+ }
+ var to=String(parts.to||'').toLowerCase();
+ if(!to)return 'Enter an email address first.';
+ var blocked=DATA.dnc.some(function(d){return d.email&&String(d.email).toLowerCase()===to;});
+ if(blocked)return 'This address is on the do not contact list.';
+ var matches=DATA.leads.filter(function(l){return l.email&&String(l.email).toLowerCase()===to;});
+ for(var i=0;i<matches.length;i++){
+  var l=matches[i];
+  if(eff(l).blocked||l.localNew)return 'This lead is blocked from contact.';
+  if(l.usCanada)return 'No cold email to US or Canada leads.';
+  if(l.emailIssue)return l.emailIssue;
+  if((l.wave==='monday'||l.wave==='next')&&me().id!=='zeyad')return 'Ready queue emails go from the director address only.';
+ }
+ if(limitReached('email'))return 'Your email limit for today is reached. It unlocks tomorrow.';
+ return '';
+}
+function showDesktopEmail(a){
+ var href=a.getAttribute('href'),parts=emailParts(href);
+ var problem=emailProblem(a,parts);
+ if(problem){toast(problem);return;}
+ var card=a.closest('[data-id]');
+ var key=card?card.getAttribute('data-id'):(a.getAttribute('data-lead')||href);
+ var base='to='+encodeURIComponent(parts.to)+(parts.cc?'&cc='+encodeURIComponent(parts.cc):'');
+ var sender=encodeURIComponent(me().email||'');
+ var gmail='https://mail.google.com/mail/?view=cm&fs=1&authuser='+sender+'&'+base+'&su='+encodeURIComponent(parts.subject)+'&body='+encodeURIComponent(parts.body);
+ var outlook='https://outlook.office.com/mail/deeplink/compose?'+base+'&subject='+encodeURIComponent(parts.subject)+'&body='+encodeURIComponent(parts.body);
+ removeChannelPanels();
+ desktopReturnFocus=a;
+ var p=document.createElement('div');p.id='channelpanel';p.className='callpanel';
+ p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Choose how to open email');
+ var attrs=' data-mailkey="'+esc(key)+'" data-source="'+esc(card?card.getAttribute('data-id'):(a.getAttribute('data-lead')||''))+'"';
+ p.innerHTML='<div class="callhead"><div><h3>Open this email</h3><div class="note">To: '+esc(parts.to)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
+ '<p class="note">Use your company mailbox, '+esc(me().email||'')+'. Check the message, then press send in your email. Nothing is sent from this hub.</p>'+
+ '<div class="emailchoices">'+
+ '<a class="btn primary" data-webmail="gmail"'+attrs+' href="'+esc(gmail)+'" target="_blank" rel="noopener noreferrer">Gmail on the web</a>'+
+ '<a class="btn primary" data-webmail="outlook"'+attrs+' href="'+esc(outlook)+'" target="_blank" rel="noopener noreferrer">Outlook on the web</a>'+
+ '<a class="btn" data-webmail="mailto"'+attrs+' href="'+esc(href)+'">Email app on this computer</a>'+
+ '</div><div class="meta"><b>Subject:</b> '+esc(parts.subject)+'</div>'+
+ (parts.cc?'<div class="meta"><b>Cc:</b> '+esc(parts.cc.split(',').join(', '))+'</div>':'')+
+ '<details><summary>View or copy the message</summary><pre class="msg">'+esc(parts.body)+'</pre><button class="btn small" data-desktopcopy="'+esc(parts.body)+'">Copy message</button></details>';
+ document.body.appendChild(p);
+ p.querySelector('a').focus();
+}
+function desktopEmailUse(ev,a){
+ var parts=emailParts(a.getAttribute('data-webmail')==='mailto'?a.getAttribute('href'):'mailto:'+encodeURIComponent(new URL(a.href).searchParams.get('to')||''));
+ var source=a.getAttribute('data-source');
+ var probe={closest:function(){return null;},getAttribute:function(n){return n==='data-lead'?source:null;}};
+ var problem=emailProblem(probe,parts);
+ if(problem){ev.preventDefault();ev.stopImmediatePropagation();toast(problem);return;}
+ countUse('email',a.getAttribute('data-mailkey'));applyLocks();
+}
+document.addEventListener('click',function(ev){
+ var copy=ev.target.closest('[data-desktopcopy]');
+ if(copy){copyText(copy.getAttribute('data-desktopcopy'));return;}
+ var chosen=ev.target.closest('a[data-webmail]');
+ if(chosen){ev.stopImmediatePropagation();desktopEmailUse(ev,chosen);return;}
+ if(!isDesktop()||!DATA)return;
+ var a=ev.target.closest('a[href^="mailto:"]');
+ if(a){ev.preventDefault();ev.stopImmediatePropagation();showDesktopEmail(a);return;}
+ var call=ev.target.closest('a[href^="tel:"]');
+ if(call){
+  ev.preventDefault();ev.stopImmediatePropagation();
+  var id=call.getAttribute('data-call');
+  var lead=id?DATA.leads.filter(function(l){return l.id===id;})[0]:null;
+  if(id){
+   if(!lead||eff(lead).blocked||lead.localNew){toast('This lead is blocked from contact');return;}
+   showCallScript(lead);
+   desktopReturnFocus=call;
+  }else{
+   showDesktopNumber(call.getAttribute('href').slice(4));
+   desktopReturnFocus=call;
+  }
+  var panel=byId('channelpanel');
+  if(panel){var close=panel.querySelector('[data-copynumber]');if(close)close.focus();}
+ }
+},true);
+document.addEventListener('auxclick',function(ev){
+ if(ev.button!==1)return;
+ var chosen=ev.target.closest('a[data-webmail]');
+ if(chosen){ev.preventDefault();toast('Use a normal click to open this email.');return;}
+ if(!isDesktop())return;
+ var a=ev.target.closest('a[href^="mailto:"],a[href^="tel:"]');
+ if(a){ev.preventDefault();a.click();}
+},true);
+function showDesktopNumber(number){
+ removeChannelPanels();
+ var p=document.createElement('div');p.id='channelpanel';p.className='callpanel';
+ p.setAttribute('role','dialog');p.setAttribute('aria-label','Phone number');
+ p.innerHTML='<div class="callhead"><h3>Phone number</h3><button class="btn small" data-closepanel="1">Close</button></div><div class="callnumber">'+esc(number)+'</div><button class="btn primary full" data-desktopcopy="'+esc(number)+'" data-copynumber="1">Copy number</button>';
+ document.body.appendChild(p);
+}
+document.addEventListener('keydown',function(ev){
+ if(!isDesktop())return;
+ var panel=byId('channelpanel');
+ if(panel){
+  if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();removeChannelPanels();return;}
+  if(ev.key==='Tab'){
+   var items=Array.prototype.filter.call(panel.querySelectorAll('a[href],button,summary,input,select,textarea'),function(e){return !e.disabled&&e.getClientRects().length>0;});
+   if(items.length){
+    var first=items[0],last=items[items.length-1];
+    if(ev.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){ev.preventDefault();last.focus();}
+    else if(!ev.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){ev.preventDefault();first.focus();}
+   }
+  }
+  // Do not control a game behind an open dialog.
+  ev.stopImmediatePropagation();
+  return;
+ }
+ if(!DATA||currentTab!=='games'||!G)return;
+ if(/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+ var key=ev.key;
+ if(key===' '&&G.drop){
+  if(ev.repeat){ev.preventDefault();ev.stopImmediatePropagation();return;}
+  var btn=ev.target.closest('button');
+  if(btn&&!btn.hasAttribute('data-gdrop')){ev.stopImmediatePropagation();return;}
+ }
+ if(ev.repeat)return;
+ if(key==='p'||key==='P'){
+  ev.preventDefault();
+  if(G.paused)resumeGame();else pauseGame();
+  return;
+ }
+ var wasd={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
+ var dir=wasd[key.toLowerCase()];
+ if(dir&&(G.move||G.dir)){
+  ev.preventDefault();
+  if(G.move&&dir[0])G.move(dir[0]);
+  if(G.dir)G.dir(dir[0],dir[1]);
+  return;
+ }
+ if(/^[1-4]$/.test(key)&&G.answer){
+  var answer=document.querySelectorAll('#gamebody [data-answer]')[Number(key)-1];
+  if(answer&&!answer.disabled){ev.preventDefault();answer.click();}
+ }else if(key==='Enter'){
+  var next=document.querySelector('#gamebody [data-gnext]');
+  if(next&&ev.target.closest('#gamebody [data-answer]')){ev.preventDefault();next.click();}
+ }
+},true);
+
+function decorateDesktop(){
+ if(!DATA)return;
+ var desk=isDesktop();
+ var games=document.querySelector('#tab-games #gamebody');
+ var old=document.querySelector('#desktopgamehelp');
+ if(old)old.remove();
+ if(desk&&games&&G){
+  var help=G.move?'Keyboard: Left and Right arrows or A and D change lanes. P pauses or resumes.':
+   G.drop?'Keyboard: Space drops a load. P pauses or resumes.':
+   G.dir?'Keyboard: Arrow keys or W, A, S and D move the truck. P pauses or resumes.':
+   'Keyboard: Press 1, 2, 3 or 4 to choose an answer, then Tab to Next question. P pauses or resumes.';
+  var el=document.createElement('div');el.id='desktopgamehelp';el.className='note';el.style.margin='8px 0';el.textContent=help;
+  games.parentNode.insertBefore(el,games);
+ }
+ if(desk){
+  var team=byId('tab-team');
+  if(team){
+   Array.prototype.forEach.call(team.querySelectorAll('.note'),function(e){
+    if(e.textContent.indexOf('Progress is saved on this phone only.')===0)e.textContent=e.textContent.replace('Progress is saved on this phone only.','Progress is saved on this computer only.');
+   });
+  }
+ }
+}
+var desktopShowTab=showTab;
+showTab=function(tab,keepScroll){
+ if(isDesktop()&&!keepScroll&&byId('channelpanel'))removeChannelPanels();
+ updateDesktop();
+ desktopShowTab(tab,keepScroll);
+ decorateDesktop();
+};
+var desktopStartGame=startGame;
+startGame=function(id){
+ desktopStartGame(id);decorateDesktop();
+ if(isDesktop()){
+  var c=document.querySelector('#gamebody canvas');
+  if(c)c.focus({preventScroll:true});
+ }
+};
+var desktopRenderTeam=renderTeam;
+renderTeam=function(){desktopRenderTeam();decorateDesktop();};
+
+function updateDesktopGuide(){
+ var guide=byId('guide');if(!guide)return;
+ var extra=byId('desktopguidehelp');
+ if(extra)extra.remove();
+ var ul=guide.querySelector('.buttonhelp');
+ if(isDesktop()&&ul){
+  extra=document.createElement('ul');extra.id='desktopguidehelp';extra.className='buttonhelp';
+  extra.innerHTML='<li>On a laptop, Email lets you choose Gmail, Outlook or your email app, with the message already typed.</li><li>WhatsApp opens WhatsApp Web or Desktop with the message ready.</li><li>Call shows the phone number, a copy number button and the script.</li><li>LinkedIn and Contact form copy the message for you, so paste it and send.</li>';
+  ul.classList.add('desktopreplaced');
+  ul.parentNode.insertBefore(extra,ul.nextSibling);
+ }else if(ul)ul.classList.remove('desktopreplaced');
+}
+updateDesktopGuide();
+function desktopBreakpointChanged(){
+ updateDesktop();updateDesktopGuide();
+ if(byId('channelpanel'))removeChannelPanels();
+ if(DATA){
+  if(currentTab==='games'){
+   if(G){
+    // Keep a running game intact when resizing.
+    decorateDesktop();
+   }else renderGames();
+  }else showTab(currentTab,true);
+ }
+}
+if(desktopWidth.addEventListener)desktopWidth.addEventListener('change',desktopBreakpointChanged);
+else if(desktopWidth.addListener)desktopWidth.addListener(desktopBreakpointChanged);
+
 document.getElementById('tabs').addEventListener('click', function(ev){
   var b = ev.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab'));
 });
@@ -3393,7 +3768,7 @@ function showTab(tab, keepScroll){
   if (!keepScroll) window.scrollTo(0, 0);
 }
 function applyLocks(){
-  if (limitReached('email')) Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'), function(a){ a.classList.add('off'); a.setAttribute('aria-disabled', 'true'); });
+  if (limitReached('email')) Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"],a[data-webmail]'), function(a){ a.classList.add('off'); a.setAttribute('aria-disabled', 'true'); });
   if (limitReached('whatsapp')) Array.prototype.forEach.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function(a){ a.classList.add('off'); });
   if (limitReached('linkedin')) Array.prototype.forEach.call(document.querySelectorAll('a.btn[href*="linkedin.com"]'), function(a){ a.classList.add('off'); });
   if (limitReached('form')) Array.prototype.forEach.call(document.querySelectorAll('a[data-form]'), function(a){ a.classList.add('off'); });
