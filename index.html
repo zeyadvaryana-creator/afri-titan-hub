@@ -282,6 +282,11 @@ html.desktop #gamebody > canvas[height="300"]{width:100%;height:auto;max-width:6
 }
 html.desktop .actions .btn{flex:1 1 72px;white-space:normal;line-height:1.2}
 html.desktop .partnerbar > #fpartner{flex:0 1 360px}
+.toast.undotoast{display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);border-radius:14px;z-index:100;bottom:calc(78px + env(safe-area-inset-bottom));box-shadow:0 4px 18px rgba(0,0,0,.4)}
+html.desktop .toast.undotoast{bottom:28px}
+.undotoast button{background:#15130c;color:#fff;border:1px solid #15130c;min-height:38px;padding:6px 14px}
+#taskbox [data-listskip]{display:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -334,7 +339,7 @@ html.desktop .partnerbar > #fpartner{flex:0 1 360px}
     <button data-tab="help"><b>?</b>Help</button>
   </nav>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="guide" class="guide hidden">
   <div class="box">
@@ -355,7 +360,7 @@ var PASS_KEY = 'afriTitanHubPass';
 var WHO_KEY = 'afriTitanHubWho';
 var state = loadState();
 var filters = {q:'', group:'', country:'', type:'', status:'not_sent', owner:''};
-var lfilters = {q:'', service:'', country:'', status:''};
+var lfilters = {q:'', service:'', country:'', status:'not_sent'};
 var dealOwner = '';
 var currentTab = 'today';
 var ME = null;
@@ -366,14 +371,17 @@ function loadState(){
   try { var s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); s.leads = s.leads || {}; s.dealNotes = s.dealNotes || {}; s.checks = s.checks || {}; s.lists = s.lists || {}; s.updated = s.updated || {}; return s; }
   catch(e){ return {leads:{}, dealNotes:{}, checks:{}, lists:{}, updated:{}}; }
 }
-function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){} }
+function saveState(){
+ manualDncCache=null;
+ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); return true; } catch(e){ return false; }
+}
 function ls(id){ if(!state.leads[id]) state.leads[id] = {}; return state.leads[id]; }
 function touch(id){ state.updated[id] = new Date().toISOString(); }
 function todayStr(){ var d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function daysBetween(a, b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000); }
 function addDays(d, n){ var x = new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function toast(t){ var el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function(){ el.style.display = 'none'; }, 1800); }
+function toast(t){ pendingUndo=null; var el = document.getElementById('toast'); el.classList.remove('undotoast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function(){ el.style.display = 'none'; pendingUndo=null; }, 1800); }
 function b64(s){ var bin = atob(s); var u = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
 function num(v){ var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; }
 function fmt(n, d){ if (!isFinite(n)) return ''; return n.toLocaleString('en-ZA', {maximumFractionDigits: d == null ? 2 : d}); }
@@ -460,6 +468,10 @@ function clearHub(){
   var cm = byId('changepw'); if (cm) cm.remove();
   TABS.forEach(function(t){ var el = byId('tab-' + t); if (el) el.innerHTML = ''; });
   removeChannelPanels();
+  pendingUndo=null;dncIndex=null;manualDncCache=null;
+  dismissedLeads={leads:{},logistics:{}};
+  var oldToast=byId('toast');if(oldToast){oldToast.textContent='';oldToast.style.display='none';}
+  lfilters={q:'',service:'',country:'',status:'not_sent'};
   filters = {q:'', group:'', country:'', type:'', status:'not_sent', owner:''};
   commodityFilter = {q:'', traded:false, section:''};
   byId('pickgrid').innerHTML = '';
@@ -727,6 +739,20 @@ function checkIdle(){
   }, {capture:true, passive:false});
 });
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkIdle(); });
+window.addEventListener('storage',function(ev){
+ if(ev.key===STATE_KEY){
+   state=loadState();manualDncCache=null;pendingUndo=null;
+   var t=byId('toast');if(t)t.style.display='none';
+ }
+ if((ev.key===STATE_KEY||ev.key===LIMITS_KEY)&&DATA&&['today','mywork','leads','logistics','follow'].indexOf(currentTab)>=0){
+   var active=document.activeElement;
+   if(active&&/INPUT|TEXTAREA|SELECT/.test(active.tagName)){
+     ['today','mywork','leads','logistics','follow'].forEach(function(t){if(t!==currentTab)byId('tab-'+t).innerHTML='';});
+     return;
+   }
+   redrawProgress(preserveView(),false);
+ }
+});
 window.addEventListener('focus', checkIdle);
 window.addEventListener('pageshow', checkIdle);
 setInterval(checkIdle, 15000);
@@ -742,15 +768,32 @@ function start(){
 
 // ---------- lead helpers ----------
 function normName(s){ return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\b(pty|ltd|limited|the|co|company|inc|llc|sa|cc|group|plc|pvt|private)\b/g,' ').trim().replace(/\s+/g,' '); }
+var pendingUndo=null, manualDncCache=null, dncIndex=null, dismissedLeads={leads:{},logistics:{}};
 function dncHit(lead){
-  var e = (lead.email || '').toLowerCase();
-  var n = normName(lead.company);
-  for (var i=0;i<DATA.dnc.length;i++){
-    var d = DATA.dnc[i];
-    if (e && d.email && d.email === e) return d;
-    if (d.company && normName(d.company) === n) return d;
-  }
-  return null;
+ var e=(lead.email||'').toLowerCase(),n=normName(lead.company);
+ var idx=dncIndex;
+ if(!idx||idx.source!==DATA.dnc||idx.length!==DATA.dnc.length){
+  idx=dncIndex={source:DATA.dnc,length:DATA.dnc.length,emails:new Map(),names:new Map()};
+  DATA.dnc.forEach(function(d){
+   if(d.email&&!idx.emails.has(d.email))idx.emails.set(d.email,d);
+   if(d.company){var k=normName(d.company);if(!idx.names.has(k))idx.names.set(k,d);}
+  });
+ }
+ if(e&&idx.emails.has(e))return idx.emails.get(e);
+ if(idx.names.has(n))return idx.names.get(n);
+ if(!manualDncCache){
+  manualDncCache={ids:new Map(),emails:new Map(),names:new Map()};
+  Object.keys(state.leads).forEach(function(id){
+   var x=state.leads[id];
+   if(x&&x.doNotContact){
+    var d={reason:'Marked do not contact by '+(memberName(x.dncBy)||'the team')+'.'};
+    manualDncCache.ids.set(id,d);
+    if(x.dncEmail)manualDncCache.emails.set(String(x.dncEmail).toLowerCase(),d);
+    if(x.dncCompany&&normName(x.dncCompany))manualDncCache.names.set(normName(x.dncCompany),d);
+   }
+  });
+ }
+ return (lead.id&&manualDncCache.ids.get(lead.id))||(e&&manualDncCache.emails.get(e))||(n&&manualDncCache.names.get(n))||null;
 }
 function ownerOf(lead){ var s = state.leads[lead.id]; return (s && s.assignee) || lead.assignee || ''; }
 function eff(lead){
@@ -875,8 +918,9 @@ function leadCard(lead, mode){
     if (e.status === 'not_sent') h += '<button class="btn small primary" data-act="sent" data-id="' + esc(lead.id) + '">Mark sent</button>';
     else h += '<button class="btn small" data-act="unsent" data-id="' + esc(lead.id) + '">Undo sent</button>';
     if (e.status === 'sent' && !e.fuSent) h += '<button class="btn small" data-act="fusent" data-id="' + esc(lead.id) + '">Follow up sent</button>';
-    h += '<button class="btn small" data-act="replied" data-id="' + esc(lead.id) + '">Replied</button>';
-    h += '<button class="btn small" data-act="declined" data-id="' + esc(lead.id) + '">Declined</button>';
+    if(e.status!=='replied')h += '<button class="btn small" data-act="replied" data-id="' + esc(lead.id) + '">Replied</button>';
+    if(e.status!=='declined')h += '<button class="btn small" data-act="declined" data-id="' + esc(lead.id) + '">Declined</button>';
+    if(e.status==='not_sent'||e.fuDue)h+='<button class="btn small listskip" data-listskip="1" data-taskskip="lead:'+esc(lead.id)+'">Skip</button>';
     h += '</div>';
     h += '<details><summary>Message, owner and notes</summary>';
     h += '<div class="note">To: ' + esc(lead.email || 'no email') + '<br>Cc: ' + esc(ccFor(m).join(', ')) + '<br>Subject: ' + esc(msg.subject) + '</div>';
@@ -886,6 +930,12 @@ function leadCard(lead, mode){
     h += '<label class="f">Owner</label><select data-act="owner" data-id="' + esc(lead.id) + '"><option value="">Not assigned</option>' + DATA.team.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === e.owner ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>';
     h += '<label class="f">Outcome</label><select data-act="outcome" data-id="' + esc(lead.id) + '">' + ['', 'Interested', 'Asked for NCNDA', 'Asked for details', 'Not now', 'Wrong contact', 'Bounced'].map(function(o){ return '<option' + (o === e.outcome ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
     h += '<label class="f">Notes</label><textarea data-act="note" data-id="' + esc(lead.id) + '">' + esc(e.note) + '</textarea>';
+    h += '<div class="actions2">';
+    if(e.status==='not_sent')h+='<button class="btn small primary" data-act="sent" data-id="'+esc(lead.id)+'">Mark sent</button>';
+    if(e.status==='sent'&&!e.fuSent)h+='<button class="btn small" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
+    if(e.status!=='replied')h+='<button class="btn small" data-act="replied" data-id="'+esc(lead.id)+'">Replied</button>';
+    if(e.status!=='declined')h+='<button class="btn small" data-act="declined" data-id="'+esc(lead.id)+'">Declined</button>';
+    h+='<button class="btn small" data-act="dnc" data-id="'+esc(lead.id)+'">Do not contact</button></div>';
     h += '</details>';
   }
   h += '</div>';
@@ -919,8 +969,9 @@ function renderToday(){
   h += '</div>' + capBox();
   var mine = myWorkItems();
   h += '<div class="infobox">Signed in as ' + esc(me().name) + '. Your open items: ' + (mine.leads.length + mine.follow.length + mine.deals.length) + '. See My Work.</div>';
-  var mon = DATA.leads.filter(function(l){ return l.wave === 'monday'; });
-  var nxt = DATA.leads.filter(function(l){ return l.wave === 'next'; });
+  function waitingWave(l,w){var e=eff(l);return l.wave===w&&e.status==='not_sent'&&!e.blocked;}
+  var mon = DATA.leads.filter(function(l){ return waitingWave(l,'monday'); });
+  var nxt = DATA.leads.filter(function(l){ return waitingWave(l,'next'); });
   h += '<h2>Monday 4 January wave (' + mon.length + ')</h2><div class="note">Drafts waiting for approval. Nothing is sent from this page.</div>';
   mon.forEach(function(l){ h += leadCard(l); });
   h += '<h2>Next wave (' + nxt.length + ')</h2>';
@@ -933,17 +984,18 @@ function renderToday(){
   document.getElementById('tab-today').innerHTML = h;
 }
 
+function dealTaskDone(d){return !!(state.dealNotes&&state.dealNotes['done:deal:'+d.counterparty]);}
 function myWorkItems(){
   var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.status === 'not_sent' && !e.blocked; });
   var follow = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.fuDue && !e.blocked; });
   var deals = DATA.deals.filter(function(d){
-    if (d.group === 'Closed' || d.doNotDeal) return false;
+    if (d.group === 'Closed' || d.doNotDeal || dealTaskDone(d)) return false;
     var a = (state.dealNotes['owner:' + d.counterparty]) || d.assignee;
     if (a) return a === ME;
     return false;
   });
   var directorItems = [];
-  if (me().director) directorItems = DATA.deals.filter(function(d){ return d.directorsOnly && !d.assignee && d.group !== 'Closed' && !d.doNotDeal; });
+  if (me().director) directorItems = DATA.deals.filter(function(d){ return d.directorsOnly && !d.assignee && d.group !== 'Closed' && !d.doNotDeal && !dealTaskDone(d); });
   return {leads: leads, follow: follow, deals: deals, directorItems: directorItems};
 }
 function dealCard(d){
@@ -1003,16 +1055,17 @@ function renderLeads(){
   document.getElementById('tab-leads').innerHTML = h;
   ['fq','fgroup','fcountry','ftype','fstatus','fowner'].forEach(function(id){
     document.getElementById(id).addEventListener(id === 'fq' ? 'input' : 'change', function(){
+      dismissedLeads.leads={};
       filters.q = document.getElementById('fq').value; filters.group = document.getElementById('fgroup').value; filters.country = document.getElementById('fcountry').value;
       filters.type = document.getElementById('ftype').value; filters.status = document.getElementById('fstatus').value; filters.owner = document.getElementById('fowner').value;
       renderLeadList();
     });
   });
-  on('showpartners',function(){filters={q:'',group:'',country:'',type:'',status:'',owner:'',partner:'__all__'};renderLeads();});
+  on('showpartners',function(){filters={q:'',group:'',country:'',type:'',status:'not_sent',owner:'',partner:'__all__'};renderLeads();});
   on('showallleads',function(){filters={q:'',group:'',country:'',type:'',status:'not_sent',owner:''};renderLeads();});
   byId('fpartner').addEventListener('change',function(){
     var chosen=this.value;
-    if(!filters.partner && chosen)filters={q:'',group:'',country:'',type:'',status:'',owner:''};
+    if(!filters.partner && chosen)filters={q:'',group:'',country:'',type:'',status:'not_sent',owner:''};
     filters.partner=chosen || (filters.partner?'__all__':'');
     renderLeads();
   });
@@ -1048,8 +1101,10 @@ function renderLeadList(){
     if (filters.owner === 'me' && e.owner !== ME) return false;
     if (filters.owner === 'none' && e.owner) return false;
     if (filters.owner && filters.owner !== 'me' && filters.owner !== 'none' && e.owner !== filters.owner) return false;
+    if(!filters.status&&dismissedLeads.leads[l.id])return false;
     return matchStatus(l, e, filters.status);
   }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  list=skippedOrder(list);
   document.getElementById('lcount').textContent = list.length + ' leads';
   var max = 150;
   var h = list.slice(0, max).map(function(l){ return leadCard(l); }).join('');
@@ -1065,7 +1120,7 @@ function renderLogistics(){
   h += '<div class="chips">' + SERVICES.map(function(s){ var n = all.filter(function(l){ return l.service === s; }).length; return '<button class="btn small' + (lfilters.service === s ? ' primary' : '') + '" data-service="' + esc(s) + '">' + esc(s) + ' (' + n + ')</button>'; }).join('') + '<button class="btn small' + (!lfilters.service ? ' primary' : '') + '" data-service="">All</button></div>';
   h += '<div class="filters"><input class="wide" type="search" id="lq" placeholder="Search logistics companies" value="' + esc(lfilters.q) + '">';
   h += '<select id="lcountry">' + opts(countries, lfilters.country, 'All countries') + '</select>';
-  h += '<select id="lstatus"><option value="">All statuses</option>' + [['not_sent','Not sent'],['held','Held'],['sent','Sent'],['follow','Follow up due'],['replied','Replied'],['declined','Declined']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === lfilters.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  h += '<select id="lstatus"><option value="">All statuses</option>' + [['not_sent','Not sent'],['held','Held'],['sent','Sent'],['follow','Follow up due'],['replied','Replied'],['declined','Declined'],['dnc','Do not contact']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === lfilters.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
   h += '<div class="note">Logistics partners must sign the NCNDA first. No upfront truck deposits or booking fees, and never show client rates to carriers.</div>';
   var q = lfilters.q.trim().toLowerCase();
   var list = all.filter(function(l){
@@ -1073,14 +1128,16 @@ function renderLogistics(){
     if (lfilters.service && l.service !== lfilters.service) return false;
     if (lfilters.country && l.country !== lfilters.country) return false;
     if (q && (l.company + ' ' + l.country + ' ' + l.reason + ' ' + (l.serviceRaw||'')).toLowerCase().indexOf(q) < 0) return false;
+    if(!lfilters.status&&dismissedLeads.logistics[l.id])return false;
     return matchStatus(l, e, lfilters.status);
   }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  list=skippedOrder(list);
   h += '<div class="count">' + list.length + ' logistics leads</div>';
   h += list.slice(0, 150).map(function(l){ return leadCard(l); }).join('') || '<div class="note">No logistics leads match.</div>';
   document.getElementById('tab-logistics').innerHTML = h;
-  document.getElementById('lq').addEventListener('input', function(){ lfilters.q = this.value; renderLogistics(); var el = document.getElementById('lq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
-  document.getElementById('lcountry').addEventListener('change', function(){ lfilters.country = this.value; renderLogistics(); });
-  document.getElementById('lstatus').addEventListener('change', function(){ lfilters.status = this.value; renderLogistics(); });
+  document.getElementById('lq').addEventListener('input', function(){ dismissedLeads.logistics={};lfilters.q = this.value; renderLogistics(); var el = document.getElementById('lq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+  document.getElementById('lcountry').addEventListener('change', function(){ dismissedLeads.logistics={};lfilters.country = this.value; renderLogistics(); });
+  document.getElementById('lstatus').addEventListener('change', function(){ dismissedLeads.logistics={};lfilters.status = this.value; renderLogistics(); });
 }
 
 function renderDeals(){
@@ -1150,6 +1207,12 @@ function renderScripts(){
 var LIMITS_KEY = 'afriTitanHubLimits.v1';
 function loadLimits(){ try { return JSON.parse(localStorage.getItem(LIMITS_KEY) || '{}'); } catch(e){ return {}; } }
 function saveLimits(x){ try { localStorage.setItem(LIMITS_KEY, JSON.stringify(x)); } catch(e){} }
+function limitDay(L,who){
+ var d=todayStr();
+ L[who]=L[who]||{};L[who][d]=L[who][d]||{};
+ var day=L[who][d];day.seen=day.seen||{};day.stamp=Math.max(Date.now(),(day.stamp||0)+1);
+ return day;
+}
 function limitFor(channel, who){
   if (channel === 'email') return 15;
   if (channel === 'whatsapp') return 30;
@@ -1163,15 +1226,79 @@ function usedToday(channel, who){
 }
 function limitReached(channel, who){ return usedToday(channel, who || ME) >= limitFor(channel, who || ME); }
 function countUse(channel, leadId){
-  var L = loadLimits(); var d = todayStr();
-  L[ME] = L[ME] || {}; L[ME][d] = L[ME][d] || {};
-  var seen = L[ME][d].seen = L[ME][d].seen || {};
+  var L = loadLimits(); var day=limitDay(L,ME);
+  var seen=day.seen;
   var k = channel + ':' + (leadId || Math.random());
-  if (seen[k]) return false;
+  day.last=day.last||{};
+  day.pending=day.pending||{};
+  if(leadId){
+   day.last[leadId]=channel;
+   if(!seen[k])day.pending[leadId]={channel:channel,key:k};
+  }
+  if (seen[k]){saveLimits(L);return false;}
   seen[k] = 1;
-  L[ME][d][channel] = (L[ME][d][channel] || 0) + 1;
+  day[channel] = (day[channel] || 0) + 1;
   saveLimits(L);
   return true;
+}
+function noteCallUse(leadId){
+ if(!leadId||!ME)return;
+ var L=loadLimits(),day=limitDay(L,ME);
+ day.last=day.last||{};day.last[leadId]='call';
+ day.pending=day.pending||{};day.pending[leadId]={channel:'call',key:''};
+ saveLimits(L);
+}
+function recordSendUse(lead,follow,event){
+ var d=todayStr(),L=loadLimits(),day=(L[ME]||{})[d]||{};
+ var channels=['email','whatsapp','linkedin','form'];
+ var seen=day.seen||{},last=(day.last||{})[lead.id]||'';
+ var pending=(day.pending||{})[lead.id];
+ if(!pending&&!day.recorded){
+   // Older versions counted only when a contact button was opened.
+   var old=channels.filter(function(c){return seen[c+':'+lead.id];});
+   if(old.length)pending={channel:old[old.length-1],key:old[old.length-1]+':'+lead.id};
+ }
+ day=limitDay(L,ME);
+ day.recorded=day.recorded||{};
+ var change={who:ME,day:d,channel:'',key:'',event:event,pending:pending||null,lead:lead.id};
+ if(pending){
+   change.channel=pending.channel;
+   delete (day.pending||{})[lead.id];
+ }else{
+   var channel=follow&&last&&last!=='call'?last:'';
+   if(!channel){
+     var readyQueue=lead.wave==='monday'||lead.wave==='next';
+     if(lead.email&&!lead.emailIssue&&!lead.usCanada&&!(readyQueue&&ME!=='zeyad'))channel='email';
+     else if(lead.phone)channel='whatsapp';
+     else if(lead.contactForm)channel='form';
+     else channel='linkedin';
+   }
+   var key=channel+':'+lead.id;
+   if(day.seen[key])key=channel+':'+event+':'+lead.id;
+   day.seen[key]=1;
+   day[channel]=(day[channel]||0)+1;
+   change.channel=channel;change.key=key;
+ }
+ day.recorded[event+':'+lead.id]=change;
+ saveLimits(L);
+ return change;
+}
+function undoSendUse(change,restorePending){
+ if(!change)return;
+ var L=loadLimits(),day=(L[change.who]||{})[change.day];
+ if(!day)return;
+ day.seen=day.seen||{};
+ if(change.key&&day.seen[change.key]){
+   delete day.seen[change.key];
+   day[change.channel]=Math.max(0,(day[change.channel]||0)-1);
+ }
+ if(change.pending&&restorePending){
+   day.pending=day.pending||{};
+   day.pending[change.lead]=change.pending;
+ }
+ if(day.recorded)delete day.recorded[change.event+':'+change.lead];
+ day.stamp=Math.max(Date.now(),(day.stamp||0)+1);
+ saveLimits(L);
 }
 function limitText(channel, who){
   who = who || ME;
@@ -1227,7 +1354,9 @@ function nextQueue(){
   w.follow.forEach(function(l){ items.push({kind:'follow', lead:l, key:'lead:' + l.id}); });
   w.leads.filter(function(l){ return !l.held; }).sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ items.push({kind:'lead', lead:l, key:'lead:' + l.id}); });
   var fresh = items.filter(function(i){ return skipped[i.key] !== todayStr(); });
+  var order=state.skipOrder||{};
   var later = items.filter(function(i){ return skipped[i.key] === todayStr(); });
+  later.sort(function(a,b){return (Number(order[a.key])||0)-(Number(order[b.key])||0);});
   return fresh.concat(later);
 }
 function renderMyWork(){
@@ -1243,7 +1372,7 @@ function renderMyWork(){
   }
   var ready = w.leads.filter(function(l){ return !l.held; }), held = w.leads.filter(function(l){ return l.held; });
   h += '<details><summary>My leads to contact (' + ready.length + ')</summary>';
-  ready.sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ h += leadCard(l); });
+  skippedOrder(ready.sort(function(a,b){ return b.priority - a.priority; })).forEach(function(l){ h += leadCard(l); });
   h += '</details>';
   if (held.length){ h += '<details><summary>Held leads assigned to me (' + held.length + ')</summary><div class="note">Held until fully checked. Do not contact yet.</div>'; held.forEach(function(l){ h += leadCard(l); }); h += '</details>'; }
   h += '<details><summary>My follow ups due (' + w.follow.length + ')</summary>';
@@ -1253,7 +1382,7 @@ function renderMyWork(){
   document.getElementById('tab-mywork').innerHTML = h;
   document.getElementById('nexttask').addEventListener('click', function(){ showNextTask(); });
 }
-function showNextTask(){
+function showNextTask(noScroll){
   var q = nextQueue();
   var box = document.getElementById('taskbox');
   if (!q.length){ box.innerHTML = '<div class="infobox">Nothing left for you right now. Well done.</div>'; return; }
@@ -1269,7 +1398,7 @@ function showNextTask(){
   }
   h += '<div class="actions2"><button class="btn primary big" data-taskdone="' + esc(it.key) + '">Done</button><button class="btn big" data-taskskip="' + esc(it.key) + '">Skip</button></div></div>';
   box.innerHTML = h;
-  box.scrollIntoView({behavior:'smooth', block:'start'});
+  if(noScroll!==true)box.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 // ---------- Today additions ----------
@@ -1316,7 +1445,7 @@ function renderTeam(){
   DATA.team.forEach(function(m){
     var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.status === 'not_sent' && !e.blocked; });
     var fu = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.fuDue && !e.blocked; });
-    var deals = DATA.deals.filter(function(d){ return (state.dealNotes['owner:' + d.counterparty] || d.assignee) === m.id && d.group !== 'Closed' && !d.doNotDeal; }).length;
+    var deals = DATA.deals.filter(function(d){ return (state.dealNotes['owner:' + d.counterparty] || d.assignee) === m.id && d.group !== 'Closed' && !d.doNotDeal && !dealTaskDone(d); }).length;
     h += '<div class="card"><h3>' + esc(m.name) + '</h3><div class="chips">';
     h += '<span class="chip">Leads to contact: ' + leads.filter(function(l){ return !l.held; }).length + '</span><span class="chip">Held: ' + leads.filter(function(l){ return l.held; }).length + '</span>';
     h += '<span class="chip">Follow ups: ' + fu.length + '</span><span class="chip">Deals: ' + deals + '</span>';
@@ -1330,7 +1459,7 @@ function renderTeam(){
   document.getElementById('impupd').addEventListener('change', importUpdates);
 }
 function exportUpdates(){
-  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits(), extra: X(), checks: state.checks, lists: state.lists};
+  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits(), extra: X(), checks: state.checks, lists: state.lists, skipped: state.skipped || {}, skipOrder: state.skipOrder || {}, taskUpdated: state.taskUpdated || {}};
   download('afri-titan-updates-' + ME + '-' + todayStr() + '.json', JSON.stringify(payload, null, 1), 'application/json');
 }
 function importUpdates(ev){
@@ -1341,12 +1470,33 @@ function importUpdates(ev){
       var p = JSON.parse(rd.result);
       if (!p || p.app !== 'afri-titan-hub') throw new Error('not an updates file');
       var n = 0;
+      pendingUndo=null;
       Object.keys(p.leads || {}).forEach(function(id){
+        if(!safeKey(id)||!p.leads[id]||typeof p.leads[id]!=='object'||Array.isArray(p.leads[id]))return;
         var theirs = (p.updated || {})[id] || p.exportedAt || '';
         var ours = state.updated[id] || '';
         if (!state.leads[id] || theirs >= ours){ state.leads[id] = Object.assign({}, state.leads[id] || {}, p.leads[id]); state.updated[id] = theirs; n++; }
       });
-      Object.keys(p.dealNotes || {}).forEach(function(k){ if (!state.dealNotes[k]) state.dealNotes[k] = p.dealNotes[k]; });
+      state.taskUpdated=state.taskUpdated||{};
+      Object.keys(p.dealNotes || {}).forEach(function(k){
+        if(!safeKey(k))return;
+        var incoming=(p.taskUpdated||{})[k];
+        if(k.indexOf('done:')===0&&incoming){
+          if(String(incoming)>String(state.taskUpdated[k]||'')){
+            state.dealNotes[k]=p.dealNotes[k];state.taskUpdated[k]=incoming;
+          }
+        }else if (!state.dealNotes[k]) state.dealNotes[k] = p.dealNotes[k];
+      });
+      Object.keys(p.skipped||{}).forEach(function(k){
+        if(!safeKey(k))return;
+        var tk='skip:'+k,incoming=(p.taskUpdated||{})[tk]||p.exportedAt||'';
+        if(String(incoming)>String(state.taskUpdated[tk]||'')){
+          state.skipped=state.skipped||{};state.skipOrder=state.skipOrder||{};
+          state.skipped[k]=p.skipped[k];
+          state.skipOrder[k]=Number((p.skipOrder||{})[k])||0;
+          state.taskUpdated[tk]=incoming;
+        }
+      });
       if(p.extra) mergeExtra(p.extra);
       Object.keys(p.checks || {}).forEach(function(k){
         if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype') state.checks[k]=Object.assign({},p.checks[k]||{},state.checks[k]||{});
@@ -1358,8 +1508,26 @@ function importUpdates(ev){
       });
       saveState();
       var L = loadLimits();
-      Object.keys(p.limits || {}).forEach(function(who){ if (who !== ME) L[who] = p.limits[who]; });
+      Object.keys(p.limits || {}).forEach(function(who){
+        if(!safeKey(who))return;
+        if(who!==ME){L[who]=p.limits[who];return;}
+        var incoming=p.limits[who]||{};
+        L[who]=L[who]||{};
+        Object.keys(incoming).forEach(function(day){
+          if(!safeKey(day)||!incoming[day]||typeof incoming[day]!=='object')return;
+          var a=L[who][day],b=incoming[day];
+          if(!a){L[who][day]=cloneX(b);return;}
+          if(p.by===ME&&Number(b.stamp||0)>Number(a.stamp||0)){L[who][day]=cloneX(b);return;}
+          if(!a.stamp&&!b.stamp){
+            ['email','whatsapp','linkedin','form'].forEach(function(c){a[c]=Math.max(Number(a[c])||0,Number(b[c])||0);});
+            a.seen=Object.assign({},b.seen||{},a.seen||{});
+          }
+        });
+      });
       saveLimits(L);
+      dismissedLeads={leads:{},logistics:{}};
+      ['today','mywork','leads','logistics','follow'].forEach(function(t){if(t!==currentTab)byId('tab-'+t).innerHTML='';});
+      if(ev.target)ev.target.value='';
       var msg = document.getElementById('impmsg'); if (msg) msg.textContent = 'Merged updates for ' + n + ' leads from ' + (memberName(p.by) || 'a teammate') + '.';
       toast('Updates merged');
     } catch(e){ var m2 = document.getElementById('impmsg'); if (m2) m2.textContent = 'Could not read that file.'; }
@@ -1529,7 +1697,15 @@ function builderOut(){
   h += '<div class="note" style="margin-top:8px">To: ' + esc(lead.email || 'no email') + '<br>Cc: ' + esc(ccFor(m).join(', ')) + '<br>Subject: ' + esc(msg.subject) + '</div>';
   h += '<pre class="msg">' + esc(msg.body) + '</pre><div class="actions2">';
   if (!e.blocked && !lead.emailIssue && !lead.usCanada && lead.email && !(readyQueue && m.id !== 'zeyad') && !limitReached('email')) h += '<a class="btn primary" data-email="1" data-lead="' + esc(lead.id) + '" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Open in email</a>';
-  h += '<button class="btn" id="bcopy">Copy</button></div>';
+  h += '<button class="btn" id="bcopy">Copy</button>';
+  if(!e.blocked&&!lead.localNew){
+    if(e.status==='not_sent')h+='<button class="btn primary" data-act="sent" data-id="'+esc(lead.id)+'">Mark sent</button>';
+    else if(e.status==='sent'&&!e.fuSent)h+='<button class="btn" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
+    if(e.status!=='replied')h+='<button class="btn" data-act="replied" data-id="'+esc(lead.id)+'">Replied</button>';
+    if(e.status!=='declined')h+='<button class="btn" data-act="declined" data-id="'+esc(lead.id)+'">Declined</button>';
+    h+='<button class="btn" data-act="dnc" data-id="'+esc(lead.id)+'">Do not contact</button>';
+  }
+  h += '</div>';
   outEl.innerHTML = h;
   document.getElementById('bcopy').addEventListener('click', function(){ copyText((msg.subject ? 'Subject: ' + msg.subject + '\n\n' : '') + msg.body); });
 }
@@ -1596,6 +1772,202 @@ function runCalc(kind){
 }
 
 document.addEventListener('click', function(ev){ if (ev.target.closest('[data-changepw]')) showChangePassword(); });
+// ---------- Shared lead and task actions ----------
+function cloneX(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v));}
+function findLead(id){return DATA?DATA.leads.filter(function(l){return l.id===id;})[0]||null:null;}
+function safeKey(k){return k!=='__proto__'&&k!=='constructor'&&k!=='prototype';}
+function monoTime(previous){
+ var now=Date.now(),old=Date.parse(previous||'');
+ if(!isNaN(old)&&now<=old)now=old+1;
+ return new Date(now).toISOString();
+}
+function skippedOrder(list){
+ var skipped=state.skipped||{},order=state.skipOrder||{},day=todayStr();
+ var fresh=[],later=[];
+ list.forEach(function(l){(skipped['lead:'+l.id]===day?later:fresh).push(l);});
+ later.sort(function(a,b){return (Number(order['lead:'+a.id])||0)-(Number(order['lead:'+b.id])||0);});
+ return fresh.concat(later);
+}
+function restoreLeadFields(id,before,after){
+ var cur=ls(id),keys={};
+ Object.keys(before||{}).concat(Object.keys(after||{})).forEach(function(k){keys[k]=1;});
+ Object.keys(keys).forEach(function(k){
+   if(!safeKey(k))return;
+   var oldV=(before||{})[k],newV=(after||{})[k];
+   if(JSON.stringify(oldV)===JSON.stringify(newV))return;
+   if(JSON.stringify(cur[k])!==JSON.stringify(newV))return;
+   // Explicit empty values let an exported undo override an earlier imported status.
+   cur[k]=oldV===undefined?(typeof newV==='boolean'?false:''):cloneX(oldV);
+ });
+}
+function preserveView(){
+ var root=byId('tab-'+currentTab),open=[];
+ if(root)Array.prototype.forEach.call(root.querySelectorAll('details'),function(d,i){
+   var card=d.closest('.card[data-id]');
+   if(d.open)open.push(card?'lead:'+card.getAttribute('data-id')+':'+(card.closest('#taskbox')?'task':'list'):'section:'+sectionKey(d));
+ });
+ return {tab:currentTab,open:open,y:window.scrollY,task:!!(byId('taskbox')&&byId('taskbox').innerHTML)};
+}
+function sectionKey(d){
+ var sum=d.querySelector(':scope > summary');
+ return sum?sum.textContent.replace(/\s*\(\d+\)\s*$/,''):d.getAttribute('data-tool')||'';
+}
+function restoreView(v,showTask){
+ if(v.tab!==currentTab)return;
+ var root=byId('tab-'+currentTab);
+ if(root)Array.prototype.forEach.call(root.querySelectorAll('details'),function(d){
+   var card=d.closest('.card[data-id]');
+   if(!card&&v.open.indexOf('section:'+sectionKey(d))>=0)d.open=true;
+ });
+ if(currentTab==='mywork'&&(showTask||v.task))showNextTask(!showTask);
+ window.scrollTo(0,v.y);
+ if(currentTab==='mywork'&&showTask&&byId('taskbox'))byId('taskbox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function redrawProgress(v,showTask){
+ // Inactive views must not retain cards with an old status.
+ ['today','mywork','leads','logistics','follow','team'].forEach(function(t){
+   if(t!==currentTab)byId('tab-'+t).innerHTML='';
+ });
+ refresh();
+ restoreView(v,showTask);
+}
+function showUndoToast(text,backup){
+ var saved=backup.saved!==false;
+ toast(saved?text:text+' for now. This device could not save it.');
+ pendingUndo=backup;
+ var el=byId('toast'),span=document.createElement('span');
+ span.textContent=el.textContent;el.textContent='';el.appendChild(span);
+ var btn=document.createElement('button');
+ btn.type='button';btn.className='btn small';btn.setAttribute('data-undochange','1');btn.textContent='Undo';
+ el.appendChild(btn);el.classList.add('undotoast');el.style.display='flex';
+ clearTimeout(toast._t);
+ toast._t=setTimeout(function(){el.style.display='none';pendingUndo=null;},7000);
+}
+function backupLead(id,target){
+ var pts={};
+ ['send:initial:'+id,'send:follow:'+id,'reply:'+id].forEach(function(k){
+   var pk=k.trim().toLowerCase();
+   pts[pk]=cloneX(X().points[pk])||null;
+ });
+ return {id:id,who:ME,tab:currentTab,before:cloneX(state.leads[id]||{}),points:pts,
+   skipped:state.skipped&&state.skipped['lead:'+id]||'',inTask:!!(target&&target.closest&&target.closest('#taskbox'))};
+}
+function changeLead(id,act,target){
+ var lead=findLead(id);if(!lead)return;
+ var before=eff(lead);
+ if(act!=='unsent'&&(before.blocked||lead.localNew)){toast('This lead is blocked from contact');return;}
+ if(act==='sent'&&before.status!=='not_sent')return;
+ if(act==='fusent'&&(before.status!=='sent'||before.fuSent))return;
+ if((act==='replied'||act==='declined')&&before.status===act)return;
+ var v=preserveView(),u=backupLead(id,target),x=ls(id),key='lead:'+id;
+ if(act==='sent'){x.status='sent';x.sentDate=todayStr();}
+ if(act==='unsent'){
+   x.status='';
+   x.sentDate='';
+ }
+ if(act==='fusent'){x.followUpSent=true;x.followUpSentDate=todayStr();}
+ if(act==='replied')x.status='replied';
+ if(act==='declined')x.status='declined';
+ if(act==='dnc'){
+   x.doNotContact=true;x.dncBy=ME;x.dncCompany=lead.company||'';x.dncEmail=String(lead.email||'').toLowerCase();
+ }
+ // Check points before rebuilding the manual do not contact index.
+ if(act==='sent'||act==='fusent'){
+   u.usage=recordSendUse(lead,act==='fusent',act==='fusent'?'follow':'initial');
+   x[act==='fusent'?'followChannel':'sendChannel']=u.usage.channel;
+ }
+ if(act==='unsent'){
+   var allL=loadLimits(),todayL=(allL[ME]||{})[todayStr()]||{};
+   var previous=(todayL.recorded||{})['initial:'+id];
+   if(previous)undoSendUse(previous,false);
+ }
+ if(state.skipped)delete state.skipped[key];
+ pointLead(lead,act,{sent:before.status==='sent'||before.status==='replied',follow:before.fuSent,replied:before.status==='replied'});
+ state.updated[id]=monoTime(state.updated[id]);
+ u.saved=saveState();
+ u.after=cloneX(x);
+ u.pointsAfter={};
+ Object.keys(u.points).forEach(function(k){u.pointsAfter[k]=cloneX(X().points[k])||null;});
+ if(act==='unsent'){
+   delete dismissedLeads.leads[id];delete dismissedLeads.logistics[id];
+ }else if(currentTab==='leads'||currentTab==='logistics'){
+   dismissedLeads[currentTab][id]=1;
+ }
+ removeChannelPanels();
+ redrawProgress(v,u.inTask||(currentTab==='mywork'&&act!=='unsent'));
+ var labels={sent:'Marked sent',fusent:'Follow up marked sent',replied:'Marked replied',declined:'Marked declined',dnc:'Marked do not contact',unsent:'Marked not sent'};
+ showUndoToast(labels[act]||'Saved',u);
+}
+function changeDealTask(key,target){
+ var dk='done:'+key,v=preserveView();
+ var u={deal:dk,who:ME,tab:currentTab,before:state.dealNotes[dk]||'',inTask:!!(target&&target.closest('#taskbox'))};
+ state.dealNotes[dk]=todayStr();
+ state.taskUpdated=state.taskUpdated||{};
+ state.taskUpdated[dk]=monoTime(state.taskUpdated[dk]);
+ u.after=state.dealNotes[dk];
+ u.saved=saveState();
+ redrawProgress(v,true);
+ showUndoToast('Marked done',u);
+}
+function undoChange(){
+ var u=pendingUndo;
+ if(!u||!DATA||u.who!==ME)return;
+ var v=preserveView();
+ pendingUndo=null;
+ if(u.deal){
+   if(state.dealNotes[u.deal]!==u.after){toast('This task has changed since then');return;}
+   state.dealNotes[u.deal]=u.before;
+   state.taskUpdated=state.taskUpdated||{};
+   state.taskUpdated[u.deal]=monoTime(state.taskUpdated[u.deal]);
+ }else{
+   var cur=ls(u.id);
+   if((cur.status||'')!==(u.after.status||'')||!!cur.doNotContact!==!!u.after.doNotContact){
+     toast('This lead has changed since then');return;
+   }
+   restoreLeadFields(u.id,u.before,u.after);
+   undoSendUse(u.usage,true);
+   Object.keys(u.points).forEach(function(k){
+     var a=u.points[k],b=u.pointsAfter[k],now=X().points[k];
+     if(JSON.stringify(a)===JSON.stringify(b))return;
+     if(JSON.stringify(now||null)!==JSON.stringify(b))return;
+     if(a){X().points[k]=cloneX(a);X().points[k].updated=monoTime(b&&b.updated);}
+     else if(now){now.deleted=true;now.updated=monoTime(now.updated);}
+   });
+   state.updated[u.id]=monoTime(state.updated[u.id]);
+   state.skipped=state.skipped||{};
+   if(u.skipped)state.skipped['lead:'+u.id]=u.skipped;else delete state.skipped['lead:'+u.id];
+   delete dismissedLeads.leads[u.id];delete dismissedLeads.logistics[u.id];
+ }
+ var saved=saveState();
+ redrawProgress(v,currentTab==='mywork'&&(u.inTask||!!u.deal));
+ toast(saved?'Undone':'Could not save on this device');
+}
+function skipTask(el,ev){
+ if(ev.detail>1)return;
+ var key=el.getAttribute('data-taskskip');
+ state.skipped=state.skipped||{};state.skipOrder=state.skipOrder||{};
+ var max=0;
+ Object.keys(state.skipOrder).forEach(function(k){max=Math.max(max,Number(state.skipOrder[k])||0);});
+ state.skipped[key]=todayStr();state.skipOrder[key]=max+1;
+ state.taskUpdated=state.taskUpdated||{};
+ state.taskUpdated['skip:'+key]=monoTime(state.taskUpdated['skip:'+key]);
+ var saved=saveState();
+ if(el.hasAttribute('data-listskip')){
+   var v=preserveView();
+   if((currentTab==='leads'||currentTab==='logistics')&&key.indexOf('lead:')===0)dismissedLeads[currentTab][key.slice(5)]=1;
+   dismissedSkipped=dismissedSkipped||{};dismissedSkipped[currentTab]=dismissedSkipped[currentTab]||{};dismissedSkipped[currentTab][key]=1;
+   redrawProgress(v,currentTab==='mywork');
+   if(currentTab==='today'||currentTab==='mywork'||currentTab==='follow'){
+     Array.prototype.forEach.call(document.querySelectorAll('#tab-'+currentTab+' .card[data-id]'),function(c){
+       if(!c.closest('#taskbox')&&'lead:'+c.getAttribute('data-id')===key)c.hidden=true;
+     });
+   }
+ }else showNextTask();
+ var q=nextQueue();
+ toast(!saved?'Could not save on this device':q.length===1&&q[0].key===key?'Skipped. This is the only task left. You can still find it later.':'Skipped. Nothing was marked sent.');
+}
+var dismissedSkipped={};
+
 // ---------- events ----------
 document.addEventListener('click', function(ev){
   var calc = ev.target.closest('[data-calc]');
@@ -1604,15 +1976,19 @@ document.addEventListener('click', function(ev){
   if (ct){ copyText(ct.getAttribute('data-copytext') === 'sig' ? DATA.signoff : ccFor(me()).join(', ')); return; }
   var sb = ev.target.closest('[data-service]');
   if (sb){ lfilters.service = sb.getAttribute('data-service'); renderLogistics(); return; }
+  if(ev.target.closest('[data-undochange]')){undoChange();return;}
   var td = ev.target.closest('[data-taskdone]');
   if (td){
+    if(ev.detail>1)return;
     var key = td.getAttribute('data-taskdone');
-    if (key.indexOf('lead:') === 0){ var id = key.slice(5); var s = ls(id); var lead = DATA.leads.filter(function(l){ return l.id === id; })[0]; var e = eff(lead); if (e.status === 'sent'){ s.followUpSent = true; s.followUpSentDate = todayStr(); pointLead(lead,'fusent',{follow:e.fuSent}); } else { s.status = 'sent'; s.sentDate = todayStr(); if(e.status!=='replied')pointLead(lead,'sent',{}); } touch(id); }
-    else { state.dealNotes['done:' + key] = todayStr(); }
-    saveState(); renderMyWork(); showNextTask(); toast('Marked done'); return;
+    if (key.indexOf('lead:') === 0){
+      var id=key.slice(5),lead=findLead(id);
+      if(lead){var e=eff(lead);if(e.status==='sent'||e.status==='not_sent')changeLead(id,e.status==='sent'?'fusent':'sent',td);}
+    }else changeDealTask(key,td);
+    return;
   }
   var ts = ev.target.closest('[data-taskskip]');
-  if (ts){ state.skipped = state.skipped || {}; state.skipped[ts.getAttribute('data-taskskip')] = todayStr(); saveState(); showNextTask(); return; }
+  if (ts){skipTask(ts,ev);return;}
   var la = ev.target.closest('[data-listadd]');
   if (la){ var k = la.getAttribute('data-listadd'); var inp = document.getElementById('li_' + k); if (inp.value.trim()){ state.lists[k] = state.lists[k] || []; state.lists[k].push({text: inp.value.trim(), date: todayStr(), status: k === 'ncnda' ? NCNDA_STAGES[0] : DEAL_STAGES[0], statuses: true}); saveState(); reopenTool(la); } return; }
   var ln = ev.target.closest('[data-listnext]');
@@ -1652,16 +2028,8 @@ document.addEventListener('click', function(ev){
   if (b && b.tagName === 'BUTTON'){
     var id2 = b.getAttribute('data-id'), act = b.getAttribute('data-act');
     var lead2 = DATA.leads.filter(function(l){ return l.id === id2; })[0];
-    var s2 = ls(id2);
-    var beforeX = lead2 ? eff(lead2) : {};
-    if (act === 'sent'){ s2.status = 'sent'; s2.sentDate = todayStr(); }
-    if (act === 'unsent'){ delete s2.status; delete s2.sentDate; }
-    if (act === 'fusent'){ s2.followUpSent = true; s2.followUpSentDate = todayStr(); }
-    if (act === 'replied'){ s2.status = 'replied'; }
-    if (act === 'declined'){ s2.status = 'declined'; }
     if (act === 'copy' && lead2){ var mm = b.getAttribute('data-mode') === 'follow' ? followText(lead2) : openerFor(lead2); copyText('Subject: ' + mm.subject + '\n\n' + mm.body); return; }
-    pointLead(lead2, act, {sent: beforeX.status === 'sent' || beforeX.status === 'replied', follow: beforeX.fuSent, replied: beforeX.status === 'replied'});
-    touch(id2); saveState(); refresh(); toast('Saved');
+    if(['sent','unsent','fusent','replied','declined','dnc'].indexOf(act)>=0&&ev.detail<=1)changeLead(id2,act,b);
     return;
   }
   var c = ev.target.closest('[data-copyskill]');
@@ -1816,7 +2184,7 @@ document.addEventListener('click',function(ev){
   if(!b || !DATA)return;
   var id=b.getAttribute('data-commodityleads');
   if(!DATA.commodityLeads || !Object.prototype.hasOwnProperty.call(DATA.commodityLeads,id))return;
-  filters={q:'',group:'',country:'',type:'',status:'',owner:'',commodity:id};
+  filters={q:'',group:'',country:'',type:'',status:'not_sent',owner:'',commodity:id};
   showTab('leads');
 });
 
@@ -1906,6 +2274,7 @@ function removeChannelPanels(){
   var p=byId('channelpanel');if(p)p.remove();
 }
 function showCallScript(lead){
+  if(lead)noteCallUse(lead.id);
   var title=lead.logistics || lead.type==='partner'?'Call opener: partner':lead.type==='mandate'?'Call opener: seller or mandate holder':lead.type==='buyer'?'Call opener: buyer':'Call opener: partner';
   var s=scriptByTitle(title);
   var m=me();
@@ -3744,6 +4113,7 @@ document.getElementById('tabs').addEventListener('click', function(ev){
 });
 function refresh(){ showTab(currentTab, true); }
 function showTab(tab, keepScroll){
+  if(!keepScroll){dismissedLeads={leads:{},logistics:{}};dismissedSkipped={};}
   if (typeof G !== 'undefined' && G) {
     if (tab !== 'games') destroyGame();
     else if (keepScroll) return;
