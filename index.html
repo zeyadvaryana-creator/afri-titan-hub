@@ -106,6 +106,30 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
 .authleft{text-align:left;margin-top:6px}
 .authlinks{display:grid;gap:10px;margin-top:14px}
 #changepw .box{max-height:100%;overflow:auto}
+
+.commoditycontrols{margin:12px 0 8px;display:grid;gap:8px}
+.commoditycontrols .f{margin:0}
+.commodityrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.commodityhead{display:flex;gap:12px;align-items:center}
+.commodityhead img{width:104px;height:80px;object-fit:cover;border-radius:10px;flex:none;background:var(--card2)}
+.commodityhead h3{font-size:18px}
+.photocredit{font-size:11px;line-height:1.4;color:var(--mut);margin:6px 0;overflow-wrap:anywhere}
+.photocredit a{color:var(--mut)}
+.commodityprice{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}
+.pricevalue{font-size:21px;font-weight:700;color:var(--gold2)}
+.pricevalue small{font-size:14px;font-weight:400;color:var(--txt)}
+.commoditycard{overflow-wrap:anywhere}
+.commoditygrades ul,.buttonhelp{padding-left:21px;margin:6px 0}
+.commoditygrades li{font-size:15px;margin:5px 0}
+.commodityleads{margin-top:10px}
+.guide{overflow:auto}
+.guide .box{max-height:100%;overflow:auto}
+.guide .buttonhelp{font-size:16px;text-align:left}
+.callpanel{position:fixed;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;max-height:70vh;overflow:auto;background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:14px;z-index:15;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.callhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+pre.msg{font-size:14px}
+.callpanel pre.msg{font-size:18px;line-height:1.5}
+.toast.toastwide{width:max-content;max-width:calc(100% - 24px);text-align:center;border-radius:14px}
 </style>
 </head>
 <body>
@@ -137,6 +161,7 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
     <section id="tab-scripts" class="hidden"></section>
     <section id="tab-tools" class="hidden"></section>
     <section id="tab-team" class="hidden"></section>
+    <section id="tab-commodities" class="hidden"></section>
     <section id="tab-company" class="hidden"></section>
     <section id="tab-help" class="hidden"></section>
   </main>
@@ -150,6 +175,7 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
     <button data-tab="scripts"><b>&#9998;</b>Scripts</button>
     <button data-tab="tools"><b>&#9881;</b>Tools</button>
     <button data-tab="team"><b>&#9787;</b>Team</button>
+    <button data-tab="commodities"><b>&#9679;</b>Commodities</button>
     <button data-tab="company"><b>&#9873;</b>Company</button>
     <button data-tab="help"><b>?</b>Help</button>
   </nav>
@@ -159,7 +185,8 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
 <div id="guide" class="guide hidden">
   <div class="box">
     <h2>Start in 3 steps</h2>
-    <ol><li>Enter the invite code from Zeyad, pick your name and create your own password.</li><li>Next time, enter only your personal password.</li><li>Open My Work and tap Next task.</li></ol>
+    <ol><li>Enter the invite code from Zeyad. Then tap your name. Last, create your own password.</li><li>Next time, enter only your personal password.</li><li>Open My Work and tap Next task.</li></ol>
+    <h3>How the buttons work</h3><ul class="buttonhelp"><li>Email and WhatsApp open with the message already typed, so check it and press send.</li><li>LinkedIn and Contact form copy the message for you, so paste it and send.</li><li>Call opens your dialer and shows the script on screen.</li></ul>
     <p class="note">Tip: in Chrome tap the three dots, then Add to Home screen, so the hub opens like an app.</p>
     <button class="btn primary full big" id="guideok" onclick="this.closest('.guide').classList.add('hidden');try{localStorage.setItem('afriTitanHubGuideSeen','1')}catch(e){}">Got it</button>
   </div>
@@ -179,7 +206,7 @@ var dealOwner = '';
 var currentTab = 'today';
 var ME = null;
 try { ME = localStorage.getItem(WHO_KEY) || null; } catch(e){}
-var TABS = ['today','mywork','leads','logistics','deals','follow','scripts','tools','team','company','help'];
+var TABS = ['today','mywork','leads','logistics','deals','follow','scripts','tools','team','commodities','company','help'];
 
 function loadState(){
   try { var s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); s.leads = s.leads || {}; s.dealNotes = s.dealNotes || {}; s.checks = s.checks || {}; s.lists = s.lists || {}; s.updated = s.updated || {}; return s; }
@@ -276,6 +303,9 @@ function clearHub(){
   byId('guide').classList.add('hidden');
   var cm = byId('changepw'); if (cm) cm.remove();
   TABS.forEach(function(t){ var el = byId('tab-' + t); if (el) el.innerHTML = ''; });
+  removeChannelPanels();
+  filters = {q:'', group:'', country:'', type:'', status:'not_sent', owner:''};
+  commodityFilter = {q:'', traded:false, section:''};
   byId('pickgrid').innerHTML = '';
   byId('whosel').innerHTML = '';
   byId('built').textContent = '';
@@ -659,8 +689,8 @@ function leadCard(lead, mode){
     if (canEmail) h += '<a class="btn" data-email="1" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Email</a>';
     else h += '<span class="btn off">Email</span>';
     if (lead.phone) h += '<a class="btn" href="' + esc(waLink(lead.phone, msg.body)) + '" target="_blank" rel="noopener">WhatsApp</a>'; else h += '<span class="btn off">WhatsApp</span>';
-    if (lead.phone) h += '<a class="btn" href="tel:' + esc(lead.phone) + '">Call</a>'; else h += '<span class="btn off">Call</span>';
-    if (lead.linkedin) h += '<a class="btn" href="' + esc(lead.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a>'; else h += '<span class="btn off">LinkedIn</span>';
+    if (lead.phone) h += '<a class="btn" data-call="' + esc(lead.id) + '" href="tel:' + esc(lead.phone) + '">Call</a>'; else h += '<span class="btn off">Call</span>';
+    h += '<a class="btn" data-linkedin="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '" href="' + esc(linkedInUrl(lead)) + '" target="_blank" rel="noopener"' + (lead.linkedin ? '' : ' title="Search LinkedIn for this company"') + '>LinkedIn</a>';
     if (lead.contactForm) h += '<a class="btn" data-form="1" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '" href="' + esc(lead.contactForm) + '" target="_blank" rel="noopener noreferrer">Contact form</a>';
   }
   h += '</div>';
@@ -777,7 +807,12 @@ function opts(list, cur, all, labels){ return '<option value="">' + all + '</opt
 function renderLeads(){
   var groups = uniq(DATA.leads.map(function(l){ return l.group; }));
   var countries = uniq(DATA.leads.map(function(l){ return l.country; }));
-  var h = '<div class="filters">';
+  var h = '';
+  if(filters.commodity){
+    var cmc = commodityData && commodityData.items.filter(function(x){return x.id===filters.commodity;})[0];
+    h += '<div class="infobox">Leads for '+esc(cmc?cmc.name:filters.commodity)+' <button class="btn small" id="clearcommodity">Show all leads</button></div>';
+  }
+  h += '<div class="filters">';
   h += '<input class="wide" type="search" id="fq" placeholder="Search company, commodity, country" value="' + esc(filters.q) + '">';
   h += '<select id="fgroup">' + opts(groups, filters.group, 'All commodities') + '</select>';
   h += '<select id="fcountry">' + opts(countries, filters.country, 'All countries') + '</select>';
@@ -793,6 +828,7 @@ function renderLeads(){
       renderLeadList();
     });
   });
+  on('clearcommodity',function(){filters.commodity='';renderLeads();});
   renderLeadList();
 }
 function matchStatus(l, e, s){
@@ -808,8 +844,14 @@ function matchStatus(l, e, s){
 }
 function renderLeadList(){
   var q = filters.q.trim().toLowerCase();
+  var commodityIds = null;
+  if(filters.commodity){
+    commodityIds={};
+    ((DATA.commodityLeads||{})[filters.commodity]||[]).forEach(function(id){commodityIds[id]=true;});
+  }
   var list = DATA.leads.filter(function(l){
     var e = eff(l);
+    if(commodityIds && (!commodityIds[l.id] || e.blocked))return false;
     if (q && (l.company + ' ' + l.commodity + ' ' + l.country + ' ' + l.email + ' ' + l.reason + ' ' + (l.service||'')).toLowerCase().indexOf(q) < 0) return false;
     if (filters.group && l.group !== filters.group) return false;
     if (filters.country && l.country !== filters.country) return false;
@@ -1130,13 +1172,14 @@ function importUpdates(ev){
 // ---------- Help ----------
 function renderHelp(){
   var qa = [
-    ['How do I start?', 'The first time, enter the invite code from Zeyad, pick your name and create your own password of at least 8 characters.'],
+    ['How do I start?', 'The first time, enter the invite code from Zeyad. Then tap your name. Last, create your own password of at least 8 characters.'],
     ['How do I open the hub next time?', 'Enter your personal password. It works only on the device where you created it.'],
     ['How do I change my password?', 'Tap Change my password on My Work, Team or Help, then enter your current password and your new one.'],
     ['What if I forget my password?', 'On the unlock screen, tap Forgot password? Use invite code again, then create a new personal password.'],
     ['How do I switch to another person?', 'Tap Lock or choose Switch person at the top. The other person needs their own password or the invite code.'],
     ['Why did the hub lock?', 'It locks itself after 30 minutes without use. Tap Lock whenever you want to close it sooner.'],
     ['Where is my work?', 'Tap My Work, then the big Next task button. It shows one task at a time.'],
+    ['Where can I see commodity prices?', 'Open Commodities to search grades and market prices. Tap We trade this to see only commodities we trade. Prices are indicative only and are not an offer.'],
     ['How do I send an email?', 'Tap Email on the card. Your mail app opens with the message ready. Check it, then press send there.'],
     ['How do I mark it done?', 'Tap Mark sent on the card, or Done on the Next task.'],
     ['Why is Email grey?', 'The lead is do not contact, is in the US or Canada, has no email, is a ready queue email for Zeyad only, or you reached your daily limit.'],
@@ -1150,7 +1193,7 @@ function renderHelp(){
     ['Is my progress saved?', 'Yes, automatically on this phone.'],
     ['Who can sign for the company?', 'Only Zeyad and Lucky, together.']
   ];
-  var h = '<h2>Help</h2>';
+  var h = '<h2>Help</h2><div class="card">' + buttonHelp() + '<div class="note">If a LinkedIn profile is not saved, LinkedIn opens a search for that company.</div></div>';
   qa.forEach(function(x){ h += '<div class="card"><h3>' + esc(x[0]) + '</h3><div class="reason">' + esc(x[1]) + '</div></div>'; });
   h += '<h2>Company rules</h2><div class="card"><div class="note">' + DATA.rules.map(esc).join('<br>') + '</div></div>';
   h += '<div class="actions2"><button class="btn" data-changepw="1">Change my password</button><button class="btn" id="showguide">Show the 3 step start guide</button></div>';
@@ -1390,6 +1433,10 @@ document.addEventListener('click', function(ev){
     return;
   }
   var li = ev.target.closest('a[href*="linkedin.com"]');
+  if (li && li.classList.contains('btn') && li.hasAttribute('data-linkedin')){
+    openLinkedIn(ev,li);
+    return;
+  }
   if (li && li.classList.contains('btn')){
     if (limitReached('linkedin')){ ev.preventDefault(); toast('LinkedIn limit reached for today'); return; }
     var card2 = li.closest('[data-id]'); countUse('linkedin', card2 ? card2.getAttribute('data-id') : li.getAttribute('href')); applyLocks();
@@ -1440,6 +1487,236 @@ document.addEventListener('input', function(ev){
     if (box) box.innerHTML = to ? '<a class="btn primary" data-email="1" href="' + esc(mailto(to, v('ml_subj'), v('ml_body'), ccFor(me()))) + '">Open in email</a>' : '';
   }
 });
+
+// ---------- Commodities ----------
+var commodityData = null;
+var commodityFilter = {q:'', traded:false, section:''};
+var commodityRequest = null;
+
+function commodityLink(url, label){
+  url = String(url || '');
+  if (!/^https?:\/\//i.test(url)) return esc(label);
+  return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
+}
+function commodityPrice(p){
+  var value = Number(p.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  var currency = p.unit.indexOf('USD ') === 0 ? 'USD ' : '';
+  var unit = currency ? p.unit.slice(4) : p.unit;
+  return '<div class="commodityprice"><div class="pricevalue">' + currency + esc(value) + ' <small>' + esc(unit) + '</small></div>' +
+    '<div class="note">' + esc(p.basis) + '<br>' + esc(p.dateLabel) + ' | ' + commodityLink(p.url,p.source) + '</div>' +
+    (p.stale ? '<div class="note">This source could not be refreshed. Showing the last saved price.</div>' : '') + '</div>';
+}
+function commodityLeads(id){
+  var map = (DATA && DATA.commodityLeads) || {};
+  if (!Object.prototype.hasOwnProperty.call(map,id)) return [];
+  var ids = {};
+  map[id].forEach(function(x){ ids[x] = true; });
+  return DATA.leads.filter(function(l){ return ids[l.id] && !eff(l).blocked; });
+}
+function isTraded(x){
+  return !!(DATA && DATA.commodityLeads && Object.prototype.hasOwnProperty.call(DATA.commodityLeads,x.id));
+}
+function renderCommodities(){
+  var box = byId('tab-commodities');
+  if (!commodityData){
+    box.innerHTML = '<h2>Commodities</h2><p class="note">Loading commodities...</p>';
+    if (!commodityRequest){
+      commodityRequest = fetch('commodities.json',{cache:'no-cache'}).then(function(r){
+        if (!r.ok) throw new Error('Could not load commodities');
+        return r.json();
+      }).then(function(d){ commodityData=d; commodityRequest=null; return d; })
+        .catch(function(e){ commodityRequest=null; throw e; });
+    }
+    commodityRequest.then(function(){
+      if (DATA && currentTab==='commodities') renderCommodities();
+    }).catch(function(){
+      if (DATA && currentTab==='commodities'){
+        box.innerHTML='<h2>Commodities</h2><p class="warnbox">Could not load commodities. Check your connection.</p><button class="btn" id="commodityretry">Try again</button>';
+        on('commodityretry',renderCommodities);
+      }
+    });
+    return;
+  }
+  var sections=[];
+  commodityData.items.forEach(function(x){ if(sections.indexOf(x.section)<0)sections.push(x.section); });
+  var h='<h2>Commodities</h2><div class="warnbox"><b>Indicative only, prices move daily. Not an offer.</b></div>';
+  h+='<div class="note">Prices last checked: '+esc(commodityData.checked)+'. Prices refresh when the hub is rebuilt. Each price shows its own publication date.</div>';
+  if(commodityData.failedSources && commodityData.failedSources.length) h+='<div class="note">Some price sources were unavailable at the last refresh.</div>';
+  h+='<div class="commoditycontrols"><label class="f" for="commodityq">Search commodities</label><input type="search" id="commodityq" placeholder="Search by name, grade or section" value="'+esc(commodityFilter.q)+'">';
+  h+='<div class="commodityrow"><select id="commoditysection" aria-label="Commodity section">'+opts(sections,commodityFilter.section,'All sections')+'</select>';
+  h+='<button class="btn'+(commodityFilter.traded?' primary':'')+'" id="commoditytraded" aria-pressed="'+(commodityFilter.traded?'true':'false')+'">We trade this</button></div></div>';
+  h+='<div class="count" id="commoditycount" aria-live="polite"></div><div id="commoditylist"></div>';
+  box.innerHTML=h;
+  byId('commodityq').addEventListener('input',function(){commodityFilter.q=this.value;renderCommodityList();});
+  byId('commoditysection').addEventListener('change',function(){commodityFilter.section=this.value;renderCommodityList();});
+  on('commoditytraded',function(){
+    commodityFilter.traded=!commodityFilter.traded;
+    byId('commoditytraded').classList.toggle('primary',commodityFilter.traded);
+    byId('commoditytraded').setAttribute('aria-pressed',commodityFilter.traded?'true':'false');
+    renderCommodityList();
+  });
+  renderCommodityList();
+}
+function commodityNormal(s){
+  return String(s||'').toLowerCase().replace(/aluminium/g,'aluminum').replace(/sulph/g,'sulf').replace(/fertiliser/g,'fertilizer');
+}
+function renderCommodityList(){
+  if(!DATA || !commodityData || !byId('commoditylist'))return;
+  var q=commodityNormal(commodityFilter.q).trim();
+  var terms=q?q.split(/\s+/):[];
+  var list=commodityData.items.filter(function(x){
+    if(commodityFilter.traded && !isTraded(x))return false;
+    if(commodityFilter.section && x.section!==commodityFilter.section)return false;
+    var aliases={petrol:'gasoline',maize:'corn','met-coal':'coking coal',potash:'muriate potassium chloride',hrc:'hrc',hms:'heavy melting steel scrap',map:'monoammonium phosphate',dap:'diammonium phosphate'};
+    var text=commodityNormal([x.name,x.section,aliases[x.id]||''].concat(x.grades.map(function(g){return g.lines.join(' ');})).join(' '));
+    return terms.every(function(t){return text.indexOf(t)>=0;});
+  });
+  byId('commoditycount').textContent=list.length+' of '+commodityData.items.length+' commodities';
+  var h='',last='';
+  list.forEach(function(x){
+    if(x.section!==last){last=x.section;h+='<h2 class="commoditysection">'+esc(last)+'</h2>';}
+    var traded=isTraded(x),im=x.image;
+    h+='<article class="card commoditycard" data-commodity="'+esc(x.id)+'">';
+    h+='<div class="commodityhead"><img loading="lazy" decoding="async" src="'+esc(im.file)+'" alt="'+esc(im.sharedWith || x.name)+'"><div><h3>'+esc(x.name)+'</h3><div class="chips">';
+    if(traded)h+='<span class="chip green">We trade this</span>';
+    else h+='<span class="chip">Market reference</span>';
+    if(x.precious)h+='<span class="chip gold">Introducer only</span>';
+    h+='</div></div></div>';
+    h+='<div class="photocredit">Photo: '+commodityLink(im.source,im.author)+' | '+commodityLink(im.licenseUrl,im.license)+'. Resized.'+(im.sharedWith?' Illustrative photo from '+esc(im.sharedWith)+'.':'')+'</div>';
+    if(x.prices.length){
+      h+=commodityPrice(x.prices[0]);
+      if(x.prices.length>1)h+='<details><summary>More published prices</summary>'+x.prices.slice(1).map(commodityPrice).join('')+'</details>';
+    }else h+='<div class="commodityprice"><b>Price on request (no free public index)</b></div>';
+    if(x.annual && x.annual.length)h+='<details><summary>Older annual reference from USGS</summary>'+x.annual.map(commodityPrice).join('')+'</details>';
+    h+='<details class="commoditygrades"><summary>Grades and sources</summary>';
+    x.grades.forEach(function(g){
+      if(g.general)h+='<div class="note">No standard percentage grades found in the sources checked. Published description:</div>';
+      h+='<ul>'+g.lines.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul><div class="note">Source: '+commodityLink(g.url,g.source)+'</div>';
+    });
+    h+='<div class="note">Confirm the specification with the seller. Inspection by SGS or Bureau Veritas only.</div></details>';
+    if(traded){
+      var n=commodityLeads(x.id).length;
+      if(n)h+='<button class="btn full commodityleads" data-commodityleads="'+esc(x.id)+'">View '+n+(n===1?' lead':' leads')+'</button>';
+      else h+='<div class="note">No leads recorded for this commodity.</div>';
+    }
+    h+='</article>';
+  });
+  byId('commoditylist').innerHTML=h || '<div class="note">No commodities match. Try another search or clear the filters.</div>';
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-commodityleads]');
+  if(!b || !DATA)return;
+  var id=b.getAttribute('data-commodityleads');
+  if(!DATA.commodityLeads || !Object.prototype.hasOwnProperty.call(DATA.commodityLeads,id))return;
+  filters={q:'',group:'',country:'',type:'',status:'',owner:'',commodity:id};
+  showTab('leads');
+});
+
+// ---------- Ready messages for channels ----------
+var BUTTON_HELP=[
+ 'Email and WhatsApp open with the message already typed, so check it and press send.',
+ 'LinkedIn and Contact form copy the message for you, so paste it and send.',
+ 'Call opens your dialer and shows the script on screen.'
+];
+function buttonHelp(){
+  return '<h3>How the buttons work</h3><ul class="buttonhelp">'+BUTTON_HELP.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>';
+}
+function linkedInUrl(lead){
+  return lead.linkedin || 'https://www.linkedin.com/search/results/companies/?keywords='+encodeURIComponent(lead.company || '');
+}
+function linkedInNotice(text,success){
+  toast(text);
+  var t=byId('toast');
+  if(t)t.classList.add('toastwide');
+  clearTimeout(linkedInNotice._timer);
+  linkedInNotice._timer=setTimeout(function(){if(t)t.classList.remove('toastwide');},3200);
+}
+function copyLinkedIn(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){return true;},function(){return legacyCopy(text);});
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text){
+  var ta=document.createElement('textarea');
+  ta.value=text;ta.setAttribute('readonly','');
+  ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  var ok=false;
+  try{ok=document.execCommand('copy');}catch(e){}
+  ta.remove();return ok;
+}
+function openLinkedIn(ev,a){
+  var id=a.getAttribute('data-linkedin');
+  var lead=DATA.leads.filter(function(l){return l.id===id;})[0];
+  ev.preventDefault();
+  if(!lead || eff(lead).blocked){toast('This lead is blocked from contact');return;}
+  if(limitReached('linkedin')){toast('LinkedIn limit reached for today');return;}
+  var message=a.getAttribute('data-mode')==='follow'?followText(lead):openerFor(lead);
+  var url=a.href;
+  // Open during the tap so mobile browsers do not block the new window.
+  var win=window.open('about:blank','_blank');
+  if(win){
+    try{
+      win.opener=null;
+      win.document.title='LinkedIn';
+      win.document.body.textContent='Copying your message...';
+    }catch(e){}
+  }
+  var owner=ME;
+  copyLinkedIn(message.body).then(function(ok){
+    if(!DATA || owner!==ME){if(win)win.close();return;}
+    if(!ok){
+      if(win)win.close();
+      showManualLinkedIn(message.body,url,lead.id);
+      return;
+    }
+    linkedInNotice('Message copied, paste it in LinkedIn',true);
+    countUse('linkedin',lead.id);applyLocks();
+    setTimeout(function(){
+      if(!DATA || owner!==ME){if(win)win.close();return;}
+      if(win && !win.closed){
+        win.location.replace(url);
+      }else{
+        showManualLinkedIn(message.body,url,lead.id,true);
+      }
+    },150);
+  });
+}
+function showManualLinkedIn(text,url,id,copied){
+  removeChannelPanels();
+  var p=document.createElement('div');p.id='channelpanel';p.className='guide';
+  p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','LinkedIn message');
+  p.innerHTML='<div class="box"><h3>'+(copied?'Message copied, paste it in LinkedIn':'Copy this message before opening LinkedIn')+'</h3><textarea readonly id="manualmessage">'+esc(text)+'</textarea><div class="actions2"><a class="btn primary" id="manuallinkedin" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open LinkedIn</a><button class="btn" data-closepanel="1">Close</button></div></div>';
+  document.body.appendChild(p);
+  on('manuallinkedin',function(){countUse('linkedin',id);applyLocks();});
+}
+function removeChannelPanels(){
+  var p=byId('channelpanel');if(p)p.remove();
+}
+function showCallScript(lead){
+  var title=lead.logistics || lead.type==='partner'?'Call opener: partner':lead.type==='mandate'?'Call opener: seller or mandate holder':lead.type==='buyer'?'Call opener: buyer':'Call opener: partner';
+  var s=scriptByTitle(title);
+  var m=me();
+  var text=s?fill(s.body,lead):'Good day, my name is '+m.name+' from AFRI-TITAN RESOURCES. We start with a mutual NCNDA.';
+  if(m.id!=='zeyad')text=text.replace(/Zeyad Varyana,\s*director of AFRI-TITAN RESOURCES/g,m.name+' from AFRI-TITAN RESOURCES').replace(/Zeyad Varyana/g,m.name);
+  removeChannelPanels();
+  var p=document.createElement('div');p.id='channelpanel';p.className='callpanel';
+  p.setAttribute('role','dialog');p.setAttribute('aria-label','Call script');
+  p.innerHTML='<div class="callhead"><div><h3>Call script</h3><div class="note">'+esc(lead.company)+'</div></div><button class="btn small" data-closepanel="1">Close</button></div>'+
+    (lead.precious?'<div class="warnbox">Introducer only. Agree nothing on this call.</div>':'')+
+    '<pre class="msg">'+esc(text)+'</pre><a class="btn full" href="tel:'+esc(lead.phone)+'">Open dialer again</a>';
+  document.body.appendChild(p);
+}
+document.addEventListener('click',function(ev){
+  if(ev.target.closest('[data-closepanel]')){removeChannelPanels();return;}
+  var a=ev.target.closest('a[data-call]');
+  if(!a || !DATA)return;
+  var lead=DATA.leads.filter(function(l){return l.id===a.getAttribute('data-call');})[0];
+  if(!lead || eff(lead).blocked){ev.preventDefault();toast('This lead is blocked from contact');return;}
+  showCallScript(lead);
+});
+
 document.getElementById('tabs').addEventListener('click', function(ev){
   var b = ev.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab'));
 });
@@ -1457,6 +1734,7 @@ function showTab(tab, keepScroll){
   if (tab === 'scripts') renderScripts();
   if (tab === 'tools') renderTools();
   if (tab === 'team') renderTeam();
+  if (tab === 'commodities') renderCommodities();
   if (tab === 'company') renderCompany();
   if (tab === 'help') renderHelp();
   applyLocks();
