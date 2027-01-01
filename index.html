@@ -130,6 +130,35 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
 pre.msg{font-size:14px}
 .callpanel pre.msg{font-size:18px;line-height:1.5}
 .toast.toastwide{width:max-content;max-width:calc(100% - 24px);text-align:center;border-radius:14px}
+
+.xrec{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+.xtool{overflow-wrap:anywhere}
+.xtool ul,.xtool ol{padding-left:22px}
+.xhighlight{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);padding:10px;border-radius:10px}
+mark{background:#f0c75e;color:#17130a;border-radius:3px;padding:1px 2px}
+.spread{justify-content:space-between}
+.goalrow{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:14px}
+progress{width:100%;height:12px;accent-color:var(--gold);border:0;border-radius:8px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--card2)}
+progress::-webkit-progress-value{background:var(--gold)}
+.chip.locked{opacity:.6}
+.tablewrap{overflow-x:auto}
+#tab-team table,#tab-tools table{font-size:13px}
+#gamepause{min-height:40px;min-width:76px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+#confetti i{position:absolute;top:25%;width:7px;height:11px;border-radius:2px;animation:confettiFall 1.1s ease-out forwards}
+@keyframes confettiFall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),65vh) rotate(540deg);opacity:0}}
+.gamechoice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;color:var(--txt);cursor:pointer;min-height:80px}
+.gamechoice>span:first-child{display:grid;gap:4px}.gamechoice b{font-size:18px;color:var(--gold2)}
+.gamecanvas{display:block;width:100%;height:auto;max-width:480px;margin:12px auto;border-radius:12px;touch-action:none;background:#16294c}
+.gamecontrols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:300px;margin:10px auto}
+.dpad .up{grid-column:2;grid-row:1}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+.answers{display:grid;gap:8px;margin:12px 0}.answers .btn{text-align:left;justify-content:flex-start}
+.answers .correct{border-color:var(--green);background:#173b30}
+.answers .incorrect{border-color:var(--red);background:#422326}
+.question{font-size:19px;font-weight:600;margin:12px 0}
+@media(prefers-reduced-motion:reduce){#confetti{display:none}}
 </style>
 </head>
 <body>
@@ -163,6 +192,7 @@ pre.msg{font-size:14px}
     <section id="tab-team" class="hidden"></section>
     <section id="tab-commodities" class="hidden"></section>
     <section id="tab-company" class="hidden"></section>
+    <section id="tab-games" class="hidden"></section>
     <section id="tab-help" class="hidden"></section>
   </main>
   <nav class="tabs" id="tabs">
@@ -177,6 +207,7 @@ pre.msg{font-size:14px}
     <button data-tab="team"><b>&#9787;</b>Team</button>
     <button data-tab="commodities"><b>&#9679;</b>Commodities</button>
     <button data-tab="company"><b>&#9873;</b>Company</button>
+    <button data-tab="games"><b>&#9656;</b>Games</button>
     <button data-tab="help"><b>?</b>Help</button>
   </nav>
 </div>
@@ -206,7 +237,7 @@ var dealOwner = '';
 var currentTab = 'today';
 var ME = null;
 try { ME = localStorage.getItem(WHO_KEY) || null; } catch(e){}
-var TABS = ['today','mywork','leads','logistics','deals','follow','scripts','tools','team','commodities','company','help'];
+var TABS = ['today','mywork','leads','logistics','deals','follow','scripts','tools','team','commodities','company','games','help'];
 
 function loadState(){
   try { var s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); s.leads = s.leads || {}; s.dealNotes = s.dealNotes || {}; s.checks = s.checks || {}; s.lists = s.lists || {}; s.updated = s.updated || {}; return s; }
@@ -296,6 +327,8 @@ function clearPending(){
   PENDING = null;
 }
 function clearHub(){
+  if(typeof destroyGame==='function')destroyGame();
+  var conf=document.getElementById('confetti');if(conf)conf.remove();
   if (SESSION) wipe(SESSION.raw);
   SESSION = null; DATA = null;
   clearPending();
@@ -505,6 +538,7 @@ function showCreatePassword(id){
 }
 function enterApp(){
   if (!SESSION || !DATA) return lockHub();
+  syncLocalLeads();
   byId('login').classList.add('hidden');
   byId('loginbox').innerHTML = '';
   byId('picker').classList.add('hidden');
@@ -631,9 +665,21 @@ function fill(t, lead){
   return String(t||'').replace(/\{company\}/g, short).replace(/\{commodity\}/g, c).replace(/\{country\}/g, lead.country || '');
 }
 function openerFor(lead){
-  if (lead.subject && lead.body && lead.status === 'not_sent') return {subject: lead.subject, body: lead.body};
+  if (!lead.precious && lead.subject && lead.body && lead.status === 'not_sent') return {subject: lead.subject, body: lead.body};
   var s = null;
   if (lead.logistics) s = scriptByTitle(/ship|forward|clear/i.test(lead.service) ? 'Shipping partner opener' : 'Trucking partner opener');
+  if (!s && lead.partnerTypes && lead.partnerTypes.length && !lead.precious && !lead.logistics){
+    var pt = lead.partnerTypes[0], intro = 'I would like to learn more about your company and discuss whether we could work together.';
+    if (/trade finance/i.test(pt)) intro = 'I would like to understand the trade finance services your bank offers for mineral exports, particularly irrevocable documentary letters of credit at sight.';
+    else if (/inspection/i.test(pt)) intro = 'I would like to learn about your inspection and sampling services, including the ports and locations you cover.';
+    else if (/beneficiation/i.test(pt)) intro = 'I would like to learn about your processing and beneficiation services and the materials you handle.';
+    else if (/mining services/i.test(pt)) intro = 'I would like to learn about your mining services and the regions where you work.';
+    var m = me(), nl = '\n';
+    var ending = m.id === 'zeyad' ? DATA.signoff : ['Kind regards',m.name,'AFRI-TITAN RESOURCES (PTY) LTD',m.email,'afri-titan.co.za'].join(nl);
+    var introLine = 'I hope you are well. My name is ' + m.name + ', from AFRI-TITAN RESOURCES (PTY) LTD, based in Johannesburg, South Africa.';
+    var contactBody = [fill('Dear {company} team,',lead),introLine,intro,'As standard, we sign a mutual NCNDA first, before any names, prices or documents are shared. We do not pay or request upfront fees.',ending].join(nl+nl);
+    return {subject:'Introduction from AFRI-TITAN RESOURCES',body:contactBody,generic:true};
+  }
   if (!s) s = scriptByTitle(lead.type === 'buyer' ? 'Buyer opener: Chrome' : lead.type === 'mandate' ? 'Mandate opener: Chrome' : 'Procurement partner opener');
   if (lead.precious) s = scriptByTitle('Mandate opener: gold or PGM (introducer only)') || s;
   if (!s) return {subject: lead.subject || '', body: lead.body || ''};
@@ -646,7 +692,7 @@ function followText(lead){
   var subj = lead.subject ? ('Re: ' + lead.subject.replace(/^re:\s*/i, '')) : 'Following up on my earlier email';
   return {subject: subj, body: fill(f.body, lead)};
 }
-function typeLabel(l){ return l.type === 'buyer' ? 'Buyer' : l.type === 'mandate' ? 'Mandate or seller' : l.type === 'partner' ? ('Partner' + (l.subtype ? ': ' + l.subtype : '')) : 'Other'; }
+function typeLabel(l){ if(l.partnerTypes && l.partnerTypes.length && l.type === 'partner')return 'Partner: ' + l.partnerTypes.join(', '); return l.type === 'buyer' ? 'Buyer' : l.type === 'mandate' ? 'Mandate or seller' : l.type === 'partner' ? ('Partner' + (l.subtype ? ': ' + l.subtype : '')) : 'Other'; }
 
 // ---------- cards ----------
 function leadCard(lead, mode){
@@ -664,6 +710,7 @@ function leadCard(lead, mode){
   if (lead.wave === 'next') h += '<span class="chip gold">Next wave</span>';
   if (lead.usCanada) h += '<span class="chip red">US or Canada: no cold email</span>';
   if (lead.precious) h += '<span class="chip gold">Introducer only</span>';
+  if (lead.partnerTypes && lead.partnerTypes.length && (lead.type !== 'partner' || lead.logistics)) lead.partnerTypes.forEach(function(pt){h += '<span class="chip">' + esc(pt) + '</span>';});
   if (e.sentDate) h += '<span class="chip">Sent ' + esc(e.sentDate) + '</span>';
   if (e.outcome) h += '<span class="chip blue">' + esc(e.outcome) + '</span>';
   if (e.owner) h += '<span class="chip' + (e.owner === ME ? ' green' : '') + '">Owner: ' + esc(memberName(e.owner)) + '</span>';
@@ -675,15 +722,18 @@ function leadCard(lead, mode){
   if (lead.website) links.push('<a href="' + esc(lead.website) + '" target="_blank" rel="noopener noreferrer">Website</a>');
   (lead.evidence || []).forEach(function(u, i){ if (u !== lead.website) links.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Evidence ' + (i+1) + '</a>'); });
   if (lead.email) links.push('<span class="note">' + esc(lead.email) + '</span>');
+  if (lead.emailIssue && !(lead.held && lead.holdReason === lead.emailIssue && e.status === 'not_sent')) links.push('<span class="note">' + esc(lead.emailIssue) + '</span>');
   if (lead.phone) links.push('<span class="note">' + esc(lead.phone) + '</span>');
   if (links.length) h += '<div class="meta">' + links.join(' &middot; ') + '</div>';
 
   var isFollow = mode === 'follow' || (e.status === 'sent' && e.fuDue);
   var msg = isFollow ? followText(lead) : openerFor(lead);
   var readyQueue = lead.wave === 'monday' || lead.wave === 'next';
-  var canEmail = !e.blocked && lead.email && !lead.usCanada && !(readyQueue && m.id !== 'zeyad');
+  var canEmail = !e.blocked && !lead.emailIssue && lead.email && !lead.usCanada && !(readyQueue && m.id !== 'zeyad');
   h += '<div class="actions">';
-  if (e.blocked){
+  if (lead.localNew && !e.blocked){
+    h += '<span class="btn off">Email</span><span class="btn off">WhatsApp</span><span class="btn off">Call</span><span class="btn off">LinkedIn</span><div class="note">Contact is disabled until this new lead is vetted.</div>';
+  } else if (e.blocked){
     h += '<span class="btn off">Email</span><span class="btn off">WhatsApp</span><span class="btn off">Call</span><span class="btn off">LinkedIn</span>';
   } else {
     if (canEmail) h += '<a class="btn" data-email="1" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Email</a>';
@@ -696,7 +746,7 @@ function leadCard(lead, mode){
   h += '</div>';
   if (readyQueue && m.id !== 'zeyad' && !e.blocked) h += '<div class="note">Ready queue emails go from the director address, so only Zeyad sends these. Copy the text if you need it.</div>';
   if (m.id !== 'zeyad' && canEmail) h += '<div class="note">Email opens your mail app. Send it from your own company address (' + esc(m.email) + ').</div>';
-  if (!e.blocked){
+  if (!e.blocked && !lead.localNew){
     h += '<div class="actions2">';
     h += '<button class="btn small" data-act="copy" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '">Copy text</button>';
     if (e.status === 'not_sent') h += '<button class="btn small primary" data-act="sent" data-id="' + esc(lead.id) + '">Mark sent</button>';
@@ -804,6 +854,7 @@ function renderMyWork(){
 
 function uniq(arr){ var o = {}; arr.forEach(function(x){ if (x) o[x] = 1; }); return Object.keys(o).sort(); }
 function opts(list, cur, all, labels){ return '<option value="">' + all + '</option>' + list.map(function(x){ return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(labels && labels[x] ? labels[x] : x) + '</option>'; }).join(''); }
+function isImportedPartner(l){return !!(l.partnerTypes && l.partnerTypes.length);}
 function renderLeads(){
   var groups = uniq(DATA.leads.map(function(l){ return l.group; }));
   var countries = uniq(DATA.leads.map(function(l){ return l.country; }));
@@ -812,6 +863,12 @@ function renderLeads(){
     var cmc = commodityData && commodityData.items.filter(function(x){return x.id===filters.commodity;})[0];
     h += '<div class="infobox">Leads for '+esc(cmc?cmc.name:filters.commodity)+' <button class="btn small" id="clearcommodity">Show all leads</button></div>';
   }
+  var importedPartners = DATA.leads.filter(isImportedPartner);
+  var partnerTypes = uniq([].concat.apply([],importedPartners.map(function(l){return l.partnerTypes;})));
+  h += '<div class="card partnerbar"><div class="row spread"><b>Partners (' + importedPartners.length + ')</b><div class="actions2" style="margin:0"><button class="btn small' + (filters.partner ? ' primary' : '') + '" id="showpartners">Show partners</button>' + (filters.partner ? '<button class="btn small" id="showallleads">All leads</button>' : '') + '</div></div>';
+  h += '<label class="f" for="fpartner">Partner type</label><select id="fpartner" style="width:100%">' + opts(partnerTypes,filters.partner==='__all__'?'':(filters.partner||''),filters.partner?'All partner types':'Choose a partner type') + '</select>';
+  if(filters.partner)h += '<div class="note">Partners must sign the NCNDA first. Only SGS or Bureau Veritas may carry out inspections.</div>';
+  h += '</div>';
   h += '<div class="filters">';
   h += '<input class="wide" type="search" id="fq" placeholder="Search company, commodity, country" value="' + esc(filters.q) + '">';
   h += '<select id="fgroup">' + opts(groups, filters.group, 'All commodities') + '</select>';
@@ -827,6 +884,14 @@ function renderLeads(){
       filters.type = document.getElementById('ftype').value; filters.status = document.getElementById('fstatus').value; filters.owner = document.getElementById('fowner').value;
       renderLeadList();
     });
+  });
+  on('showpartners',function(){filters={q:'',group:'',country:'',type:'',status:'',owner:'',partner:'__all__'};renderLeads();});
+  on('showallleads',function(){filters={q:'',group:'',country:'',type:'',status:'not_sent',owner:''};renderLeads();});
+  byId('fpartner').addEventListener('change',function(){
+    var chosen=this.value;
+    if(!filters.partner && chosen)filters={q:'',group:'',country:'',type:'',status:'',owner:''};
+    filters.partner=chosen || (filters.partner?'__all__':'');
+    renderLeads();
   });
   on('clearcommodity',function(){filters.commodity='';renderLeads();});
   renderLeadList();
@@ -852,10 +917,11 @@ function renderLeadList(){
   var list = DATA.leads.filter(function(l){
     var e = eff(l);
     if(commodityIds && (!commodityIds[l.id] || e.blocked))return false;
-    if (q && (l.company + ' ' + l.commodity + ' ' + l.country + ' ' + l.email + ' ' + l.reason + ' ' + (l.service||'')).toLowerCase().indexOf(q) < 0) return false;
+    if (q && (l.company + ' ' + l.commodity + ' ' + l.country + ' ' + l.email + ' ' + l.reason + ' ' + (l.service||'') + ' ' + (l.partnerTypes||[]).join(' ')).toLowerCase().indexOf(q) < 0) return false;
     if (filters.group && l.group !== filters.group) return false;
     if (filters.country && l.country !== filters.country) return false;
-    if (filters.type && l.type !== filters.type) return false;
+    if (filters.type && l.type !== filters.type && !(filters.type === 'partner' && isImportedPartner(l))) return false;
+    if (filters.partner && (!isImportedPartner(l) || (filters.partner !== '__all__' && l.partnerTypes.indexOf(filters.partner)<0))) return false;
     if (filters.owner === 'me' && e.owner !== ME) return false;
     if (filters.owner === 'none' && e.owner) return false;
     if (filters.owner && filters.owner !== 'me' && filters.owner !== 'none' && e.owner !== filters.owner) return false;
@@ -1141,7 +1207,7 @@ function renderTeam(){
   document.getElementById('impupd').addEventListener('change', importUpdates);
 }
 function exportUpdates(){
-  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits()};
+  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits(), extra: X(), checks: state.checks, lists: state.lists};
   download('afri-titan-updates-' + ME + '-' + todayStr() + '.json', JSON.stringify(payload, null, 1), 'application/json');
 }
 function importUpdates(ev){
@@ -1158,6 +1224,15 @@ function importUpdates(ev){
         if (!state.leads[id] || theirs >= ours){ state.leads[id] = Object.assign({}, state.leads[id] || {}, p.leads[id]); state.updated[id] = theirs; n++; }
       });
       Object.keys(p.dealNotes || {}).forEach(function(k){ if (!state.dealNotes[k]) state.dealNotes[k] = p.dealNotes[k]; });
+      if(p.extra) mergeExtra(p.extra);
+      Object.keys(p.checks || {}).forEach(function(k){
+        if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype') state.checks[k]=Object.assign({},p.checks[k]||{},state.checks[k]||{});
+      });
+      Object.keys(p.lists || {}).forEach(function(k){
+        if(k==='__proto__'||k==='constructor'||k==='prototype'||!Array.isArray(p.lists[k]))return;
+        state.lists[k]=state.lists[k]||[];
+        p.lists[k].forEach(function(item){if(!state.lists[k].some(function(x){return JSON.stringify(x)===JSON.stringify(item);}))state.lists[k].push(item);});
+      });
       saveState();
       var L = loadLimits();
       Object.keys(p.limits || {}).forEach(function(who){ if (who !== ME) L[who] = p.limits[who]; });
@@ -1179,6 +1254,7 @@ function renderHelp(){
     ['How do I switch to another person?', 'Tap Lock or choose Switch person at the top. The other person needs their own password or the invite code.'],
     ['Why did the hub lock?', 'It locks itself after 30 minutes without use. Tap Lock whenever you want to close it sooner.'],
     ['Where is my work?', 'Tap My Work, then the big Next task button. It shows one task at a time.'],
+    ['How do points and games work?', 'Your work points, streaks and badges are on Today. Sound is off until you turn it on there. Games has six quick games, and your best scores are saved for you on this device. The leaderboard shows Games separately from work points. Use Export my updates to share progress with the team.'],
     ['Where can I see commodity prices?', 'Open Commodities to search grades and market prices. Tap We trade this to see only commodities we trade. Prices are indicative only and are not an offer.'],
     ['How do I send an email?', 'Tap Email on the card. Your mail app opens with the message ready. Check it, then press send there.'],
     ['How do I mark it done?', 'Tap Mark sent on the card, or Done on the Next task.'],
@@ -1273,6 +1349,10 @@ var TOOLS = [
  {cat:'Data', title:'Import updates', html:function(){ return '<div class="note">Choose an updates file from a teammate to merge their progress.</div><label class="btn">Choose file<input type="file" id="impupd2" accept=".json,application/json" class="hidden"></label><div id="impmsg" class="note"></div>'; }, init:function(){ document.getElementById('impupd2').addEventListener('change', importUpdates); }}
 ];
 var toolQ = '';
+function awardExistingNcnda(text){
+  award('ncnda',text,'');
+}
+
 function renderTools(){
   var h = '<h2>Tools (' + TOOLS.length + ')</h2><input type="search" id="tq" placeholder="Search tools" value="' + esc(toolQ) + '">';
   var q = toolQ.trim().toLowerCase();
@@ -1297,7 +1377,7 @@ function renderTools(){
       d.setAttribute('data-loaded', '1');
       if (t.init) t.init();
     });
-    if (q) { d.open = true; }
+    if (q && shown <= 8) { d.open = true; }
   });
 }
 function fillBuilderLeads(q){
@@ -1325,7 +1405,7 @@ function builderOut(){
   if (lead.usCanada) h += '<div class="warnbox">US or Canada lead. No cold email.</div>';
   h += '<div class="note" style="margin-top:8px">To: ' + esc(lead.email || 'no email') + '<br>Cc: ' + esc(ccFor(m).join(', ')) + '<br>Subject: ' + esc(msg.subject) + '</div>';
   h += '<pre class="msg">' + esc(msg.body) + '</pre><div class="actions2">';
-  if (!e.blocked && !lead.usCanada && lead.email && !(readyQueue && m.id !== 'zeyad') && !limitReached('email')) h += '<a class="btn primary" data-email="1" data-lead="' + esc(lead.id) + '" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Open in email</a>';
+  if (!e.blocked && !lead.emailIssue && !lead.usCanada && lead.email && !(readyQueue && m.id !== 'zeyad') && !limitReached('email')) h += '<a class="btn primary" data-email="1" data-lead="' + esc(lead.id) + '" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Open in email</a>';
   h += '<button class="btn" id="bcopy">Copy</button></div>';
   outEl.innerHTML = h;
   document.getElementById('bcopy').addEventListener('click', function(){ copyText((msg.subject ? 'Subject: ' + msg.subject + '\n\n' : '') + msg.body); });
@@ -1404,7 +1484,7 @@ document.addEventListener('click', function(ev){
   var td = ev.target.closest('[data-taskdone]');
   if (td){
     var key = td.getAttribute('data-taskdone');
-    if (key.indexOf('lead:') === 0){ var id = key.slice(5); var s = ls(id); var lead = DATA.leads.filter(function(l){ return l.id === id; })[0]; var e = eff(lead); if (e.status === 'sent'){ s.followUpSent = true; s.followUpSentDate = todayStr(); } else { s.status = 'sent'; s.sentDate = todayStr(); } touch(id); }
+    if (key.indexOf('lead:') === 0){ var id = key.slice(5); var s = ls(id); var lead = DATA.leads.filter(function(l){ return l.id === id; })[0]; var e = eff(lead); if (e.status === 'sent'){ s.followUpSent = true; s.followUpSentDate = todayStr(); pointLead(lead,'fusent',{follow:e.fuSent}); } else { s.status = 'sent'; s.sentDate = todayStr(); if(e.status!=='replied')pointLead(lead,'sent',{}); } touch(id); }
     else { state.dealNotes['done:' + key] = todayStr(); }
     saveState(); renderMyWork(); showNextTask(); toast('Marked done'); return;
   }
@@ -1414,7 +1494,10 @@ document.addEventListener('click', function(ev){
   if (la){ var k = la.getAttribute('data-listadd'); var inp = document.getElementById('li_' + k); if (inp.value.trim()){ state.lists[k] = state.lists[k] || []; state.lists[k].push({text: inp.value.trim(), date: todayStr(), status: k === 'ncnda' ? NCNDA_STAGES[0] : DEAL_STAGES[0], statuses: true}); saveState(); reopenTool(la); } return; }
   var ln = ev.target.closest('[data-listnext]');
   if (ln){ var k2 = ln.getAttribute('data-listnext'); var arr = k2 === 'ncnda' ? NCNDA_STAGES : DEAL_STAGES; var it = state.lists[k2][+ln.getAttribute('data-i')]; var ix = arr.indexOf(it.status); if (it.status === 'Countersigned by both directors') ix = 3;
-    it.status = arr[Math.min(arr.length - 1, ix + 1)]; saveState(); reopenTool(ln); return; }
+    it.status = arr[Math.min(arr.length - 1, ix + 1)]; saveState();
+    if(k2==='ncnda' && it.status==='Countersigned by Zeyad and Lucky')award('ncnda',it.text,'');
+    if(k2!=='ncnda' && it.status==='Closed')award('deal',it.text,'');
+    reopenTool(ln); return; }
   var ld = ev.target.closest('[data-listdel]');
   if (ld){ var k3 = ld.getAttribute('data-listdel'); state.lists[k3].splice(+ld.getAttribute('data-i'), 1); saveState(); reopenTool(ld); return; }
   var fm = ev.target.closest('a[data-form]');
@@ -1447,12 +1530,14 @@ document.addEventListener('click', function(ev){
     var id2 = b.getAttribute('data-id'), act = b.getAttribute('data-act');
     var lead2 = DATA.leads.filter(function(l){ return l.id === id2; })[0];
     var s2 = ls(id2);
+    var beforeX = lead2 ? eff(lead2) : {};
     if (act === 'sent'){ s2.status = 'sent'; s2.sentDate = todayStr(); }
     if (act === 'unsent'){ delete s2.status; delete s2.sentDate; }
     if (act === 'fusent'){ s2.followUpSent = true; s2.followUpSentDate = todayStr(); }
     if (act === 'replied'){ s2.status = 'replied'; }
     if (act === 'declined'){ s2.status = 'declined'; }
     if (act === 'copy' && lead2){ var mm = b.getAttribute('data-mode') === 'follow' ? followText(lead2) : openerFor(lead2); copyText('Subject: ' + mm.subject + '\n\n' + mm.body); return; }
+    pointLead(lead2, act, {sent: beforeX.status === 'sent' || beforeX.status === 'replied', follow: beforeX.fuSent, replied: beforeX.status === 'replied'});
     touch(id2); saveState(); refresh(); toast('Saved');
     return;
   }
@@ -1717,11 +1802,1577 @@ document.addEventListener('click',function(ev){
   showCallScript(lead);
 });
 
+// extra-core.js start
+var EXTRA_REF={"countries": {"South Africa": "South Africa, officially the Republic of South Africa (RSA) and colloquially known as Mzansi, is the southernmost country in Africa. The country consists of nine provinces, and is bounded to the south by 2,798 kilometres (1,739 miles) of coastline that stretches along the South Atlantic and Indian Ocean; to the north by the neighbouring countries of Namibia, Botswana, and Zimbabwe; and to the east and northeast by Mozambique and Eswatini. South Africa also encloses Lesotho. Covering an area of 1,221,037 square kilometres (471,445 square miles), the country has a population of over 63 million people, making it the sixth-most populated country in Africa, and 24th-most in the world. Pretoria is the administrative capital, while Cape Town, as the seat of Parliament, is the legislative capital, and Bloemfontein is regarded as the judicial capital. The largest and most populous city is Johannesburg, followed by Cape Town and Durban.", "Zimbabwe": "Zimbabwe, officially the Republic of Zimbabwe, is a landlocked country in Southeast Africa, between the Zambezi and Limpopo River, bordered by South Africa to the south, Botswana to the southwest, Zambia to the north, and Mozambique to the east. The capital and largest city is Harare, and the second largest is Bulawayo.", "Mozambique": "Mozambique, officially the Republic of Mozambique, is a country in Southeast Africa bordered by the Indian Ocean to the east, Tanzania to the north, Malawi and Zambia to the northwest, Zimbabwe to the west, and Eswatini and South Africa to the south and southwest. The sovereign state is separated from the Comoros, Mayotte, and Madagascar through the Mozambique Channel to the east. The capital and largest city is Maputo.", "Namibia": "Namibia, officially the Republic of Namibia, is a country in Southern Africa. It borders the Atlantic Ocean to the west, Zambia (via the Caprivi Strip) and Angola to the north, Botswana to the east, and South Africa to the south; in the northeast, approximating a quadripoint, Zimbabwe lies less than 200 metres (660 ft) away along the Zambezi river near Kazungula, Zambia. Namibia's capital and largest city is Windhoek.", "Tanzania": "Tanzania, officially the United Republic of Tanzania, is a country in East Africa within the African Great Lakes region. It is bordered by Uganda to the northwest, Kenya to the northeast, the Indian Ocean to the east, Mozambique and Malawi to the south, Zambia to the southwest, and Rwanda, Burundi, and the Democratic Republic of the Congo to the west. According to a 2024 estimate, Tanzania has a population of around 67.5 million, making it the fifth most-populous country in Africa, the twentieth most-populous country worldwide, and the most populous country located entirely south of the equator.", "China": "China, officially the People's Republic of China (PRC), is a country in East Asia. It is divided into 33 province-level divisions, including two special administrative regions. Beijing is the capital, while Shanghai is the most populous city by urban area. Its geography features the Central Plain, major rivers such as the Yangtze and Yellow River, deserts, subtropical and temperate forests, plateaus, and mountain ranges such as the Himalayas. It is the world's second-most populous country after India, with a population exceeding 1.4 billion (17% of the world's population). Covering 9.6 million square kilometers (3,700,000 sq mi), it is the third largest country by area.", "India": "India, officially the Republic of India, is a country in South Asia. It is the world's seventh-largest country by area and its most populous. Bounded by the Indian Ocean on the south, the Arabian Sea on the southwest, and the Bay of Bengal on the southeast, it shares land borders with Pakistan to the west, China, Nepal, and Bhutan to the north, and Bangladesh and Myanmar to the east. In the Indian Ocean, India is near Sri Lanka and the Maldives.", "United Arab Emirates": "The United Arab Emirates (UAE), also known simply as the Emirates, is a country in West Asia, situated at the eastern end of the Arabian Peninsula. It is a federal semi-constitutional monarchy made up of seven emirates, with Abu Dhabi serving as its national capital. The UAE borders Oman to the east and northeast, and Saudi Arabia to the south and southwest. It shares maritime borders with Saudi Arabia, Qatar, and Iran in the Persian Gulf, and with Oman in the Gulf of Oman. In 2024, the UAE had an estimated population of over 11 million. Dubai is the country's largest city. Islam is the state religion. Arabic is the official language while English remains the most spoken language and the language of business.", "Turkey": "Turkey, officially the Republic of Türkiye, is a country mainly located in Anatolia in West Asia, with a smaller part called East Thrace in Southeast Europe. It borders the Black Sea to the north; Georgia, Armenia, Azerbaijan, and Iran to the east; Iraq, Syria, and the Mediterranean Sea to the south; and the Aegean Sea, Greece, and Bulgaria to the west. Turkey is home to over 86 million people; most are ethnic Turks, while Kurds are the largest ethnic minority. Officially a secular state, Turkey has a Muslim-majority population. Ankara is Turkey's capital and second-largest city. Istanbul is its largest city and economic center. Other major cities include İzmir, Bursa, and Antalya.", "Germany": "Germany, officially the Federal Republic of Germany, is a country in Western and Central Europe. It lies between the Baltic Sea and the North Sea to the north with the Alps to the south. It consists of 16 federal states with a combined area of 357,022 km2 (137,847 sq mi) and a total population of over 83 million, making it the most populous member state of the European Union (EU). Germany borders Denmark to the north; Poland and the Czech Republic to the east; Austria and Switzerland to the south; and France, Luxembourg, Belgium, and the Netherlands to the west. The nation's capital and most populous city is Berlin and its main financial centre is Frankfurt; the largest urban area is the Ruhr.", "Netherlands": "The Netherlands, also informally known as Holland, is a country in Northwestern Europe, with overseas territories in the Caribbean. It is the largest of the four constituent countries of the Kingdom of the Netherlands. The Netherlands consists of twelve provinces and three overseas special municipalities. European Netherlands has land borders with Germany to the east and with Belgium to the south, and a coastline to the north and west. It shares maritime borders with the United Kingdom, Germany, and Belgium in the North Sea. The official language is Dutch, with West Frisian as a secondary official language in the province of Friesland. Dutch, English, and Papiamento are official languages in the Caribbean territories. People from the Netherlands are referred to as Dutch.", "Saudi Arabia": "Saudi Arabia, officially the Kingdom of Saudi Arabia (KSA), is the largest country in West Asia and covers most of the Arabian Peninsula. Spanning 2,149,690 square kilometers (830,000 square miles), it is the fifth-largest country in Asia and the twelfth-largest in the world. It is bordered by the Red Sea to the west and the Persian Gulf to the east. On land, it borders Jordan, Iraq, and Kuwait to the north, Qatar and the United Arab Emirates to the east, Oman to the southeast, and Yemen to the south, while Bahrain is connected by a causeway off its eastern coast. Riyadh is the capital and largest city, and other major cities include Jeddah, Dammam, Mecca, and Medina, the latter two being the holiest cities in Islam."}, "sea": [["Busan to Los Angeles", "5,270"], ["Busan to Shanghai", "474"], ["Hong Kong to Los Angeles", "6,428"], ["Ningbo to Shanghai", "135"], ["Qingdao to Shanghai", "359"], ["Shanghai to Jebel Ali", "5,757"], ["Shanghai to Los Angeles", "5,726"], ["Shanghai to Mundra", "5,088"], ["Shanghai to New York (via Panama)", "10,608"], ["Shanghai to Nhava Sheva", "4,743"], ["Shanghai to Piraeus (via Suez)", "7,912"], ["Shanghai to Rotterdam (via Suez)", "10,661"], ["Shanghai to Singapore", "2,195"], ["Shanghai to Sydney", "4,544"], ["Balikpapan to Mundra", "3,855"], ["Singapore to Busan", "2,501"], ["Singapore to Chennai", "1,590"], ["Singapore to Chittagong", "1,521"], ["Singapore to Colombo", "1,607"], ["Singapore to Durban", "4,902"], ["Singapore to Hamburg (via Suez)", "8,622"], ["Singapore to Hong Kong", "1,441"], ["Singapore to Jebel Ali", "3,494"], ["Singapore to Karachi", "2,925"], ["Singapore to Mundra", "2,825"], ["Singapore to New York (via Suez)", "10,173"], ["Singapore to Nhava Sheva", "2,480"], ["Singapore to Rotterdam (via Suez)", "8,398"], ["Singapore to Suez", "4,968"], ["Colombo to Rotterdam (via Suez)", "6,851"], ["Karachi to Jebel Ali", "746"], ["Karachi to Rotterdam (via Suez)", "6,234"], ["Mundra to Jebel Ali", "920"], ["Mundra to Karachi", "240"], ["Mundra to Nhava Sheva", "418"], ["Nhava Sheva to Jebel Ali", "1,177"], ["Nhava Sheva to Karachi", "520"], ["Nhava Sheva to Rotterdam (via Suez)", "6,428"], ["Fujairah to Rotterdam (via Suez)", "6,111"], ["Fujairah to Singapore", "3,313"], ["Jebel Ali to Rotterdam (via Suez)", "6,294"], ["Jubail to Ningbo", "5,983"], ["Jubail to Singapore", "3,743"], ["Kuwait to Ulsan", "6,483"], ["Constanta to Alexandria (via Bosphorus)", "993"], ["Novorossiysk to Alexandria (via Bosphorus)", "1,258"], ["Novorossiysk to Augusta (via Bosphorus)", "1,349"], ["Suez to Ningbo", "7,207"], ["Suez to Rotterdam (via Suez)", "3,430"], ["Rotterdam to GdanskKiel", "671"], ["Rotterdam to Istanbul", "3,332"], ["Rotterdam to Lagos", "4,248"], ["Rotterdam to New York", "3,408"], ["Houston to Rotterdam", "5,054"], ["Houston to Ulsan (via Panama)", "9,656"], ["Los Angeles to New York (via Panama)", "4,998"], ["New Orleans to Alexandria", "6,286"], ["New Orleans to Rotterdam", "4,806"], ["New Orleans to Shanghai (via Panama)", "9,984"], ["Norfolk to Rotterdam", "3,575"], ["Vancouver to Qingdao", "5,128"], ["Buenos Aires to Rotterdam", "6,435"], ["Guayaquil to Rotterdam (via Panama)", "5,706"], ["Paranagua to Qingdao", "11,308"], ["Puerto Bolivar to Rotterdam", "4,611"], ["Santos to Qingdao", "11,251"], ["Santos to Rotterdam", "5,503"], ["Vitoria to Qingdao", "11,074"], ["Vitoria to Rotterdam", "5,066"], ["Luanda to Ningbo", "9,236"], ["Richards Bay to Mundra", "3,831"], ["Richards Bay to Rotterdam", "7,098"], ["Hay Point to Gwangyang", "3,845"], ["Newcastle (Australia) to Gwangyang", "4,578"], ["Port Hedland to Gwangyang", "3,507"], ["Port Hedland to Ningbo", "3,207"], ["Port Hedland to Qingdao", "3,500"]], "holidays": {"ZA": [["2027-01-01", "New Year's Day", true], ["2027-03-22", "Human Rights Day", true], ["2027-03-26", "Good Friday", true], ["2027-03-29", "Family Day", true], ["2027-04-27", "Freedom Day", true], ["2027-05-01", "Workers' Day", true], ["2027-06-16", "Youth Day", true], ["2027-08-09", "National Women's Day", true], ["2027-09-24", "Heritage Day", true], ["2027-12-16", "Day of Reconciliation", true], ["2027-12-25", "Christmas Day", true], ["2027-12-27", "Day of Goodwill", true]], "CN": [["2027-01-01", "New Year's Day", true], ["2027-02-06", "Chinese New Year (Spring Festival)", true], ["2027-05-01", "Labour Day", true], ["2027-06-09", "Dragon Boat Festival", true], ["2027-09-15", "Mid-Autumn Festival", true], ["2027-10-01", "National Day", true]], "TR": [["2027-01-01", "New Year's Day", true], ["2027-03-10", "Eid al-Fitr First Day (Tentative Date)", true], ["2027-03-11", "Eid al-Fitr Second Day (Tentative Date)", true], ["2027-03-12", "Eid al-Fitr Third Day (Tentative Date)", true], ["2027-04-23", "National Independence & Children's Day", true], ["2027-05-01", "Labour Day", true], ["2027-05-16", "Eid al-Adha First Day (Tentative Date)", true], ["2027-05-17", "Eid al-Adha Second Day (Tentative Date)", true], ["2027-05-18", "Eid al-Adha Third Day (Tentative Date)", true], ["2027-05-19", "Atatürk Commemoration & Youth Day", true], ["2027-05-19", "Eid al-Adha Fourth Day (Tentative Date)", true], ["2027-07-15", "Democracy and National Unity Day", true], ["2027-08-30", "Victory Day", true], ["2027-10-29", "Republic Day", true]], "DE": [["2027-01-01", "New Year's Day", true], ["2027-01-06", "Epiphany", false], ["2027-03-08", "International Women's Day", false], ["2027-03-26", "Good Friday", true], ["2027-03-28", "Easter Sunday", false], ["2027-03-29", "Easter Monday", true], ["2027-05-01", "Labour Day", true], ["2027-05-06", "Ascension Day", true], ["2027-05-16", "Pentecost", false], ["2027-05-17", "Whit Monday", true], ["2027-05-27", "Corpus Christi", false], ["2027-08-15", "Assumption Day", false], ["2027-09-20", "World Children's Day", false], ["2027-10-03", "German Unity Day", true], ["2027-10-31", "Reformation Day", false], ["2027-11-01", "All Saints' Day", false], ["2027-11-17", "Repentance and Prayer Day", false], ["2027-12-25", "Christmas Day", true], ["2027-12-26", "St. Stephen's Day", true]], "NL": [["2027-01-01", "New Year's Day", true], ["2027-03-26", "Good Friday", true], ["2027-03-28", "Easter Sunday", true], ["2027-03-29", "Easter Monday", true], ["2027-04-27", "King's Day", true], ["2027-05-05", "Liberation Day", true], ["2027-05-06", "Ascension Day", true], ["2027-05-16", "Pentecost", true], ["2027-05-17", "Whit Monday", true], ["2027-12-25", "Christmas Day", true], ["2027-12-26", "St. Stephen's Day", true]], "MZ": [["2027-01-01", "New Year's Day", true], ["2027-02-03", "Heroes's Day", true], ["2027-04-07", "Women's Day", true], ["2027-05-01", "Worker's Day", true], ["2027-06-25", "Independence Day", true], ["2027-09-07", "Victory Day", true], ["2027-09-25", "Revolution Day", true], ["2027-10-04", "Day of Peace and Reconciliation", true], ["2027-12-25", "Christmas Day", true]], "ZW": [["2027-01-01", "New Year's Day", true], ["2027-02-21", "Robert Mugabe National Youth Day", true], ["2027-03-26", "Good Friday", true], ["2027-03-27", "Holy Saturday", true], ["2027-03-29", "Easter Monday", true], ["2027-04-18", "Independence Day", true], ["2027-05-01", "Worker's Day", true], ["2027-05-25", "Africa Day", true], ["2027-08-09", "Heroes' Day", true], ["2027-08-10", "Defence Forces Day", true], ["2027-12-22", "Unity Day", true], ["2027-12-25", "Christmas Day", true], ["2027-12-26", "St. Stephen's Day", true]], "NA": [["2027-01-01", "New Year's Day", true], ["2027-03-21", "Independence Day", true], ["2027-03-26", "Good Friday", true], ["2027-03-29", "Easter Monday", true], ["2027-05-01", "Workers' Day", true], ["2027-05-04", "Cassinga Day", true], ["2027-05-06", "Ascension Day", true], ["2027-05-25", "Africa Day", true], ["2027-05-28", "Genocide Remembrance Day", true], ["2027-08-26", "Heroes' Day", true], ["2027-12-10", "Human Rights Day", true], ["2027-12-25", "Christmas Day", true], ["2027-12-26", "Day of Goodwill", true]], "TZ": [["2027-01-01", "New Year's Day", true], ["2027-01-12", "Zanzibar Revolution Day", true], ["2027-03-26", "Good Friday", true], ["2027-03-29", "Easter Monday", true], ["2027-04-07", "Karume Day", true], ["2027-04-26", "Union Day", true], ["2027-05-01", "International Workers' Day", true], ["2027-07-07", "Saba Saba Day", true], ["2027-08-08", "Nane Nane Day", true], ["2027-10-14", "Nyerere Day", true], ["2027-12-09", "Independence Day", true], ["2027-12-25", "Christmas Day", true], ["2027-12-26", "St. Stephen's Day", true]]}, "qr": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 33 33\" width=\"240\" height=\"240\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"QR code for afri-titan.co.za\"><rect width=\"33\" height=\"33\" fill=\"#fff\"/><path fill=\"#000\" d=\"M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM19 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM20 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM25 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM28 16h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM27 17h1v1h-1zM4 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM14 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM4 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM17 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM16 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM17 26h1v1h-1zM20 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1z\"/><\/svg>"};
+
+// ---------- Additional tools, shared records and progress ----------
+var XT={}, XSCRIPTS=[];
+var NOWISO=function(){return new Date().toISOString();};
+function xid(){return Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);}
+function X(){
+ if(!state.extra || typeof state.extra!=='object')state.extra={records:{},points:{},games:{},prefs:{}};
+ ['records','points','games','prefs'].forEach(function(k){if(!state.extra[k]||typeof state.extra[k]!=='object')state.extra[k]={};});
+ return state.extra;
+}
+function vals(o){return Object.keys(o||{}).map(function(k){return o[k];}).filter(Boolean);}
+function recs(kind){return vals(X().records).filter(function(r){return r.kind===kind&&!r.deleted;}).sort(function(a,b){return String(b.created||'').localeCompare(String(a.created||''));});}
+function saveRec(kind,data){
+ var r={id:xid(),kind:kind,owner:ME,data:data,created:NOWISO(),updated:NOWISO()};
+ X().records[r.id]=r;saveState();return r;
+}
+function updateRec(r,data){r.data=Object.assign({},r.data,data||{});r.updated=NOWISO();saveState();}
+function localDay(iso){
+ if(!iso)return '';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+ var d=new Date(iso);if(isNaN(d))return '';
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function noteX(t){return '<div class="note">'+esc(t)+'</div>';}
+function listX(a){return '<ul>'+a.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>';}
+function srcX(url,label){return '<div class="note">Source: '+commodityLink(url,label)+'</div>';}
+function preX(t,dir){return '<pre class="msg"'+(dir?' dir="'+dir+'"':'')+'>'+esc(t)+'</pre>';}
+function copyBtn(t,label){return '<button type="button" class="btn small" data-xcopy="'+esc(t)+'">'+esc(label||'Copy')+'</button>';}
+function outputX(t){return preX(t)+copyBtn(t);}
+function jsonSafe(o){return JSON.stringify(o);}
+
+function fieldX(f){
+ var n=f[0],label=f[1],type=f[2]||'text',extra=f[3],opt=!!f[4];
+ var req=opt?'':' required';
+ var lab='<label class="f">'+esc(label)+(opt?' (optional)':'')+'</label>';
+ var input;
+ if(type==='select'){
+  var options=typeof extra==='function'?extra():extra;
+  input='<select name="'+n+'"'+req+'>'+options.map(function(o){var a=Array.isArray(o)?o:[o,o];return '<option value="'+esc(a[0])+'">'+esc(a[1])+'</option>';}).join('')+'</select>';
+ }else if(type==='textarea'){
+  input='<textarea name="'+n+'"'+req+'>'+esc(extra||'')+'</textarea>';
+ }else if(type==='check'){
+  return '<label class="chk"><input type="checkbox" name="'+n+'"'+req+'><span>'+esc(label)+'</span></label>';
+ }else{
+  var val=typeof extra==='function'?extra():extra;
+  input='<input type="'+type+'" name="'+n+'"'+req+(type==='number'?' step="any" inputmode="decimal"':'')+' value="'+esc(val==null?'':val)+'">';
+ }
+ return lab+input;
+}
+function formX(id,fields,button,action){
+ return '<form class="xform" data-xform="'+id+'" data-xaction="'+(action||'run')+'">'+fields.map(fieldX).join('')+'<div class="actions2"><button class="btn primary" type="submit">'+esc(button||'Calculate')+'</button></div></form><div class="xresult" aria-live="polite"></div>';
+}
+function readX(form){
+ var o={};
+ Array.prototype.forEach.call(form.elements,function(el){
+  if(!el.name)return;
+  o[el.name]=el.type==='checkbox'?el.checked:String(el.value||'').trim();
+ });
+ return o;
+}
+function need(ok,message){if(!ok)throw new Error(message);}
+function N(o,k,min){
+ var s=o[k];need(s!==''&&s!=null,'Enter all required numbers.');
+ var n=Number(String(s).replace(',','.'));
+ need(Number.isFinite(n),'Enter valid numbers.');
+ if(min!==undefined)need(n>=min,'Check the values. A number is below the allowed minimum.');
+ return n;
+}
+function pctX(o,k){var n=N(o,k,0);need(n<100,'Percentages must be below 100.');return n;}
+function money(n){return 'USD '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function addX(n,cat,title,html,run,place){
+ var id='x'+n;
+ var item={id:id,n:n,cat:cat,title:title,render:html,run:run,place:place||'tools'};
+ XT[id]=item;
+ if(place==='scripts')XSCRIPTS.push(item);
+ else TOOLS.push({cat:cat,title:title,xid:id,html:function(){return '<div class="xtool" data-xtool="'+id+'">'+html(id)+'</div>';},init:function(){}});
+ return item;
+}
+function redrawX(root){
+ if(!root||!DATA)return;
+ var id=root.getAttribute('data-xtool'),item=XT[id];
+ if(item)root.innerHTML=item.render(id);
+}
+function blockCheck(company,email){
+ var l={company:company||'',email:email||''};
+ var d=dncHit(l);
+ if(d)return d;
+ if(((DATA&&DATA.inputRules&&DATA.inputRules.blocked)||[]).some(function(t){return ((company||'')+' '+(email||'')).toLowerCase().indexOf(t)>=0;}))return {reason:'This party is blocked. Do not deal.'};
+ return null;
+}
+function commodityCheck(c){
+ need(!((DATA&&DATA.inputRules&&DATA.inputRules.commodities)||[]).some(function(t){return String(c||'').toLowerCase().indexOf(t)>=0;}),'This commodity is outside the hub. Choose another commodity.');
+}
+function signX(){
+ var m=me();
+ if(m.id==='zeyad')return DATA.signoff;
+ return 'Kind regards\n'+m.name+'\nAFRI-TITAN RESOURCES (PTY) LTD\n'+m.email+'\nafri-titan.co.za';
+}
+function letterX(body){return 'Good day,\n\n'+body+'\n\n'+signX();}
+
+function recordList(kind,fields,extra){
+ var rs=recs(kind);
+ if(!rs.length)return noteX('Nothing saved yet.');
+ return rs.map(function(r){
+  var h='<div class="xrec" data-rec="'+esc(r.id)+'">';
+  fields.forEach(function(f,i){
+   var val=r.data[f[0]];
+   if(val===''||val==null||typeof val==='boolean')return;
+   h+=i===0?'<h3>'+esc(val)+'</h3>':'<div class="meta"><b>'+esc(f[1])+':</b> '+esc(val)+'</div>';
+  });
+  h+='<div class="note">'+esc(memberName(r.owner)||'')+' | '+esc(localDay(r.created))+'</div>';
+  if(extra)h+=extra(r);
+  if(r.owner===ME||me().director)h+='<button type="button" class="btn small" data-xdel="'+esc(r.id)+'">Remove</button>';
+  return h+'</div>';
+ }).join('');
+}
+function logTool(n,cat,title,kind,fields,intro,validate,extra,after){
+ addX(n,cat,title,function(id){
+  return (intro||'')+formX(id,fields,'Save')+'<div class="xrecords">'+recordList(kind,fields,extra)+'</div>';
+ },function(o,root,form){
+  if(o.commodity)commodityCheck(o.commodity);
+  Object.keys(o).forEach(function(k){
+   var f=fields.filter(function(a){return a[0]===k;})[0];
+   if(f&&f[2]==='number'&&o[k]!=='')N(o,k,0);
+  });
+  if(validate)validate(o);
+  var r=saveRec(kind,o);
+  if(after)after(r);
+  syncLocalLeads();
+  redrawX(root);toast('Saved on this device');
+  return null;
+ });
+}
+
+// Merge imported progress. Tombstones keep removed records removed.
+function mergeExtra(incoming){
+ if(!incoming||typeof incoming!=='object')return;
+ var mine=X();
+ ['records','points','games','prefs'].forEach(function(group){
+  var src=incoming[group];
+  if(!src||typeof src!=='object'||Array.isArray(src))return;
+  Object.keys(src).forEach(function(k){
+   if(k==='__proto__'||k==='constructor'||k==='prototype')return;
+   var v=src[k];if(!v||typeof v!=='object'||Array.isArray(v))return;
+   var cur=mine[group][k];
+   if(group==='games'&&cur){
+    var newer=String(v.updated||'')>String(cur.updated||'')?v:cur;
+    mine[group][k]=Object.assign({},newer,{best:Math.max(Number(cur.best)||0,Number(v.best)||0)});
+   }else if(!cur||String(v.updated||'')>String(cur.updated||''))mine[group][k]=v;
+  });
+ });
+ saveState();syncLocalLeads();
+}
+
+function isUSCanada(c){return /^(us|usa|u\.s\.|u\.s\.a\.|united states|united states of america|canada|ca)$/i.test(String(c||'').trim());}
+function syncLocalLeads(){
+ if(!DATA)return;
+ var existing={};
+ DATA.leads=DATA.leads.filter(function(l){
+  if(!l.localNew)return true;
+  var r=X().records[l.localRecord];
+  return r&&!r.deleted;
+ });
+ DATA.leads.forEach(function(l){existing[l.id]=1;});
+ recs('newlead').forEach(function(r){
+  var id='N'+r.id;if(existing[id])return;
+  var o=r.data;
+  DATA.leads.push({id:id,localNew:true,localRecord:r.id,company:o.company,email:o.email||'',country:o.country||'',countrySource:'',type:o.type||'other',subtype:'',typeRaw:'',commodity:o.commodity||'',group:o.commodity||'',reason:o.notes||'Added on this device',website:o.website||'',evidence:[],phone:o.phone||'',linkedin:o.linkedin||'',vetting:'Not vetted',held:true,holdReason:'New lead added on a device. Check that it is legitimate before contact.',status:'not_sent',sentDate:'',followUpSent:false,followUpDue:false,wave:'',subject:'',body:'',styleFlags:[],precious:/gold|silver|platinum|palladium|rhodium|pgm/i.test(o.commodity||''),usCanada:isUSCanada(o.country),priority:0,assignee:r.owner,service:'',logistics:false,contactForm:''});
+ });
+}
+
+// ---------- Points, badges and streaks ----------
+var POINT_VALUES={send:1,reply:3,ncnda:5,deal:20};
+var POINT_NAMES={send:'Message sent',reply:'Reply received',ncnda:'NCNDA signed',deal:'Deal closed'};
+function pointEvents(who){return vals(X().points).filter(function(p){return !p.deleted&&POINT_VALUES[p.type]&&(!who||p.who===who);});}
+function award(type,key,country){
+ if(!DATA||!POINT_VALUES[type])return false;
+ var id=type+':'+normName(String(key||'')) ;
+ if(type==='ncnda'||type==='deal')id=type+':'+String(key).trim().toLowerCase();
+ if(X().points[id]&&!X().points[id].deleted)return false;
+ // Normalisation can collide for different scripts; keep original key with type.
+ id=type+':'+String(key).trim().toLowerCase();
+ if(X().points[id]&&!X().points[id].deleted)return false;
+ X().points[id]={id:id,who:ME,type:type,date:todayStr(),country:String(country||'').trim(),updated:NOWISO()};
+ saveState();
+ if(type!=='send')celebrate();
+ playSound();
+ return true;
+}
+function revokePoint(type,key){
+ var id=type+':'+String(key).trim().toLowerCase(),p=X().points[id];
+ if(p&&!p.deleted&&p.who===ME){p.deleted=true;p.updated=NOWISO();saveState();}
+}
+function pointLead(l,act,prev){
+ if(!l||dncHit(l)||l.localNew)return;
+ if(act==='sent'&&prev.sent!==true)award('send','initial:'+l.id,l.country);
+ if(act==='fusent'&&!prev.follow)award('send','follow:'+l.id,l.country);
+ if(act==='replied'&&!prev.replied)award('reply',l.id,l.country);
+ if(act==='unsent')revokePoint('send','initial:'+l.id);
+}
+function soundOn(){var p=X().prefs['sound:'+ME];return !!(p&&p.on);}
+function playSound(){
+ if(!soundOn())return;
+ try{
+  var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  var a=new A(),o=a.createOscillator(),g=a.createGain();
+  o.connect(g);g.connect(a.destination);o.frequency.value=660;
+  g.gain.setValueAtTime(.035,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.18);
+  o.start();o.stop(a.currentTime+.19);o.onended=function(){a.close();};
+ }catch(e){}
+}
+function celebrate(){
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ var old=byId('confetti');if(old)old.remove();
+ var box=document.createElement('div');box.id='confetti';box.setAttribute('aria-hidden','true');
+ var colors=['#c9a44c','#e2c27a','#5fb37a','#6aa3d8','#ece7dc'];
+ for(var i=0;i<24;i++){
+  var s=document.createElement('i');
+  s.style.left=Math.round(20+Math.random()*60)+'%';
+  s.style.background=colors[i%colors.length];
+  s.style.setProperty('--dx',Math.round((Math.random()-.5)*220)+'px');
+  s.style.animationDelay=Math.round(Math.random()*120)+'ms';
+  box.appendChild(s);
+ }
+ document.body.appendChild(box);setTimeout(function(){box.remove();},1400);
+}
+function sumPoints(es){return es.reduce(function(n,p){return n+(POINT_VALUES[p.type]||0);},0);}
+function streakX(who){
+ var days={};pointEvents(who).forEach(function(p){days[p.date]=1;});
+ var d=todayStr();if(!days[d])d=addDays(d,-1);
+ var n=0;while(days[d]){n++;d=addDays(d,-1);}return n;
+}
+function longestX(es){
+ var days=uniq(es.map(function(p){return p.date;})).sort(),best=0,n=0,prev='';
+ days.forEach(function(d){n=prev&&addDays(prev,1)===d?n+1:1;best=Math.max(best,n);prev=d;});return best;
+}
+function levelX(points){
+ var levels=[[0,'Prospector'],[25,'Trader'],[75,'Deal Maker'],[150,'Titan']],idx=0;
+ levels.forEach(function(l,i){if(points>=l[0])idx=i;});
+ return {name:levels[idx][1],next:levels[idx+1]||null};
+}
+function badgesX(who){
+ var es=pointEvents(who),send=es.filter(function(p){return p.type==='send';}),days={},countries={};
+ send.forEach(function(p){days[p.date]=(days[p.date]||0)+1;});
+ es.forEach(function(p){if(p.country)countries[p.country.toLowerCase()]=1;});
+ return [
+ ['First Send',send.length>=1],
+ ['10 in a Day',Object.keys(days).some(function(d){return days[d]>=10;})],
+ ['First Reply',es.some(function(p){return p.type==='reply';})],
+ ['NCNDA Hunter',es.some(function(p){return p.type==='ncnda';})],
+ ['Week Warrior',longestX(es)>=7],
+ ['Globe Trotter',Object.keys(countries).length>=5]
+ ];
+}
+function gameTotal(who){
+ return vals(X().games).filter(function(g){return !who||g.who===who;}).reduce(function(n,g){return n+(Number(g.best)||0);},0);
+}
+function leaderboardX(){
+ var t=todayStr();
+ var rows=DATA.team.map(function(m){
+  var es=pointEvents(m.id),today=es.filter(function(p){return p.date===t;});
+  return {m:m,today:sumPoints(today),total:sumPoints(es),games:gameTotal(m.id)};
+ }).sort(function(a,b){return b.today-a.today||b.total-a.total||a.m.name.localeCompare(b.m.name);});
+ return '<div class="tablewrap"><table class="t"><thead><tr><th>Name</th><th>Today</th><th>Work points</th><th>Games</th></tr></thead><tbody>'+
+ rows.map(function(r){return '<tr><td>'+esc(r.m.name)+'<div class="note">'+esc(levelX(r.total).name)+'</div></td><td>'+r.today+'</td><td>'+r.total+'</td><td>'+r.games+'</td></tr>';}).join('')+
+ '</tbody></table></div>'+noteX('Days follow the date on each device. Games scores are separate and do not add to work points. Import team updates to see progress from other devices.');
+}
+var MORNING_LINES=[
+ 'Check each name and detail before you send.',
+ 'A clear question makes it easier for the other side to reply.',
+ 'Start with the next step that is waiting on you.',
+ 'Keep your notes short so the next call starts well.',
+ 'Follow the process, even when the other side is in a hurry.',
+ 'One careful follow up is better than several rushed messages.',
+ 'Share useful updates with the team before the day ends.'
+];
+function progressX(){
+ var es=pointEvents(ME),points=sumPoints(es),lv=levelX(points),st=streakX(ME);
+ var team=sumPoints(pointEvents().filter(function(p){return p.date===todayStr();})),goal=30;
+ var day=Math.floor(Date.parse(todayStr()+'T00:00:00Z')/86400000);
+ var h='<div class="card progresscard"><div class="row spread"><h3>My progress</h3><span class="chip gold">🔥 '+st+(st===1?' day':' days')+' streak</span></div>';
+ h+='<div class="reason">'+esc(MORNING_LINES[Math.abs(day)%MORNING_LINES.length])+'</div>';
+ h+='<div><b>'+points+' work points</b> | '+esc(lv.name)+'</div>';
+ if(lv.next)h+=noteX((lv.next[0]-points)+' points to '+lv.next[1]);
+ h+='<div class="goalrow"><span>Daily team goal</span><b>'+team+' / '+goal+' points</b></div><progress max="'+goal+'" value="'+Math.min(team,goal)+'" aria-label="Daily team goal"></progress>';
+ h+='<details class="progressdetails"><summary>Badges and settings</summary><div class="chips">'+badgesX(ME).map(function(b){return '<span class="chip '+(b[1]?'gold':'locked')+'">'+(b[1]?'✓ ':'')+esc(b[0])+(b[1]?'':' (not yet)')+'</span>';}).join('')+'</div>';
+ h+=noteX('Send: 1 point. Reply: 3. NCNDA signed: 5. Deal closed: 20. Mark sent or Replied on a lead card to record it. Globe Trotter needs contacts in 5 countries. Game points are separate.');
+ h+='<label class="chk"><input type="checkbox" id="soundtoggle"'+(soundOn()?' checked':'')+'><span>Sound on</span></label>';
+ h+=formX('milestone',[['type','Record a milestone','select',[['ncnda','NCNDA signed'],['deal','Deal closed']]],['company','Company or deal reference'],['country','Country','text','',true],['confirm','I confirm this has happened. Any NCNDA is signed by both sides, and any closed deal was completed under company rules.','check']],'Record milestone');
+ var mine=es.slice().sort(function(a,b){return b.updated.localeCompare(a.updated);}).slice(0,8);
+ if(mine.length){
+  h+='<h3>Recent points</h3>'+mine.map(function(p){return '<div class="meta">'+esc(p.date)+' | '+esc(POINT_NAMES[p.type])+' | +'+POINT_VALUES[p.type]+((p.type==='ncnda'||p.type==='deal')?' <button class="btn small" data-xunpoint="'+esc(p.id)+'">Undo</button>':'')+'</div>';}).join('');
+ }
+ return h+'</details></div>';
+}
+function rewardsAfter(type,key){
+ if(!key)return;
+ award(type,key,'');
+}
+
+
+// ---------- Safety, calls and documents ----------
+addX(1,'Safety','Red flag message checker',function(id){
+ return noteX('Paste a message to highlight warning signs. The check stays on this device.')+formX(id,[['message','Message to check','textarea']],'Check message');
+},function(o){
+ var rules=[
+ ['Upfront fee',/up\s?front|advance\s+(?:fee|payment)|registration\s+fee|activation\s+fee|processing\s+fee|administration\s+fee|mandate\s+fee|prepayment|pre\s?payment/ig],
+ ['Deposit',/deposit|escrow|security\s+payment|pay(?:ment)?\s+in\s+advance/ig],
+ ['Personal account',/personal\s+(?:bank\s+)?account|private\s+account|my\s+(?:own\s+)?(?:bank\s+)?account|(?:wife|husband|brother|friend)(?:'s)?\s+account|crypto(?:currency)?|bitcoin|usdt/ig],
+ ['Broken chain',/can(?:not|'t|not)\s+(?:disclose|reveal|share)|confidential\s+supplier|middle\s?man|intermediar(?:y|ies)|sub\s?mandate|through\s+another\s+broker|verbal\s+mandate|no\s+(?:written\s+)?mandate|skip\s+(?:the\s+)?ncnda/ig],
+ ['Pressure',/urgent(?:ly)?|immediately|today\s+only|last\s+chance|act\s+now|limited\s+time|within\s+\d+\s+(?:hours?|minutes?)|another\s+buyer|do\s+not\s+(?:tell|contact)|don't\s+(?:tell|contact)/ig]
+ ];
+ var hits=[];
+ rules.forEach(function(r){r[1].lastIndex=0;var m;while((m=r[1].exec(o.message)))hits.push({s:m.index,e:m.index+m[0].length,type:r[0]});});
+ hits.sort(function(a,b){return a.s-b.s||b.e-a.e;});
+ var merged=[];
+ hits.forEach(function(h){var last=merged[merged.length-1];if(last&&h.s<last.e){last.e=Math.max(last.e,h.e);if(last.types.indexOf(h.type)<0)last.types.push(h.type);}else merged.push({s:h.s,e:h.e,types:[h.type]});});
+ var out='',pos=0;
+ merged.forEach(function(h){out+=esc(o.message.slice(pos,h.s))+'<mark title="'+esc(h.types.join(', '))+'">'+esc(o.message.slice(h.s,h.e))+'</mark>';pos=h.e;});
+ out+=esc(o.message.slice(pos));
+ var types=uniq(hits.map(function(h){return h.type;}));
+ return (types.length?'<div class="warnbox"><b>'+hits.length+' warning signs found</b><br>'+esc(types.join(', '))+'<br>Pause and check with Zeyad or Lucky.</div>':'<div class="infobox">No matching warning words found. This does not prove the sender is legitimate.</div>')+'<div class="xhighlight">'+out+'</div>'+noteX('The checker flags words even when a message says the opposite, for example "no upfront fees". Read the full message.');
+});
+
+addX(2,'Safety','Commodity scam alert library',function(){
+ var a=[
+ ['Upfront fee or deposit','Someone asks for a registration, allocation, permit or release fee before the deal proceeds.','Do not pay. AFRI-TITAN does not pay or request upfront fees or deposits.'],
+ ['Personal or changed payment details','The other side asks to send money to an individual, or suddenly changes payment details.','Stop. Payment must be by irrevocable LC at sight payable to AFRI-TITAN RESOURCES (PTY) LTD. Verify any change independently.'],
+ ['Broken mandate chain','A broker claims authority but cannot show a written chain back to the producer.','Verify every link in the chain. No offer without a signed written mandate.'],
+ ['Fake inspection or seller selected inspector','The seller insists on its own inspector or refuses independent sampling.','Use SGS or Bureau Veritas only, and confirm the booking directly with the inspection company.'],
+ ['Goods that do not exist','The sender offers large stock with photos or documents that cannot be verified.','Check the company and request independent inspection. AFRI-TITAN holds no stock.'],
+ ['Pressure to skip checks','The sender says another buyer will take the goods unless you skip the NCNDA or KYC.','Pause. Sign the NCNDA first and complete KYC.'],
+ ['Circumvention','One party asks for the other party\'s identity or contact details to deal directly.','Keep names and contacts private. Use the signed NCNDA and share details only when authorised.'],
+ ['Impersonation','A message appears to come from a known company but uses a different email domain.','Check the domain and confirm through contact details already verified.'],
+ ['Precious metal pressure','The sender offers gold or platinum group metals on unusual terms.','Act as introducer only. Do not agree terms or pay anything.']
+ ];
+ return a.map(function(x){return '<div class="xrec"><h3>'+esc(x[0])+'</h3><div>'+esc(x[1])+'</div><div class="meta"><b>What to do:</b> '+esc(x[2])+'</div></div>';}).join('');
+},null,'scripts');
+
+addX(3,'Calls and calendar','Pre call brief maker',function(id){
+ return formX(id,[
+ ['side','Who is on the call','select',['Buyer','Seller']],
+ ['company','Company'],
+ ['when','Date and time','datetime-local'],
+ ['commodity','Commodity'],
+ ['agenda','Agenda, one item per line','textarea','Introductions\nCommodity, grade and volume\nNCNDA status\nPayment and inspection terms'],
+ ['next','One concrete next step','text','The other side sends its company details for the NCNDA']
+ ],'Make brief');
+},function(o){
+ commodityCheck(o.commodity);
+ var b=blockCheck(o.company);need(!b,'Do not deal with this party.');
+ var agenda=o.agenda.split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
+ var t='Pre call brief\n'+o.side+': '+o.company+'\n'+o.when.replace('T',' ')+' (device local time)\nCommodity: '+o.commodity+'\n\nCameras on for the whole call.\n\nAgenda:\n'+agenda.map(function(s,i){return (i+1)+'. '+s;}).join('\n')+'\n\nNext step: '+o.next+'\n\nReminders: NCNDA first. No offer without a signed written mandate. Payment by irrevocable LC at sight. Inspection by SGS or Bureau Veritas only. No upfront fees.';
+ if(/gold|silver|platinum|palladium|rhodium|pgm/i.test(o.commodity))t+='\nPrecious metals: introducer only.';
+ return outputX(t);
+},'scripts');
+
+function icsEscape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
+function icsDate(date,time){
+ var d=new Date(date+'T'+(time||'09:00')+':00');
+ need(!isNaN(d),'Choose a valid date and time.');
+ return d;
+}
+function icsUTC(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
+function calendarX(title,date,time,details,minutes){
+ var start=icsDate(date,time),end=new Date(start.getTime()+(minutes||15)*60000);
+ var enc=new TextEncoder();
+ function fold(line){
+  var result='',part='',bytes=0;
+  Array.from(line).forEach(function(ch){var n=enc.encode(ch).length;if(bytes+n>73){result+=part+'\r\n ';part='';bytes=1;}part+=ch;bytes+=n;});
+  return result+part;
+ }
+ var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AFRI-TITAN//Hub//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+xid()+'@afri-titan.co.za','DTSTAMP:'+icsUTC(new Date()),'DTSTART:'+icsUTC(start),'DTEND:'+icsUTC(end),'SUMMARY:'+icsEscape(title),'DESCRIPTION:'+icsEscape(details),'BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(title),'END:VALARM','END:VEVENT','END:VCALENDAR'];
+ download('afri-titan-reminder-'+date+'.ics',lines.map(fold).join('\r\n')+'\r\n','text/calendar;charset=utf-8');
+}
+
+var CALL_FIELDS=[['company','Company'],['notes','Call notes','textarea'],['next','Next step'],['date','Next step date','date'],['time','Next step time','time','09:00']];
+logTool(4,'Calls and calendar','Call notes logger','call',CALL_FIELDS,
+ noteX('Save what was said and set the next step. The calendar file reminds you 15 minutes before.'),
+ function(o){need(!blockCheck(o.company),'This party is blocked. Do not contact.');},
+ function(r){return '<div class="actions2"><button class="btn small" data-xcal="'+esc(r.id)+'">Add reminder to calendar</button></div>';});
+
+var COUNTRY_MARKETS=[
+ ['South Africa','ZA','Africa/Johannesburg','Johannesburg','Pretoria administrative capital','South African rand','Africa'],
+ ['Zimbabwe','ZW','Africa/Harare','Harare','Harare','Zimbabwe Gold (ZiG)','Africa'],
+ ['Mozambique','MZ','Africa/Maputo','Maputo','Maputo','Mozambican metical','Africa'],
+ ['Namibia','NA','Africa/Windhoek','Windhoek','Windhoek','Namibian dollar','Africa'],
+ ['Tanzania','TZ','Africa/Dar_es_Salaam','Dar es Salaam','Dodoma','Tanzanian shilling','Africa'],
+ ['China','CN','Asia/Shanghai','Shanghai','Beijing','Renminbi (yuan)','Asia'],
+ ['India','IN','Asia/Kolkata','Mumbai','New Delhi','Indian rupee','Asia'],
+ ['United Arab Emirates','AE','Asia/Dubai','Dubai','Abu Dhabi','UAE dirham','Asia'],
+ ['Turkey','TR','Europe/Istanbul','Istanbul','Ankara','Turkish lira','Europe and Asia'],
+ ['Germany','DE','Europe/Berlin','Hamburg','Berlin','Euro','Europe'],
+ ['Netherlands','NL','Europe/Amsterdam','Rotterdam','Amsterdam','Euro','Europe'],
+ ['Saudi Arabia','SA','Asia/Riyadh','Riyadh','Riyadh','Saudi riyal','Asia']
+];
+function zoneParts(date,tz){
+ var p={};
+ new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'}).formatToParts(date).forEach(function(x){p[x.type]=x.value;});
+ return p;
+}
+function zoneDate(date,time,tz){
+ var target=Date.parse(date+'T'+time+':00Z');need(Number.isFinite(target),'Choose a valid date and time.');
+ var guess=target;
+ for(var i=0;i<4;i++){
+  var p=zoneParts(new Date(guess),tz);
+  var shown=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':00Z');
+  guess+=target-shown;
+ }
+ return new Date(guess);
+}
+function zoneText(date,tz){return new Intl.DateTimeFormat('en-GB',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);}
+function weekendX(c,p){
+ if(c==='Saudi Arabia')return p.weekday==='Fri'||p.weekday==='Sat';
+ return p.weekday==='Sat'||p.weekday==='Sun';
+}
+function holidayX(code,date){
+ return (EXTRA_REF.holidays[code]||[]).filter(function(h){return h[0]===date&&h[2];})[0];
+}
+function marketOptions(){return COUNTRY_MARKETS.map(function(c){return [c[0],c[0]];});}
+function marketX(name){return COUNTRY_MARKETS.filter(function(c){return c[0]===name;})[0];}
+
+addX(5,'Calls and calendar','Meeting time finder',function(id){
+ return formX(id,[['date','Date','date',todayStr],['second','Country','select',marketOptions],['third','Another country','select',function(){return [['','None']].concat(marketOptions());},true]],'Find meeting times');
+},function(o){
+ var ms=[marketX('South Africa'),marketX(o.second)];if(o.third)ms.push(marketX(o.third));
+ ms=ms.filter(function(m,i){return ms.indexOf(m)===i;});
+ var rows=[];
+ for(var min=0;min<24*60;min+=30){
+  var tm=String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+  var d=zoneDate(o.date,tm,'Africa/Johannesburg'),end=new Date(d.getTime()+29*60000);
+  var good=ms.every(function(m){
+   var p=zoneParts(d,m[2]),h=Number(p.hour),day=p.year+'-'+p.month+'-'+p.day,pe=zoneParts(end,m[2]);
+   return !weekendX(m[0],p)&&h>=9&&Number(pe.hour)<17&&!holidayX(m[1],day);
+  });
+  if(good)rows.push(d);
+ }
+ if(!rows.length)return '<div class="infobox">No shared time between 09:00 and 17:00 on this date. Try another date.</div>';
+ var first=rows[0],last=new Date(rows[rows.length-1].getTime()+30*60000);
+ return noteX('Shared window between 09:00 and 17:00 local time, at least 30 minutes:')+'<table class="t">'+ms.map(function(m){return '<tr><th>'+esc(m[0])+'</th><td>'+esc(zoneText(first,m[2]))+' to '+esc(zoneText(last,m[2]))+'</td></tr>';}).join('')+'</table>'+noteX('Daylight saving changes are handled automatically. Confirm local public holidays before booking.');
+});
+
+addX(6,'Calls and calendar','Follow up calendar reminder',function(id){
+ return noteX('Download a calendar file. It includes an alert 15 minutes before the reminder. Times use your device time zone.')+formX(id,[
+ ['company','Company'],['date','Date','date',function(){return addDays(todayStr(),5);}],['time','Time','time','09:00'],['note','Reminder note','textarea','Check the email thread before sending a follow up.',true]
+ ],'Download calendar reminder');
+},function(o){
+ need(!blockCheck(o.company),'This party is blocked. Do not contact.');
+ calendarX('Follow up: '+o.company,o.date,o.time,o.note);
+ return noteX('Calendar file downloaded.');
+});
+
+function requestBuilder(n,title,kind){
+ addX(n,'Document requests',title,function(id){
+  var fs=[['company','Company'],['commodity','Commodity'],['grade','Grade or specification','text','',true],['volume','Monthly volume in tonnes','number','',true]];
+  if(kind!=='mandate')fs.push(['port','Destination port','text','',true],['incoterm','Incoterm','select',['FCA','FOB','CFR','CIF']]);
+  if(kind==='mandate')fs.push(['period','Requested mandate period','text','',true]);
+  fs.push(['ncnda','The mutual NCNDA has been signed by both sides.','check']);
+  return formX(id,fs,'Build message');
+ },function(o){
+  commodityCheck(o.commodity);need(!blockCheck(o.company),'This party is blocked. Do not contact.');
+  need(o.ncnda,'Sign the mutual NCNDA first.');
+  var details=['Product: '+o.commodity];
+  if(o.grade)details.push('Grade or specification: '+o.grade);
+  if(o.volume){need(N(o,'volume',0)>0,'Volume must be greater than zero.');details.push('Monthly volume: '+o.volume+' metric tons');}
+  if(o.port)details.push('Destination port: '+o.port);
+  if(o.incoterm)details.push('Incoterm: '+o.incoterm+' (Incoterms 2020)');
+  if(o.period)details.push('Requested mandate period: '+o.period);
+  var body;
+  if(kind==='loi')body='Under our signed mutual NCNDA, please send your letter of intent on your company letterhead with the details below.';
+  if(kind==='icpo')body='Under our signed mutual NCNDA, please send your irrevocable corporate purchase order on your company letterhead, signed by an authorised person, with the details below.';
+  if(kind==='mandate')body='Under our signed mutual NCNDA, please send your signed written sales mandate on your company letterhead, naming AFRI-TITAN RESOURCES (PTY) LTD. Please include proof that you are authorised to sell this product.';
+  body+='\n\n'+details.join('\n')+'\n\nPayment is by irrevocable LC at sight payable to AFRI-TITAN RESOURCES (PTY) LTD. Inspection is by SGS or Bureau Veritas only. There are no upfront fees.';
+  if(kind!=='mandate')body+='\n\nAny offer from our side follows a signed written mandate from the supplier. This request is not an offer.';
+  if(/gold|silver|platinum|palladium|rhodium|pgm/i.test(o.commodity))body+='\n\nFor precious metals, AFRI-TITAN acts as an introducer only.';
+  return outputX(letterX(body));
+ },'scripts');
+}
+requestBuilder(7,'LOI request builder','loi');
+requestBuilder(8,'ICPO request builder','icpo');
+requestBuilder(9,'Mandate request letter builder','mandate');
+
+var NC_STAGES=['Details requested','Sent to counterparty','Signed by counterparty','Signed by both sides'];
+function ncSigned(r){
+ if(r.data.status==='Signed by both sides')award('ncnda',r.data.company,'');
+}
+logTool(10,'Deals and documents','NCNDA signing tracker','ncnda',
+ [['company','Company'],['country','Country','text','',true],['status','Status','select',NC_STAGES],['expiry','Expiry date','date','',true]],
+ noteX('Record an NCNDA as signed by both sides only after Zeyad and Lucky have completed the company signing.'),
+ function(o){need(!blockCheck(o.company),'This party is blocked. Do not deal.');},
+ function(r){
+  var i=NC_STAGES.indexOf(r.data.status);
+  return (r.data.expiry&&r.data.expiry<todayStr()?'<div class="warnbox">Expired</div>':'')+(i<NC_STAGES.length-1?'<button class="btn small" data-xstage="'+esc(r.id)+'">Next stage</button> ':'');
+ },ncSigned);
+
+var BOARD_STAGES=['Lead','NCNDA','KYC','Mandate','LOI or ICPO','Contract','LC and inspection','Shipment','Closed','Lost'];
+logTool(11,'Deals and documents','Deal stage board','deal',
+ [['company','Deal or company'],['commodity','Commodity'],['stage','Stage','select',BOARD_STAGES],['notes','Notes','textarea','',true]],
+ noteX('Move deals from lead to closed. Changing a stage here does not sign or approve anything.'),
+ function(o){need(!blockCheck(o.company),'This party is blocked. Do not deal.');
+  if(o.stage==='Closed')need(o.confirm==='yes','Add the deal at an earlier stage, then move it to Closed after confirming completion.');
+ },null,
+ function(r){if(r.data.stage==='Closed')award('deal',r.data.company,'');});
+(function(){
+ var item=XT.x11,original=item.render;
+ item.render=function(id){
+  var h=noteX('Move deals from lead to closed. Changing a stage here does not sign or approve anything.');
+  h+=formX(id,[['company','Deal or company'],['commodity','Commodity'],['stage','Stage','select',BOARD_STAGES.slice(0,3)]], 'Add deal');
+  var rs=recs('deal');
+  BOARD_STAGES.forEach(function(st){
+   var a=rs.filter(function(r){return r.data.stage===st;});
+   h+='<details class="boardstage"'+(a.length?' open':'')+'><summary>'+esc(st)+' ('+a.length+')</summary>';
+   a.forEach(function(r){
+    h+='<div class="xrec"><h3>'+esc(r.data.company)+'</h3>'+noteX(r.data.commodity)+'<label class="f">Move to</label><select data-xdeal="'+esc(r.id)+'">'+BOARD_STAGES.map(function(s){return '<option'+(s===st?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select> <button class="btn small" data-xdel="'+esc(r.id)+'">Remove</button></div>';
+   });
+   h+='</details>';
+  });
+  return h;
+ };
+ item.run=function(o,root){commodityCheck(o.commodity);need(!blockCheck(o.company),'This party is blocked. Do not deal.');saveRec('deal',o);redrawX(root);return null;};
+})();
+
+var STAGE_DOCS={
+ 'Introduction':['Check the company registration, website and published contacts.','Check the do not contact list.'],
+ 'NCNDA':['Mutual NCNDA signed by the counterparty.','Mutual NCNDA signed by Zeyad and Lucky.'],
+ 'KYC':['Company registration documents.','Identity and ownership checks kept in the private company records.','Mining right or permit for the seller, where applicable.','Sanctions and counterparty checks completed.'],
+ 'Mandate':['Signed written mandate naming AFRI-TITAN RESOURCES (PTY) LTD.','Every link between the producer and mandate holder verified.','Product specification and assay.','For coal: written proof of a Richards Bay Coal Terminal entitlement path.'],
+ 'Offer and contract':['Buyer LOI or ICPO.','Signed fee protection agreement where applicable.','No offer or FCO issued before the signed written mandate.','Final contract approved and signed by Zeyad and Lucky.'],
+ 'LC and inspection':['Irrevocable LC at sight payable to AFRI-TITAN RESOURCES (PTY) LTD.','LC terms match the contract.','SGS or Bureau Veritas inspection booked directly.'],
+ 'Shipment and closing':['SGS or Bureau Veritas weight and assay report.','Bill of lading and other documents required by the LC.','Documents presented to the bank before the LC expiry.','Payment confirmed through the company bank before marking the deal closed.']
+};
+addX(12,'Deals and documents','Deal document checklist by stage',function(id){
+ return noteX('Tick items as they are completed. Use the separate tracker to keep NCNDA status for each company.')+Object.keys(STAGE_DOCS).map(function(st,i){
+  return '<details class="boardstage"'+(i===0?' open':'')+'><summary>'+esc(st)+'</summary>'+sharedCheck('doc'+i,STAGE_DOCS[st])+'</details>';
+ }).join('');
+});
+function sharedCheck(group,items){
+ return items.map(function(t,i){
+  var id='check:'+group+':'+i+':'+ME,r=X().records[id],checked=!!(r&&!r.deleted&&r.data.checked);
+  return '<label class="chk"><input type="checkbox" data-xcheck="'+esc(id)+'"'+(checked?' checked':'')+'><span>'+esc(t)+'</span></label>';
+ }).join('');
+}
+addX(13,'Deals and documents','Buyer LC draft terms checklist',function(){
+ return '<div class="warnbox">If a required term is missing, ask for a revised draft. Do not load before the LC is in place and approved.</div>'+sharedCheck('lcreview',[
+ 'The LC is irrevocable.',
+ 'The LC is payable at sight.',
+ 'The beneficiary is AFRI-TITAN RESOURCES (PTY) LTD.',
+ 'The issuing bank confirms the LC through the company bank.',
+ 'The applicant and issuing bank are identified.',
+ 'The LC is subject to UCP 600.',
+ 'The amount, currency and tolerance match the contract.',
+ 'The commodity, grade and quantity match the contract.',
+ 'The Incoterm and named place or port match the contract.',
+ 'Loading and discharge ports match the contract.',
+ 'Inspection certificate is from SGS or Bureau Veritas only.',
+ 'The required documents can be obtained and presented.',
+ 'The latest shipment date, presentation period and expiry date are workable.',
+ 'There is no requirement for an upfront fee, deposit or personal payment.',
+ 'There is no condition that depends only on the buyer approving payment.',
+ 'Zeyad and Lucky have reviewed the draft before acceptance.'
+ ])+srcX('https://iccwbo.org/business-solutions/letters-of-credit-ucp-600/','International Chamber of Commerce, UCP 600');
+});
+
+
+// ---------- Logistics and calculations ----------
+var PORTS_X=[
+ {name:'Richards Bay',country:'South Africa',info:'Indian Ocean port. Richards Bay Coal Terminal is the largest coal export facility in Africa. The port also handles other dry bulk, liquid bulk and breakbulk cargo.',url:'https://en.wikipedia.org/wiki/Port_of_Richards_Bay',official:'https://www.transnetnationalportsauthority.net/'},
+ {name:'Durban',country:'South Africa',info:'Indian Ocean port in KwaZulu Natal and a major container and cargo port.',url:'https://en.wikipedia.org/wiki/Port_of_Durban',official:'https://www.transnetnationalportsauthority.net/'},
+ {name:'Saldanha',country:'South Africa',info:'West Coast port in the Western Cape. AFRI-TITAN lists Saldanha as an export port for iron ore.',url:'https://www.transnetnationalportsauthority.net/',official:'https://www.transnetnationalportsauthority.net/'},
+ {name:'Maputo',country:'Mozambique',info:'Port in the capital of Mozambique, in the south of the country. The road route from Johannesburg crosses at Lebombo and Ressano Garcia.',url:'https://en.wikipedia.org/wiki/Maputo',official:'https://www.mpdc.co.mz/'},
+ {name:'Walvis Bay',country:'Namibia',info:'Atlantic coast port in Namibia, sheltered by the Pelican Point sand spit.',url:'https://en.wikipedia.org/wiki/Walvis_Bay',official:'https://www.namport.com.na/'},
+ {name:'Beira',country:'Mozambique',info:'Port in central Mozambique, where the Pungwe River meets the Indian Ocean. It serves central Mozambique and landlocked Zimbabwe, Zambia and Malawi.',url:'https://en.wikipedia.org/wiki/Beira,_Mozambique',official:'https://www.corneldermoz.com/'},
+ {name:'Dar es Salaam',country:'Tanzania',info:'Main port of Tanzania, on the Indian Ocean. It also serves landlocked neighbouring countries.',url:'https://en.wikipedia.org/wiki/Port_of_Dar_es_Salaam',official:'https://www.ports.go.tz/'}
+];
+
+addX(14,'Logistics guides','SGS and Bureau Veritas booking guide',function(){
+ var sgs='https://www.sgs.com/en-za/office-directory';
+ return noteX('Use SGS or Bureau Veritas only. Book through the inspection company directly.')+PORTS_X.map(function(p){
+  var contact='';
+  if(p.country==='South Africa'){
+   if(p.name==='Durban')contact='<div>SGS Durban laboratory, 265 Jacobs Road: <a href="tel:+27314662713">+27 31 466 2713</a></div>';
+   contact+='<div>SGS Johannesburg head office: <a href="tel:+27118001000">+27 11 800 1000</a></div><div>Bureau Veritas Sandton regional head office: <a href="tel:+27112176300">+27 11 217 6300</a></div>';
+  }else contact=noteX('Use the international office directories below and ask for the office covering this port.');
+  return '<details class="boardstage"><summary>'+esc(p.name)+'</summary>'+contact+'<div class="actions2"><a class="btn small" target="_blank" rel="noopener noreferrer" href="'+sgs+'">SGS office directory</a><a class="btn small" target="_blank" rel="noopener noreferrer" href="https://www.bureauveritas.co.za/contact-us">Bureau Veritas contacts</a></div></details>';
+ }).join('')+
+ '<h3>Worldwide directories</h3><div class="actions2"><a class="btn small" href="https://www.sgs.com/en/contact" target="_blank" rel="noopener noreferrer">SGS worldwide</a><a class="btn small" href="https://www.bureauveritas.africa/our-locations" target="_blank" rel="noopener noreferrer">Bureau Veritas Africa locations</a></div>'+
+ '<h3>Booking steps</h3><ol><li>Confirm the signed NCNDA and mandate.</li><li>Agree who arranges and pays the inspection. Do not agree to any upfront fee.</li><li>Contact the inspection company directly and ask whether it can inspect at the port on your dates.</li><li>Send the commodity, grade, quantity, terminal, loading dates and sampling requirements.</li><li>Confirm the booking and inspector details with the inspection company.</li><li>Receive the weight and assay report directly from the inspection company.</li></ol>'+
+ noteX('Listed offices may not cover every port. Confirm coverage when booking.');
+});
+
+addX(15,'Logistics and price calculators','Freight cost estimator',function(id){
+ return noteX('Enter the rate from your own freight quote.')+formX(id,[
+ ['mode','Rate basis','select',[['tonne','USD per tonne'],['km','USD per truck kilometre'],['trip','USD per truck trip']]],
+ ['tonnes','Total tonnes','number'],['rate','Your rate in USD','number'],
+ ['km','Kilometres per trip (truck kilometre rate only)','number','0'],
+ ['capacity','Tonnes per truck','number','34'],
+ ['extra','Other total costs in USD','number','0']
+ ],'Estimate freight');
+},function(o){
+ var t=N(o,'tonnes',0),r=N(o,'rate',0),extra=N(o,'extra',0),cap=N(o,'capacity',0);
+ need(t>0&&cap>0,'Tonnes and truck capacity must be greater than zero.');
+ var trips=Math.ceil(t/cap),base;
+ if(o.mode==='tonne')base=t*r;
+ else if(o.mode==='km'){var km=N(o,'km',0);need(km>0,'Enter the kilometres per trip.');base=km*r*trips;}
+ else base=trips*r;
+ return preX((o.mode==='tonne'?'':'Truck trips: '+trips+'\n')+'Freight: '+money(base)+'\nOther costs: '+money(extra)+'\nTotal: '+money(base+extra)+'\nPer tonne: '+money((base+extra)/t))+noteX('Estimate only. Not an offer.');
+});
+
+addX(16,'Logistics guides','Sea distance guide',function(){
+ return noteX('Published calculated distances in nautical miles. Actual voyages depend on routing.')+
+ '<table class="t"><thead><tr><th>Route</th><th>Nautical miles</th></tr></thead><tbody>'+
+ EXTRA_REF.sea.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table>'+
+ srcX('https://neptuneatlas.com/sea-distance','Neptune Atlas sea distances');
+});
+addX(17,'Logistics guides','Port guide',function(){
+ return PORTS_X.map(function(p){return '<details class="boardstage"><summary>'+esc(p.name)+' ('+esc(p.country)+')</summary><p>'+esc(p.info)+'</p>'+srcX(p.url,p.url.indexOf('wikipedia')>=0?'Wikipedia':'Port authority')+'<a href="'+esc(p.official)+'" target="_blank" rel="noopener noreferrer">Port or terminal website</a></details>';}).join('')+noteX('Confirm berth access, terminal bookings and current restrictions with the port before dispatch.');
+});
+addX(18,'Logistics and price calculators','Truck turnaround planner',function(id){
+ return formX(id,[
+ ['km','Distance one way in km','number'],['speed','Average driving speed in km per hour','number'],
+ ['load','Loading hours','number','1'],['unload','Offloading hours','number','1'],
+ ['wait','Border, queue and rest hours per round trip','number','0'],
+ ['drive','Available driving hours per day','number','8'],
+ ['total','Total tonnes to move','number'],['trucks','Number of trucks','number','1']
+ ],'Plan turnaround');
+},function(o){
+ var km=N(o,'km',0),sp=N(o,'speed',0),load=N(o,'load',0),un=N(o,'unload',0),wait=N(o,'wait',0),drive=N(o,'drive',0),total=N(o,'total',0),trucks=N(o,'trucks',1);
+ need(km>0&&sp>0&&drive>0&&drive<=24&&total>0&&Number.isInteger(trucks),'Enter positive distances, speeds, tonnes and a whole number of trucks. Driving hours must be 24 or less per day.');
+ var driving=2*km/sp,work=load+un+wait;
+ // Add non driving rest periods when driving spans more than one day.
+ var extraRest=Math.max(0,Math.ceil(driving/drive)-1)*(24-drive);
+ var cycle=driving+work+extraRest;
+ var trips=Math.ceil(total/34);
+ var rounds=Math.ceil(trips/trucks);
+ return preX('Driving per round trip: '+fmt(driving,1)+' hours\nEstimated round trip, including rest between driving periods: '+fmt(cycle,1)+' hours\nSide tipper loads at 34 t: '+trips+'\nMaximum loads for one truck: '+rounds+'\nEstimated completion: '+fmt(rounds*cycle/24,1)+' days')+noteX('Planning estimate. Confirm legal driving and rest limits, road conditions and terminal hours.');
+});
+addX(19,'Logistics guides','Border crossing guide',function(){
+ return [
+ ['Beitbridge','South Africa and Zimbabwe. Busiest crossing between the two countries in the cited guide. Open 24 hours. Long queues are common.'],
+ ['Lebombo and Ressano Garcia','South Africa and Mozambique, on the main Johannesburg to Maputo road. The cited guide lists it as open 24 hours. Plan for separate clearances on each side unless a one stop operation is confirmed.'],
+ ['Kazungula Bridge','Botswana and Zambia, across the Zambezi River. A one stop border post. The cited guide lists 06:00 to 22:00. Do not confuse it with the separate Kazungula crossing between Botswana and Zimbabwe.']
+ ].map(function(b){return '<div class="xrec"><h3>'+esc(b[0])+'</h3><div>'+esc(b[1])+'</div></div>';}).join('')+
+ srcX('https://www.kweli.co.za/border-posts/','Kweli border post guide')+
+ '<p><a href="https://www.bma.gov.za/" target="_blank" rel="noopener noreferrer">South African Border Management Authority</a></p>'+
+ noteX('Check current hours, queues and customs documents with the carrier before departure. Hours can change during holidays.');
+});
+
+addX(20,'Logistics and price calculators','Incoterm price converter',function(id){
+ var opts=[['0','FCA'],['1','FOB'],['2','CFR'],['3','CIF']];
+ return noteX('Enter each additional cost per tonne. Use the same commodity lot and ports throughout.')+formX(id,[
+ ['from','Starting Incoterm','select',opts],['price','Starting price per tonne in USD','number'],
+ ['to','Convert to','select',[['3','CIF'],['0','FCA'],['1','FOB'],['2','CFR']]],
+ ['fob','Costs from FCA to FOB per tonne','number','0'],
+ ['freight','Sea freight per tonne','number','0'],
+ ['insurance','Marine insurance per tonne','number','0']
+ ],'Convert price');
+},function(o){
+ var p=N(o,'price',0),levels=[0];
+ [N(o,'fob',0),N(o,'freight',0),N(o,'insurance',0)].forEach(function(c,i){levels.push(levels[i]+c);});
+ var from=Number(o.from),to=Number(o.to),names=['FCA','FOB','CFR','CIF'];
+ var values=levels.map(function(c){return p-levels[from]+c;});
+ need(values.every(function(v){return v>=0;}),'The result is below zero. Check the price and costs.');
+ return '<table class="t">'+values.map(function(v,i){return '<tr><th>'+names[i]+'</th><td>'+money(v)+' per tonne</td></tr>';}).join('')+'</table><p><b>'+names[to]+': '+money(values[to])+' per tonne</b></p>'+
+ noteX('Simple cost conversion for sea and inland waterway trade, since FOB, CFR and CIF apply to those modes. Insurance is entered as a fixed cost. Internal estimate, not an offer.')+
+ srcX('https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/','International Chamber of Commerce, Incoterms 2020');
+});
+addX(21,'Logistics and price calculators','Moisture and dry tonnage converter',function(id){
+ return formX(id,[
+ ['mode','Convert','select',[['wet','Wet tonnes to dry tonnes'],['dry','Dry tonnes to wet tonnes']]],
+ ['tonnes','Tonnes','number'],['moisture','Moisture percentage','number']
+ ],'Convert');
+},function(o){
+ var t=N(o,'tonnes',0),m=pctX(o,'moisture');
+ var wet=o.mode==='wet'?t:t/(1-m/100),dry=wet*(1-m/100);
+ return preX('Wet tonnes: '+fmt(wet,3)+'\nDry tonnes: '+fmt(dry,3)+'\nWater: '+fmt(wet-dry,3)+' tonnes')+noteX('Dry tonnes = wet tonnes × (1 − moisture ÷ 100).');
+});
+addX(22,'Logistics and price calculators','Coal energy converter',function(id){
+ return noteX('GAR: gross energy as received. NAR: net energy as received. ADB here means gross energy on an air dried basis. Enter values from the same laboratory report.')+formX(id,[
+ ['basis','Value you have','select',[['gar','GAR'],['nar','NAR'],['adb','ADB gross energy']]],
+ ['value','Energy in kcal per kg','number'],
+ ['tm','Total moisture as received, percent','number'],
+ ['am','Air dried moisture, percent','number'],
+ ['h','Hydrogen excluding moisture, dry basis, percent','number']
+ ],'Convert energy');
+},function(o){
+ var v=N(o,'value',0),tm=pctX(o,'tm'),am=pctX(o,'am'),h=N(o,'h',0);
+ need(h<=100,'Hydrogen must be 100 percent or less.');
+ // H is dry basis excluding hydrogen in moisture.
+ // Hydrogen as received, including moisture, equals dry H converted plus moisture hydrogen.
+ var har=h*(100-tm)/100+0.1119*tm;
+ var loss=51.47*har;
+ var gar=v;
+ if(o.basis==='adb')gar=v*(100-tm)/(100-am);
+ if(o.basis==='nar')gar=v+loss;
+ var adb=gar*(100-am)/(100-tm),nar=gar-loss;
+ need(nar>=0,'The calculated NAR is below zero. Check the inputs.');
+ return preX('ADB gross: '+fmt(adb,0)+' kcal/kg\nGAR: '+fmt(gar,0)+' kcal/kg\nNAR: '+fmt(nar,0)+' kcal/kg')+
+ noteX('GAR = ADB gross × (100 − total moisture) ÷ (100 − air dried moisture). NAR = GAR − 51.47 × total hydrogen as received, including hydrogen in moisture. Estimate only; use the inspection report for contracts.')+
+ srcX('http://www.blackdiamondstrading.com/chemistry.html','Black Diamonds Trading, citing ASTM D5865 and ISO 1170');
+});
+addX(23,'Logistics and price calculators','Grade bonus and penalty calculator',function(id){
+ return formX(id,[
+ ['base','Base price per tonne in USD','number'],['target','Contract grade','number'],['actual','Actual grade from SGS or Bureau Veritas','number'],
+ ['direction','Preferred result','select',[['high','Higher is better, for example Fe or Cr2O3'],['low','Lower is better, for example sulphur or ash']]],
+ ['bonus','Bonus per grade unit in USD','number','0'],['penalty','Penalty per grade unit in USD','number','0'],
+ ['tonnes','Tonnes','number']
+ ],'Calculate adjustment');
+},function(o){
+ var b=N(o,'base',0),t=N(o,'target',0),a=N(o,'actual',0),bo=N(o,'bonus',0),pe=N(o,'penalty',0),q=N(o,'tonnes',0);
+ var diff=(a-t)*(o.direction==='low'?-1:1),adj=diff>=0?diff*bo:diff*pe;
+ need(b+adj>=0,'The adjusted price is below zero.');
+ return preX('Adjustment per tonne: '+(adj<0?'− ':'+ ')+money(Math.abs(adj))+'\nAdjusted price per tonne: '+money(b+adj)+'\nTotal adjustment: '+(adj<0?'− ':'+ ')+money(Math.abs(adj*q))+'\nTotal value: '+money((b+adj)*q))+noteX('Use the adjustment terms agreed in the signed contract. Internal calculation only.');
+});
+addX(24,'Logistics and price calculators','Team commission split calculator',function(id){
+ return noteX('Enter percentages agreed for this commission. This calculator does not set or approve a split.')+formX(id,[
+ ['amount','Total commission in USD','number']
+ ].concat(DATA.team.map(function(m){return [m.id,m.name+' percentage','number','0'];})).concat([['company','Retained by company percentage','number','100']]),'Split commission');
+},function(o){
+ var a=N(o,'amount',0),total=0,lines=[];
+ DATA.team.map(function(m){return [m.id,m.name];}).concat([['company','Retained by company']]).forEach(function(m){
+  var p=N(o,m[0],0);total+=p;lines.push(m[1]+': '+money(a*p/100)+' ('+fmt(p,2)+'%)');
+ });
+ need(Math.abs(total-100)<0.001,'The percentages must add up to 100. Current total: '+fmt(total,2)+'.');
+ return preX(lines.join('\n'));
+});
+addX(25,'Logistics and price calculators','Profit and walk away price calculator',function(id){
+ return noteX('Use one Incoterm basis for all prices.')+formX(id,[
+ ['buy','Supplier cost per tonne in USD','number'],['other','Freight, inspection and other costs per tonne in USD','number'],
+ ['sell','Proposed selling price per tonne in USD','number'],['tonnes','Tonnes','number'],
+ ['min','Minimum acceptable profit per tonne in USD','number','0']
+ ],'Calculate profit');
+},function(o){
+ var b=N(o,'buy',0),c=N(o,'other',0),s=N(o,'sell',0),q=N(o,'tonnes',0),m=N(o,'min',0);
+ need(q>0,'Enter tonnes greater than zero.');
+ var cost=b+c,profit=s-cost,floor=cost+m;
+ return preX('Total cost per tonne: '+money(cost)+'\nBreak even selling price: '+money(cost)+'\nWalk away selling price: '+money(floor)+'\nProfit per tonne: '+(profit<0?'−':'')+money(Math.abs(profit))+'\nTotal profit: '+(profit<0?'−':'')+money(Math.abs(profit*q))+'\nMargin on selling price: '+(s>0?fmt(profit/s*100,1)+'%':'Not available')+'\n\n'+(s<floor?'Below your walk away price. Walk away or renegotiate.':'At or above your walk away price.'))+noteX('Internal estimate. No offer without a signed written mandate.');
+});
+
+
+// ---------- Records, translations and markets ----------
+var PRICE_FIELDS=[['commodity','Commodity'],['grade','Grade'],['price','Price','number'],['unit','Price unit','select',['USD per metric ton','USD per dry metric ton','USD per kg','USD per barrel','USD per troy ounce']],['incoterm','Incoterm','select',['FCA','FOB','CFR','CIF','Not applicable']],['date','Date of price','date',todayStr],['source','Source of this price']];
+logTool(26,'Market tracking','Price watch log','price',PRICE_FIELDS,noteX('Save only prices you have received or checked, with their source. Indicative only, not an offer.'));
+logTool(27,'Market tracking','Competitor price log','competitor',[['competitor','Competitor or market source']].concat(PRICE_FIELDS),noteX('Keep competitor prices private. Do not send this log to buyers or sellers.'));
+
+var PROFILE_FIELDS=[['company','Company'],['country','Country'],['commodity','Commodity'],['grade','Grade or specification'],['volume','Monthly volume in tonnes','number'],['incoterm','Incoterm','select',['FCA','FOB','CFR','CIF']],['port','Port','text','',true],['notes','Notes','textarea','',true]];
+function profileCheck(o){
+ need(!blockCheck(o.company),'This party is blocked. Do not deal.');
+ need(N(o,'volume',0)>0,'Volume must be greater than zero.');
+}
+logTool(28,'Market tracking','Buyer requirement profile','buyer',PROFILE_FIELDS,noteX('Saved on this device. Do not share buyer details without the required NCNDA.'),profileCheck);
+logTool(29,'Market tracking','Seller offer profile','seller',PROFILE_FIELDS.concat([['mandate','Written mandate status','select',['Not signed','Signed written mandate']]]),noteX('Saved on this device. An offer to a buyer still needs a signed written mandate.'),profileCheck);
+function gradeNumber(s){var m=String(s||'').replace(',','.').match(/\d+(?:\.\d+)?/);return m?Number(m[0]):null;}
+addX(30,'Market tracking','Buyer and seller matcher',function(id){
+ return noteX('Matches saved buyer and seller profiles on this device. Add profiles in the two profile forms first.')+formX(id,[
+ ['commodity','Commodity to match','text','',true],
+ ['mode','Grade matching','select',[['minimum','Seller numeric grade is at least the buyer grade'],['exact','Grade text is exactly the same']]]
+ ],'Find matches');
+},function(o){
+ var buyers=recs('buyer').filter(function(r){return !blockCheck(r.data.company)&&(!o.commodity||r.data.commodity.toLowerCase().indexOf(o.commodity.toLowerCase())>=0);});
+ var sellers=recs('seller').filter(function(r){return !blockCheck(r.data.company);});
+ var h='',count=0;
+ buyers.forEach(function(b){sellers.forEach(function(s){
+  var x=b.data,y=s.data;
+  if(commodityNormal(x.commodity).trim()!==commodityNormal(y.commodity).trim())return;
+  var gx=gradeNumber(x.grade),gy=gradeNumber(y.grade);
+  var unitsX=String(x.grade).toLowerCase().replace(/[\d.,+\s]/g,''),unitsY=String(y.grade).toLowerCase().replace(/[\d.,+\s]/g,'');
+  var match=o.mode==='exact'?x.grade.trim().toLowerCase()===y.grade.trim().toLowerCase():((gx!==null&&gy!==null&&unitsX===unitsY)?gy>=gx:x.grade.trim().toLowerCase()===y.grade.trim().toLowerCase());
+  if(!match)return;
+  count++;
+  h+='<div class="xrec"><h3>'+esc(y.company)+' and '+esc(x.company)+'</h3><div>'+esc(x.commodity)+'</div>'+
+   noteX('Buyer wants '+x.grade+', '+x.volume+' t per month. Seller offers '+y.grade+', '+y.volume+' t per month.')+
+   (Number(y.volume)<Number(x.volume)?noteX('Seller volume is lower than buyer volume.'):'')+
+   (x.incoterm!==y.incoterm?noteX('Different Incoterms: '+x.incoterm+' and '+y.incoterm+'.'):'')+
+   noteX('Mandate: '+y.mandate+'.')+
+   (/gold|silver|platinum|palladium|rhodium|pgm/i.test(x.commodity)?noteX('Precious metals: introducer only.'):'')+'</div>';
+ });});
+ return (count?noteX(count+' possible matches. Check specifications and contracts before proceeding.'):noteX('No matches found.'))+h+noteX('Do not reveal either party to the other without the signed NCNDA.');
+});
+
+var ENGLISH_X=[
+ 'Hello. I am writing from AFRI-TITAN RESOURCES (PTY) LTD. We connect mineral sellers and international buyers. Would you be interested in a short conversation about your needs or products?',
+ 'Thank you for your interest. Before we share names, prices or documents, we need to sign a mutual non-disclosure and non-circumvention agreement (NCNDA). Please send us your company details so that we can prepare it.',
+ 'Hello. I am following up on my previous message. Please let me know if you are still interested. If not, please tell me and I will not contact you again.'
+];
+var TRANSLATIONS_X=[
+ ['French','fr',[
+ 'Bonjour. Je vous écris au nom d’AFRI-TITAN RESOURCES (PTY) LTD. Nous mettons en relation des vendeurs de minerais et des acheteurs internationaux. Seriez-vous intéressé par une courte conversation au sujet de vos besoins ou de vos produits ?',
+ 'Merci de votre intérêt. Avant de partager des noms, des prix ou des documents, nous devons signer un accord mutuel de confidentialité et de non-contournement (NCNDA). Veuillez nous envoyer les coordonnées de votre société afin que nous puissions le préparer.',
+ 'Bonjour. Je reviens vers vous au sujet de mon message précédent. Veuillez me faire savoir si vous êtes toujours intéressé. Dans le cas contraire, merci de me le signaler et je ne vous contacterai plus.'
+ ]],
+ ['Portuguese','pt',[
+ 'Olá. Escrevo em nome da AFRI-TITAN RESOURCES (PTY) LTD. Ligamos vendedores de minérios a compradores internacionais. Teria interesse numa breve conversa sobre as suas necessidades ou os seus produtos?',
+ 'Obrigado pelo seu interesse. Antes de partilharmos nomes, preços ou documentos, precisamos de assinar um acordo mútuo de confidencialidade e de não circunvenção (NCNDA). Por favor, envie-nos os dados da sua empresa para que possamos prepará-lo.',
+ 'Olá. Estou a contactá-lo relativamente à minha mensagem anterior. Por favor, informe-me se ainda tem interesse. Caso contrário, peço que me informe e não voltarei a contactá-lo.'
+ ]],
+ ['Arabic','ar',[
+ 'مرحباً. أكتب إليكم من شركة AFRI-TITAN RESOURCES (PTY) LTD. نحن نربط بين بائعي المعادن والمشترين الدوليين. هل تهتمون بإجراء محادثة قصيرة حول احتياجاتكم أو منتجاتكم؟',
+ 'شكراً لاهتمامكم. قبل مشاركة الأسماء أو الأسعار أو المستندات، نحتاج إلى توقيع اتفاقية متبادلة لعدم الإفصاح وعدم الالتفاف (NCNDA). يرجى إرسال بيانات شركتكم حتى نتمكن من إعدادها.',
+ 'مرحباً. أتابع معكم بشأن رسالتي السابقة. يرجى إعلامي إذا كنتم لا تزالون مهتمين. وإذا لم تكونوا مهتمين، فأرجو إخباري ولن أتواصل معكم مرة أخرى.'
+ ]],
+ ['Chinese','zh',[
+ '您好。我代表 AFRI-TITAN RESOURCES (PTY) LTD 与您联系。我们为矿产卖方和国际买方牵线搭桥。您是否愿意简短交谈一下，谈谈贵公司的需求或产品？',
+ '感谢您的关注。在分享名称、价格或文件之前，我们需要签署一份双向保密及防止绕过合作方协议（NCNDA）。请将贵公司的详细资料发给我们，以便我们准备该协议。',
+ '您好。我想跟进一下我之前发出的消息。请告知贵公司是否仍有兴趣。如果没有，请告诉我，我将不再联系您。'
+ ]],
+ ['Turkish','tr',[
+ 'Merhaba. AFRI-TITAN RESOURCES (PTY) LTD adına yazıyorum. Maden satıcılarını uluslararası alıcılarla buluşturuyoruz. İhtiyaçlarınız veya ürünleriniz hakkında kısa bir görüşme yapmak ister misiniz?',
+ 'İlginiz için teşekkür ederiz. İsimleri, fiyatları veya belgeleri paylaşmadan önce karşılıklı bir gizlilik ve doğrudan temas kurmama sözleşmesi (NCNDA) imzalamamız gerekiyor. Sözleşmeyi hazırlayabilmemiz için lütfen şirket bilgilerinizi gönderin.',
+ 'Merhaba. Önceki mesajımı hatırlatmak için yazıyorum. Hâlâ ilgilenip ilgilenmediğinizi lütfen bana bildirin. İlgilenmiyorsanız bana haber verin, sizinle tekrar iletişime geçmeyeceğim.'
+ ]]
+];
+TRANSLATIONS_X.forEach(function(tr,i){
+ addX(31+i,'Translations',tr[0]+' opener, NCNDA request and follow up',function(){
+  return noteX('No cold email to US or Canada leads. Do not contact anyone on the do not contact list.')+['Opener','NCNDA request','Follow up'].map(function(title,j){
+   return '<div class="xrec"><h3>'+title+'</h3>'+preX(tr[2][j],tr[1]==='ar'?'rtl':'ltr')+copyBtn(tr[2][j],'Copy '+tr[0])+'<div class="note" style="margin-top:8px">English</div>'+preX(ENGLISH_X[j])+'</div>';
+  }).join('');
+ },null,'scripts');
+});
+
+addX(36,'Market guides','Country market notes',function(){
+ return COUNTRY_MARKETS.map(function(c){
+  var info=EXTRA_REF.countries[c[0]]||'';
+  return '<details class="boardstage"><summary>'+esc(c[0])+'</summary>'+(info?'<p>'+esc(info)+'</p>':'')+
+   noteX('Local time in '+c[3]+': '+zoneText(new Date(),c[2])+' ('+c[2]+').')+
+   srcX('https://en.wikipedia.org/wiki/'+encodeURIComponent(c[0].replace(/ /g,'_')),'Wikipedia: '+c[0])+'</details>';
+ }).join('')+noteX('General background only. Check current import rules, permits and sanctions before a transaction. No cold email to US or Canada leads.');
+});
+addX(37,'Market guides','Public holiday calendar',function(id){
+ return noteX('Published holiday dates for 2027. Lists may be incomplete and governments may announce changes.')+
+ '<label class="f">Country</label><select data-xholiday><option value="">All available countries</option>'+COUNTRY_MARKETS.filter(function(c){return (EXTRA_REF.holidays[c[1]]||[]).length;}).map(function(c){return '<option value="'+c[1]+'">'+esc(c[0])+'</option>';}).join('')+'</select><div class="xholidays">'+holidayList('')+'</div>'+
+ noteX('No data was returned for: '+COUNTRY_MARKETS.filter(function(c){return !(EXTRA_REF.holidays[c[1]]||[]).length;}).map(function(c){return c[0];}).join(', ')+'. Check those countries with local contacts.')+
+ srcX('https://date.nager.at/','Nager.Date public holiday data');
+});
+function holidayList(code){
+ var rows=[];
+ COUNTRY_MARKETS.forEach(function(c){if(!code||code===c[1])(EXTRA_REF.holidays[c[1]]||[]).forEach(function(h){rows.push([h[0],c[0],h[1],h[2]]);});});
+ rows.sort(function(a,b){return a[0].localeCompare(b[0])||a[1].localeCompare(b[1]);});
+ return '<table class="t"><thead><tr><th>Date</th><th>Country</th><th>Holiday</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+(r[3]?'':' (regional)')+'</td></tr>';}).join('')+'</tbody></table>';
+}
+addX(38,'Company and marketing','Company profile',function(){
+ return noteX('Use the company website for the current public company profile. A PDF is not included here because the available files include information that this hub leaves out.')+'<a class="btn primary full" href="https://afri-titan.co.za" target="_blank" rel="noopener noreferrer">Open AFRI-TITAN website</a>';
+});
+addX(39,'Company and marketing','Website QR code',function(){
+ return '<div style="text-align:center">'+EXTRA_REF.qr+'</div><p style="text-align:center">afri-titan.co.za</p><button class="btn full" data-xqr="1">Download QR code</button>';
+});
+addX(40,'Company and marketing','Team email signatures',function(){
+ return noteX('These signatures use company email addresses only and include no phone numbers.')+DATA.team.map(function(m){
+  var s='Kind regards\n'+m.name+'\nAFRI-TITAN RESOURCES (PTY) LTD\n'+m.email+'\nafri-titan.co.za';
+  return '<div class="xrec">'+outputX(s)+'</div>';
+ }).join('');
+});
+addX(41,'WhatsApp and social','WhatsApp voice note scripts',function(){
+ var m=me(),intro='Hello, this is '+m.name+' from AFRI-TITAN RESOURCES.';
+ var a=[
+ ['Buyer introduction',intro+' We connect mineral sellers with international buyers. If you are buying minerals, please let me know which commodity you need. Before discussing prices or sharing documents, we sign a mutual NCNDA.'],
+ ['Seller introduction',intro+' We work with mineral producers and authorised mandate holders. If you would like to discuss your product, we can start with a mutual NCNDA. We do not ask for upfront fees.'],
+ ['Logistics partner',intro+' I would like to learn more about the routes and services your company covers. When you have a moment, please let me know. We start with a mutual NCNDA.'],
+ ['Follow up',intro+' I am following up on my earlier message. Please let me know if you would still like to speak. Thank you for your time.'],
+ ['Precious metals',intro+' For gold and platinum group metals, we act as an introducer only. If you are interested, we can discuss this after signing a mutual NCNDA.']
+ ];
+ return noteX('Send only to people we are allowed to contact.')+a.map(function(x){return '<div class="xrec"><h3>'+esc(x[0])+'</h3>'+outputX(x[1])+'</div>';}).join('');
+},null,'scripts');
+addX(42,'WhatsApp and social','LinkedIn post ideas',function(){
+ var a=[
+ ['Confidentiality first','Clear trading relationships start with clear responsibilities. At AFRI-TITAN RESOURCES, we begin with a mutual NCNDA before sharing names, prices or documents.'],
+ ['Independent inspection','Independent inspection gives buyers and sellers a shared basis for weight and quality. AFRI-TITAN RESOURCES uses SGS or Bureau Veritas for inspection.'],
+ ['Secure payment','Payment terms should be clear before cargo moves. Our transactions use an irrevocable documentary letter of credit at sight.'],
+ ['Avoiding upfront fee requests','A reminder to everyone working in commodity trading: AFRI-TITAN RESOURCES never asks for upfront fees. If you receive a request that says otherwise, please check with us through our company channels.'],
+ ['Working with logistics partners','Moving minerals from a mine to a port takes careful coordination between producers, carriers and terminals. We welcome conversations with logistics companies that take safety and documentation seriously.'],
+ ['Plain explanations','Chrome, manganese and iron ore are often described by their assay results. Understanding what each measurement means helps buyers and sellers compare specifications accurately.']
+ ];
+ return noteX('General post drafts. Do not add deal names, counterparty names, tonnages or prices. Get approval before posting.')+a.map(function(x){return '<div class="xrec"><h3>'+esc(x[0])+'</h3>'+outputX(x[1])+'</div>';}).join('');
+},null,'scripts');
+
+addX(43,'Team tracking','Daily team leaderboard',function(){return leaderboardX();});
+addX(44,'Team tracking','Weekly report export',function(id){
+ return noteX('The report includes seven days starting on the selected date. It uses progress saved on this device and imported updates. Keep the file within the team.')+formX(id,[
+ ['start','First day of report','date',function(){var d=new Date();var offset=(d.getDay()+6)%7;return addDays(todayStr(),-offset);}]
+ ],'Download weekly report');
+},function(o){
+ var end=addDays(o.start,6),within=function(d){return d>=o.start&&d<=end;};
+ var rows=[['From','To','Team member','Sends','Replies','NCNDAs signed','Deals closed','Work points','Call notes','New leads']];
+ DATA.team.forEach(function(m){
+  var es=pointEvents(m.id).filter(function(p){return within(p.date);});
+  var count=function(t){return es.filter(function(p){return p.type===t;}).length;};
+  var rc=function(k){return recs(k).filter(function(r){return r.owner===m.id&&within(localDay(r.created));}).length;};
+  rows.push([o.start,end,m.name,count('send'),count('reply'),count('ncnda'),count('deal'),sumPoints(es),rc('call'),rc('newlead')]);
+ });
+ rows.push(['', '', '' ]);
+ rows.push(['Date','Team member','Result','Company','Commodity','Reason']);
+ recs('outcome').filter(function(r){return within(localDay(r.created));}).forEach(function(r){rows.push([localDay(r.created),memberName(r.owner),r.data.result,r.data.company,r.data.commodity,r.data.reason]);});
+ download('afri-titan-weekly-report-'+o.start+'.csv',csvX(rows),'text/csv;charset=utf-8');
+ return noteX('Weekly report downloaded.');
+});
+function csvX(rows){
+ return '\ufeff'+rows.map(function(r){return r.map(function(v){
+  var s=String(v==null?'':v);
+  if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+ }).join(',');}).join('\r\n');
+}
+logTool(45,'Team tracking','Win and loss log','outcome',
+ [['company','Company'],['commodity','Commodity'],['result','Result','select',['Won','Lost']],['reason','Reason','textarea']],
+ noteX('Record why an opportunity was won or lost. Deal points are recorded separately when a deal is closed.'));
+
+logTool(46,'Team tracking','Reply tracker by script','replytrack',
+ [['company','Company'],['script','Script used','select',function(){return (DATA.skills||[]).map(function(s){return s.title;});}],['sent','Date sent','date',todayStr],['result','Current result','select',['Waiting','Replied','Not interested']]],
+ noteX('Record each first message and update it when the company replies. The response rate counts replies and declined replies.'));
+(function(){
+ var item=XT.x46,base=item.render;
+ item.render=function(id){
+  var stats={};
+  recs('replytrack').forEach(function(r){var s=stats[r.data.script]||(stats[r.data.script]={sent:0,replied:0});s.sent++;if(r.data.result!=='Waiting')s.replied++;});
+  var names=Object.keys(stats);
+  var table=names.length?'<h3>Response rate per script</h3><table class="t"><thead><tr><th>Script</th><th>Sent</th><th>Replies</th><th>Rate</th></tr></thead><tbody>'+names.map(function(n){var s=stats[n];return '<tr><td>'+esc(n)+'</td><td>'+s.sent+'</td><td>'+s.replied+'</td><td>'+fmt(100*s.replied/s.sent,1)+'%</td></tr>';}).join('')+'</tbody></table><h3>Messages</h3>':'';
+  var str=base(id);
+  // Add update controls to each stored reply record.
+  recs('replytrack').forEach(function(r){
+   if(r.data.result==='Waiting'){
+    var marker='<button type="button" class="btn small" data-xdel="'+esc(r.id)+'">Remove</button>';
+    str=str.replace(marker,'<button type="button" class="btn small" data-xreply="'+esc(r.id)+'" data-result="Replied">Replied</button> <button type="button" class="btn small" data-xreply="'+esc(r.id)+'" data-result="Not interested">Not interested</button> '+marker);
+   }
+  });
+  return table+str;
+ };
+})();
+
+addX(47,'Market guides','Best time to contact by country',function(){
+ var now=new Date();
+ return noteX('Suggested contact time: 10:00 to 12:00 or 14:00 to 16:00 on local working days. This is a planning guide, not measured response data.')+
+ '<table class="t"><thead><tr><th>Country</th><th>Local time now</th><th>Suggested times in SAST today</th></tr></thead><tbody>'+
+ COUNTRY_MARKETS.map(function(c){
+  var p=zoneParts(now,c[2]),day=p.year+'-'+p.month+'-'+p.day;
+  var hol=holidayX(c[1],day),off=weekendX(c[0],p);
+  function conv(a,b){
+   var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   return f.format(zoneDate(day,a,c[2]))+' to '+f.format(zoneDate(day,b,c[2]));
+  }
+  return '<tr><td>'+esc(c[0])+'<div class="note">'+esc(c[3])+'</div></td><td>'+esc(zoneText(now,c[2]))+'</td><td>'+(off?'Weekend. Wait until a working day.':hol?'Public holiday: '+esc(hol[1]):esc(conv('10:00','12:00'))+'<br>'+esc(conv('14:00','16:00')))+'</td></tr>';
+ }).join('')+'</tbody></table>'+noteX('No cold email to US or Canada leads. Check the do not contact list before contacting anyone.');
+});
+
+addX(48,'Lead checks','Do not contact quick check',function(id){
+ return formX(id,[['query','Company name or email']],'Check');
+},function(o){
+ var q=o.query.trim().toLowerCase(),nq=normName(q);
+ var hits=DATA.dnc.filter(function(d){
+  var c=String(d.company||'').toLowerCase(),e=String(d.email||'').toLowerCase();
+  return (c&&c.indexOf(q)>=0)||(e&&e.indexOf(q)>=0)||(nq.length>=3&&normName(c)&&normName(c).indexOf(nq)>=0);
+ });
+ var exact=blockCheck(o.query,q.indexOf('@')>=0?q:'');
+ var leads=DATA.leads.filter(function(l){return (String(l.company||'').toLowerCase().indexOf(q)>=0||String(l.email||'').toLowerCase()===q)&&eff(l).blocked;});
+ if(!hits.length&&!exact&&!leads.length)return '<div class="infobox">No match found in the saved do not contact list. Check for spelling differences before contacting.</div>';
+ return '<div class="warnbox"><b>Check before contacting.</b> Matching blocked entries:</div>'+
+ (exact&&hits.indexOf(exact)<0?'<div class="xrec"><h3>'+esc(exact.company||exact.email||o.query)+'</h3>'+noteX(exact.reason||'Blocked')+'</div>':'')+
+ hits.slice(0,50).map(function(d){return '<div class="xrec"><h3>'+esc(d.company||d.email)+'</h3>'+noteX(d.reason||'Do not contact')+'</div>';}).join('')+
+ leads.slice(0,50).map(function(l){return '<div class="xrec"><h3>'+esc(l.company)+'</h3>'+noteX('Lead blocked: '+(eff(l).blocked.reason||'Do not contact'))+'</div>';}).join('');
+});
+
+function domainX(u){try{return new URL(/^https?:\/\//i.test(u)?u:'https://'+u).hostname.toLowerCase().replace(/^www\./,'');}catch(e){return '';}}
+function duplicateKeys(l){
+ var a=[];
+ var n=normName(l.company);if(n)a.push(['Company name',n]);
+ var e=String(l.email||'').trim().toLowerCase();if(e)a.push(['Email',e]);
+ var p=String(l.phone||'').replace(/\D/g,'');if(p.length>=8)a.push(['Phone',p]);
+ if(l.website){var d=domainX(l.website);if(d)a.push(['Website',d]);}
+ return a;
+}
+addX(49,'Lead checks','Duplicate lead checker',function(id){
+ return noteX('Compares company names, email addresses, phone numbers and website domains. Nothing is deleted.')+formX(id,[['query','Company, email, phone or website','text','',true]],'Find duplicates');
+},function(o){
+ var groups={};
+ DATA.leads.forEach(function(l){duplicateKeys(l).forEach(function(k){var key=k[0]+'|'+k[1];if(!groups[key])groups[key]={type:k[0],value:k[1],leads:[]};groups[key].leads.push(l);});});
+ var q=o.query.toLowerCase();
+ var list=Object.keys(groups).map(function(k){return groups[k];}).filter(function(g){
+  if(q)return g.value.toLowerCase().indexOf(q)>=0||g.leads.some(function(l){return String(l.company||'').toLowerCase().indexOf(q)>=0;});
+  return g.leads.length>1;
+ });
+ list.sort(function(a,b){return b.leads.length-a.leads.length;});
+ if(!list.length)return noteX('No matching leads found.');
+ return noteX(list.length+' matching groups.'+(list.length>50?' Showing the first 50. Use a more specific search.':''))+list.slice(0,50).map(function(g){
+  return '<div class="xrec"><h3>'+esc(g.type)+': '+esc(g.value)+' ('+g.leads.length+')</h3>'+g.leads.slice(0,20).map(function(l){return '<div class="meta">'+esc(l.company)+' | '+esc(l.country||'')+' | '+esc(memberName(ownerOf(l))||'Unassigned')+'</div>';}).join('')+'</div>';
+ }).join('');
+});
+
+logTool(50,'Lead checks','Add a new lead','newlead',
+ [['company','Company'],['type','Type','select',[['buyer','Buyer'],['mandate','Mandate or seller'],['partner','Partner']]],['country','Country'],['commodity','Commodity or service'],['email','Business email','email','',true],['phone','Business phone','tel','',true],['website','Website','url','',true],['linkedin','LinkedIn URL','url','',true],['notes','Notes and source','textarea','',true]],
+ noteX('Saved on this device and included in Export my updates. New leads are held until they are vetted.'),
+ function(o){
+  need(!blockCheck(o.company,o.email),'This party is blocked. Do not contact.');
+  need(!((DATA.inputRules&&DATA.inputRules.people)||[]).some(function(t){return JSON.stringify(o).toLowerCase().indexOf(t)>=0;}),'This contact cannot be added to the hub.');
+  if(o.linkedin)need(/(^|\.)linkedin\.com$/i.test(domainX(o.linkedin)),'Enter a LinkedIn address.');
+  if(o.website)need(/^https?:\/\//i.test(o.website),'Enter a website starting with https:// or http://.');
+  var keys=duplicateKeys(o);
+  var dup=DATA.leads.filter(function(l){return duplicateKeys(l).some(function(a){return keys.some(function(b){return a[0]===b[0]&&a[1]===b[1];});});});
+  need(!dup.length,'A matching lead already exists: '+(dup[0]?dup[0].company:'')+'. Check Duplicate lead checker.');
+  if(isUSCanada(o.country))toast('US or Canada lead: no cold email');
+ },function(r){return isUSCanada(r.data.country)?noteX('US or Canada: no cold email.'):'';});
+
+
+// ---------- Events for additional tools ----------
+document.addEventListener('submit',function(ev){
+ var f=ev.target.closest('form[data-xform]');if(!f||!DATA)return;
+ ev.preventDefault();
+ var root=f.closest('.xtool'),id=f.getAttribute('data-xform');
+ var result=f.nextElementSibling;
+ try{
+  var o=readX(f),html;
+  if(id==='milestone'){
+   need(o.confirm,'Confirm that this milestone has happened.');
+   need(!blockCheck(o.company),'This party is blocked. Do not deal.');
+   var awarded=award(o.type,o.company,o.country);
+   need(awarded,'This milestone has already been recorded.');
+   refresh();toast('Milestone recorded');return;
+  }
+  need(XT[id]&&XT[id].run,'This tool is not available.');
+  html=XT[id].run(o,root,f);
+  if(html!=null&&result&&document.body.contains(result))result.innerHTML=html;
+ }catch(e){
+  if(result)result.innerHTML='<div class="warnbox">'+esc(e.message||String(e))+'</div>';
+  else toast(e.message||String(e));
+ }
+});
+document.addEventListener('click',function(ev){
+ if(!DATA)return;
+ var t=ev.target;
+ var c=t.closest('[data-xcopy]');
+ if(c){copyText(c.getAttribute('data-xcopy'));return;}
+ var root=t.closest('.xtool');
+ var del=t.closest('[data-xdel]');
+ if(del){
+  var r=X().records[del.getAttribute('data-xdel')];
+  if(r&&(r.owner===ME||me().director)&&window.confirm('Remove this saved entry?')){
+   r.deleted=true;r.updated=NOWISO();saveState();syncLocalLeads();redrawX(root);
+  }return;
+ }
+ var st=t.closest('[data-xstage]');
+ if(st){
+  var nr=X().records[st.getAttribute('data-xstage')];
+  if(nr){
+   var i=NC_STAGES.indexOf(nr.data.status);
+   if(i>=0&&i<NC_STAGES.length-1){
+    var next=NC_STAGES[i+1];
+    if(next==='Signed by both sides'&&!window.confirm('Confirm that the NCNDA is signed by the counterparty, Zeyad and Lucky.'))return;
+    updateRec(nr,{status:next});ncSigned(nr);redrawX(root);
+   }
+  }return;
+ }
+ var cal=t.closest('[data-xcal]');
+ if(cal){
+  var cr=X().records[cal.getAttribute('data-xcal')];
+  if(cr)calendarX(cr.data.next+': '+cr.data.company,cr.data.date,cr.data.time,cr.data.notes);
+  return;
+ }
+ var rp=t.closest('[data-xreply]');
+ if(rp){
+  var rr=X().records[rp.getAttribute('data-xreply')];
+  if(rr&&rr.data.result==='Waiting'){
+   updateRec(rr,{result:rp.getAttribute('data-result')});
+   var lead=DATA.leads.filter(function(l){return normName(l.company)===normName(rr.data.company);})[0];
+   award('reply',lead?lead.id:rr.data.company,lead?lead.country:'');
+   redrawX(root);
+  }return;
+ }
+ var un=t.closest('[data-xunpoint]');
+ if(un){
+  var p=X().points[un.getAttribute('data-xunpoint')];
+  if(p&&p.who===ME){p.deleted=true;p.updated=NOWISO();saveState();refresh();}
+  return;
+ }
+ if(t.closest('[data-xqr]'))download('afri-titan-website-qr.svg',EXTRA_REF.qr,'image/svg+xml');
+});
+document.addEventListener('change',function(ev){
+ if(!DATA)return;
+ var t=ev.target;
+ if(t.id==='soundtoggle'){
+  X().prefs['sound:'+ME]={on:t.checked,updated:NOWISO()};saveState();playSound();return;
+ }
+ if(t.hasAttribute('data-xcheck')){
+  var id=t.getAttribute('data-xcheck');
+  X().records[id]={id:id,kind:'check',owner:ME,data:{checked:t.checked},created:NOWISO(),updated:NOWISO()};saveState();return;
+ }
+ if(t.hasAttribute('data-xholiday')){
+  t.closest('.xtool').querySelector('.xholidays').innerHTML=holidayList(t.value);return;
+ }
+ if(t.hasAttribute('data-xdeal')){
+  var r=X().records[t.getAttribute('data-xdeal')];if(!r)return;
+  var next=t.value,i=BOARD_STAGES.indexOf(next);
+  if(i<0)return;
+  if((i>=BOARD_STAGES.indexOf('LOI or ICPO'))&&i<BOARD_STAGES.indexOf('Lost')){
+   var signed=recs('ncnda').some(function(n){return normName(n.data.company)===normName(r.data.company)&&n.data.status==='Signed by both sides';}) ||
+    !!X().points['ncnda:'+String(r.data.company).trim().toLowerCase()]&&!X().points['ncnda:'+String(r.data.company).trim().toLowerCase()].deleted;
+   if(!signed){
+    toast('Record the signed NCNDA for this company in the NCNDA signing tracker first.');
+    t.value=r.data.stage;return;
+   }
+  }
+  if(i>=BOARD_STAGES.indexOf('Contract')&&i<BOARD_STAGES.indexOf('Lost')){
+   if(!window.confirm('Confirm that a signed written mandate is held for this deal.')){t.value=r.data.stage;return;}
+  }
+  if(next==='Closed'&&!window.confirm('Confirm that the deal is closed and payment has completed under company rules.')){t.value=r.data.stage;return;}
+  updateRec(r,{stage:next});
+  if(next==='Closed')award('deal',r.data.company,'');
+  redrawX(t.closest('.xtool'));
+ }
+});
+
+var oldRenderScriptsX=renderScripts;
+renderScripts=function(){
+ oldRenderScriptsX();
+ var q=scriptQ.trim().toLowerCase(),box=byId('tab-scripts');
+ var matches=XSCRIPTS.filter(function(s){
+  return !q||(s.title+' '+s.cat+' '+s.render(s.id).replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ')).toLowerCase().indexOf(q)>=0;
+ });
+ var total=(DATA.skills||[]).length+XSCRIPTS.length;
+ var heading=box.querySelector('h2');if(heading)heading.textContent='Scripts and skills ('+total+')';
+ if(matches.length){
+  Array.prototype.forEach.call(box.children,function(el){if(el.classList.contains('note')&&el.textContent==='No scripts match.')el.remove();});
+ }
+ var cats=[],h='';
+ matches.forEach(function(s){if(cats.indexOf(s.cat)<0)cats.push(s.cat);});
+ cats.forEach(function(c){
+  var a=matches.filter(function(s){return s.cat===c;});
+  h+='<h2 class="cat">'+esc(c)+' ('+a.length+')</h2>';
+  a.forEach(function(s){h+='<details class="card" data-xscript="'+s.id+'"'+(q?' open':'')+'><summary>'+esc(s.title)+'</summary><div class="xtool" data-xtool="'+s.id+'">'+(q?s.render(s.id):'')+'</div></details>';});
+ });
+ box.insertAdjacentHTML('beforeend',h);
+ Array.prototype.forEach.call(box.querySelectorAll('[data-xscript]'),function(d){
+  d.addEventListener('toggle',function(){
+   var b=d.querySelector('.xtool');
+   if(d.open&&b&&!b.innerHTML)b.innerHTML=XT[d.getAttribute('data-xscript')].render(d.getAttribute('data-xscript'));
+  });
+ });
+};
+function remindersX(){
+ var rs=recs('call').filter(function(r){return r.owner===ME&&r.data.date&&r.data.date<=addDays(todayStr(),2);});
+ if(!rs.length)return '';
+ rs.sort(function(a,b){return (a.data.date+a.data.time).localeCompare(b.data.date+b.data.time);});
+ // Hide old completed reminders if marked done.
+ rs=rs.filter(function(r){return !r.data.done;});
+ if(!rs.length)return '';
+ return '<div class="card"><h3>Call follow up reminders</h3>'+rs.slice(0,10).map(function(r){
+  return '<div class="xrec"><b>'+esc(r.data.company)+'</b><div>'+esc(r.data.next)+'</div>'+noteX(r.data.date+' '+r.data.time+(r.data.date<todayStr()?' | Overdue':''))+'<button class="btn small" data-xcall-done="'+esc(r.id)+'">Done</button></div>';
+ }).join('')+'</div>';
+}
+document.addEventListener('click',function(ev){
+ var b=ev.target.closest('[data-xcall-done]');if(!b||!DATA)return;
+ var r=X().records[b.getAttribute('data-xcall-done')];
+ if(r){updateRec(r,{done:true});refresh();}
+});
+var oldTodayX=renderToday;
+renderToday=function(){
+ oldTodayX();
+ byId('tab-today').insertAdjacentHTML('afterbegin',progressX()+remindersX());
+};
+var oldTeamX=renderTeam;
+renderTeam=function(){
+ oldTeamX();
+ var box=byId('tab-team'),first=box.querySelector('.card');
+ var holder=document.createElement('div');holder.innerHTML='<h2>Daily team leaderboard</h2><div class="card">'+leaderboardX()+'</div>';
+ if(first){while(holder.firstChild)box.insertBefore(holder.firstChild,first);}
+};
+
+
+// ---------- Games: no external libraries or assets ----------
+var GAMES=[
+ ['diesel','Diesel Run','Drive the tanker, avoid potholes and cows, and collect fuel drops.'],
+ ['loader','Load the Side Tipper','Stop as close to 34 tonnes as you can without going over.'],
+ ['grade','Grade Guess','Pick the sample that meets the specification.'],
+ ['port','Port Dash','Drive from the mine to the port along the fastest route.'],
+ ['quiz','Commodity Quiz','Ten questions from a set of 50 about trade and company rules.'],
+ ['scam','Scam or Legit','Read each message and decide whether to proceed or stop.']
+];
+var G=null;
+function shuffleX(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function randX(a,b){return a+Math.random()*(b-a);}
+
+var QUIZ_X=[
+['What does FOB stand for?','Free on board','Freight on barge','Forward order bill','Full on board','Incoterms 2020'],
+['What does CFR stand for?','Cost and freight','Carriage from rail','Cost for receiving','Cargo freight receipt','Incoterms 2020'],
+['What does CIF stand for?','Cost, insurance and freight','Carriage into freight','Cost including forwarding','Cargo insurance fee','Incoterms 2020'],
+['What does FCA stand for?','Free carrier','Freight cost agreement','Free customs area','Forward carriage arranged','Incoterms 2020'],
+['Under CIF, who arranges the main sea carriage?','The seller','The buyer','The inspection company','The receiving port','Incoterms 2020'],
+['Under CIF, who must obtain cargo insurance?','The seller','The buyer must always arrange it','The truck driver','Neither party','Incoterms 2020'],
+['Under CFR, must the seller arrange cargo insurance for the buyer?','No, CFR does not require the seller to insure','Yes, always','Only for minerals','Only for road transport','Incoterms 2020'],
+['Which Incoterm can be used for any mode of transport?','FCA','FOB','CFR','CIF','Incoterms 2020'],
+['FOB, CFR and CIF are intended for which transport?','Sea and inland waterway','Air only','Road only','Rail only','Incoterms 2020'],
+['Under FOB, when does risk normally pass to the buyer?','When the goods are on board the vessel','When the buyer signs the NCNDA','When the goods reach the buyer warehouse','When the invoice is drafted','Incoterms 2020'],
+['Under CIF, risk passes from seller to buyer when the goods are...','On board the vessel at the port of shipment','Unloaded at the destination port','Sold to the final customer','Inspected at the mine before transport','Incoterms 2020'],
+['What should accompany an Incoterm in a contract?','The named place or port','The driver home address','The buyer personal details','A bank password','Incoterms 2020'],
+['Which organisation publishes Incoterms?','International Chamber of Commerce','South African Revenue Service','London Metal Exchange','International Maritime Organization','International Chamber of Commerce'],
+['What does LC at sight mean?','Payment when the bank receives complying documents','Payment 90 days after shipment','Payment before any documents exist','Payment only after the cargo is resold','UCP 600'],
+['Which ICC rules commonly govern documentary letters of credit?','UCP 600','ISO 9001','Incoterms 1953','Basel III','International Chamber of Commerce'],
+['Under a documentary credit, banks deal with...','Documents','The physical condition of the goods alone','Verbal promises','Social media posts','UCP 600, article 5'],
+['A letter of credit under UCP 600 is...','Irrevocable, even if not stated','Always cancellable by the buyer','A personal loan','A shipping receipt','UCP 600, article 3'],
+['Who is normally the beneficiary of an export letter of credit?','The seller named in the credit','Any intermediary','The truck driver','The port authority','UCP 600'],
+['Who should an AFRI-TITAN letter of credit be payable to?','AFRI-TITAN RESOURCES (PTY) LTD','A team member personally','The buyer broker','Any company account','Company rules'],
+['What is an LC expiry date?','The last date for presentation under the credit','The date the truck leaves the mine','The date the NCNDA is drafted','The date the buyer was founded','UCP 600'],
+['What is the main purpose of an NCNDA?','Protect confidential information and prevent circumvention','Set the shipping distance','Replace every sales contract','Transfer ownership of cargo','Company rules'],
+['When should the mutual NCNDA be signed?','Before sharing names, prices or documents','After the first shipment','Only if the buyer asks','After sending the offer','Company rules'],
+['What does non circumvention prevent?','Bypassing an introduced party to deal directly','Sharing a public website','Booking an inspection','Writing call notes','Standard NCNDA terms'],
+['Which inspectors does AFRI-TITAN accept?','SGS or Bureau Veritas','Any company chosen by the seller','Only the buyer staff','No inspection is needed','Company rules'],
+['What is needed before AFRI-TITAN makes an offer or FCO?','A signed written mandate','A verbal promise','An upfront deposit','A social media message','Company rules'],
+['What should you do if a seller requests an upfront release fee?','Stop and report it to Zeyad or Lucky','Pay a small part','Send payment to a personal account','Agree first and check later','Company rules'],
+['What is AFRI-TITAN\'s role with gold and platinum group metals?','Introducer only','Stock holder','Personal buyer','Guarantor of payment','Company rules'],
+['Does AFRI-TITAN hold stock?','No','Yes, at every port','Only diesel','Only during December','Company rules'],
+['What does Cr2O3 measure in chrome ore?','Chromium oxide content','Copper content','Moisture only','Sulphur content','USGS Mineral Commodity Summaries'],
+['What is the iron benchmark grade in the World Bank iron ore series?','62% Fe','12% Fe','32% Fe','99% Fe','World Bank Pink Sheet'],
+['What is the minimum purity of LBMA Good Delivery gold bars?','99.5%','75%','80%','90%','LBMA'],
+['What is the minimum purity of LBMA Good Delivery silver?','99.9%','90%','95%','80%','LBMA'],
+['What is the minimum purity of LPPM Good Delivery platinum?','99.95%','85%','90%','92%','LPPM'],
+['Acid grade fluorspar contains how much calcium fluoride?','97% or more','10% or less','30% to 40%','Exactly 50%','Wikipedia: Fluorite'],
+['What is SC6 spodumene concentrate?','Concentrate with 6% lithium oxide','Concentrate with 60% copper','Coal with 6% ash','Steel with 6% nickel','USGS Mineral Commodity Summaries'],
+['Which unit is commonly used for the calorific value of thermal coal?','kcal per kg','Nautical miles','Barrels per day','Grams per litre','SACMO'],
+['What does NAR mean for coal?','Net as received','Normal ash ratio','New assay result','Net annual revenue','Coal calorific value terminology'],
+['What does GAR mean for coal?','Gross as received','Grade and revenue','General assay report','Gross annual return','Coal calorific value terminology'],
+['For the same coal, which is normally higher?','GAR is higher than NAR','NAR is higher than GAR','They must be identical','Neither measures energy','Coal calorific value terminology'],
+['How do you calculate dry tonnes from wet tonnes?','Wet tonnes × (1 − moisture fraction)','Wet tonnes + moisture percentage','Wet tonnes × moisture percentage','Wet tonnes ÷ zero','Standard mass balance'],
+['If 100 wet tonnes contain 10% moisture, how many dry tonnes are there?','90','10','100','110','Standard mass balance'],
+['What does a bill of lading commonly serve as?','A receipt for goods and evidence of the carriage contract','A mining permit','An NCNDA','A company registration certificate','Standard maritime trade practice'],
+['What is a laycan?','The agreed period for a vessel to arrive and be ready to load','The weight of an empty truck','A type of letter of credit','A laboratory instrument','Standard shipping practice'],
+['What is demurrage in shipping?','An amount payable when agreed loading or unloading time is exceeded','A discount for early payment','A tax on company registration','The grade of an ore','Standard shipping practice'],
+['What is KYC?','Know your customer checks','Keep your cargo','Key yield calculation','Kilogram yearly count','Standard compliance practice'],
+['What does FOB require the buyer to arrange under the standard rule?','The main sea carriage','The seller company registration','The seller mining permit','The seller NCNDA','Incoterms 2020'],
+['Which metal is described as minimum 99.9935% for LME Grade A?','Copper','Nickel','Tin','Lead','World Bank Pink Sheet'],
+['What is the nitrogen content of standard urea fertiliser 46 0 0?','46%','0%','18%','82%','Field Crop News fertiliser guide'],
+['What does a certificate of analysis report?','The tested composition or quality of a sample','The ownership of every truck','The buyer credit limit','The weather forecast','Standard inspection practice'],
+['Can the team send cold emails to leads in the US or Canada?','No','Yes, without limits','Yes, on weekdays','Only in December','Company rules']
+];
+
+var SCAM_X=[
+['Pay our registration fee today and we will release the seller allocation.',true,'Upfront fees are a warning sign.'],
+['We are happy to sign your mutual NCNDA before discussing prices.',false,'This follows the NCNDA first rule.'],
+['Send the commission to my brother\'s personal account.',true,'Personal accounts are a warning sign.'],
+['Please share the draft LC for review. It is irrevocable and payable at sight to your company.',false,'Reviewing an LC draft with the required terms is normal.'],
+['I cannot show who gave me the mandate. Trust me and send the offer now.',true,'An unverified mandate chain means you must stop.'],
+['You can contact SGS directly to arrange independent sampling at the loading port.',false,'Independent SGS inspection is in line with company rules.'],
+['Another buyer is waiting. Pay a deposit in the next hour or lose the cargo.',true,'Pressure combined with a deposit request is a warning sign.'],
+['Here is our signed written mandate. Please verify it directly with the producer.',false,'Allowing direct verification supports a clear mandate chain.'],
+['Do not contact the producer. The documents from our previous broker are not available.',true,'A broken chain prevents verification.'],
+['We understand there are no upfront fees and will wait for the fully signed NCNDA.',false,'This respects the company rules.'],
+['Our bank details changed. Use this private account and do not call the office.',true,'Unexpected changes and pressure to avoid verification indicate fraud.'],
+['Bureau Veritas can issue the weight and assay certificates after loading inspection.',false,'Bureau Veritas is an accepted inspection company.'],
+['Skip the NCNDA and send me the names of all your buyers.',true,'Sharing names before an NCNDA creates circumvention risk.'],
+['Please send your standard mutual NCNDA for our legal team to review.',false,'Reviewing the NCNDA first is normal.'],
+['You need to buy an insurance certificate from my agent before I send any documents.',true,'A required advance payment to an unknown agent is a warning sign.'],
+['We will nominate an inspector only after you pay us in cryptocurrency.',true,'Advance cryptocurrency payment is a warning sign.'],
+['Our producer has authorised us in writing. The full chain of mandates is attached for verification.',false,'A documented chain can be checked before proceeding.'],
+['The seller will do its own inspection. You cannot use SGS or Bureau Veritas.',true,'Refusing accepted independent inspection breaks company rules.'],
+['We can arrange a video call with our team to discuss the commodity and next steps.',false,'A normal introductory discussion does not contain these red flags.'],
+['Transfer a refundable deposit to secure the vessel. I will explain the terms afterwards.',true,'AFRI-TITAN does not pay deposits or upfront fees.']
+];
+
+function gameBest(id){var g=X().games[ME+':'+id];return g?Number(g.best)||0:0;}
+function stopGameLoop(){
+ if(G&&G.raf){cancelAnimationFrame(G.raf);G.raf=0;}
+}
+function pauseGame(){
+ if(!G||G.ended)return;
+ G.paused=true;stopGameLoop();
+ var p=byId('gamepause');if(p)p.textContent='Resume';
+ var s=byId('gamestatus');if(s)s.textContent='Paused';
+}
+function destroyGame(){stopGameLoop();G=null;}
+function renderGames(){
+ destroyGame();
+ var h='<h2>Games</h2>'+noteX('Quick games for a break. Your best scores are saved for '+me().name+'. Game scores are separate from work points.');
+ GAMES.forEach(function(g){h+='<button class="card gamechoice" data-game="'+g[0]+'"><span><b>'+esc(g[1])+'</b><span class="note">'+esc(g[2])+'</span></span><span class="chip gold">Best '+gameBest(g[0])+'</span></button>';});
+ byId('tab-games').innerHTML=h;
+}
+function gameFrame(id){
+ destroyGame();
+ var info=GAMES.filter(function(g){return g[0]===id;})[0];
+ G={id:id,score:0,paused:false,ended:false,raf:0,last:0,who:ME};
+ byId('tab-games').innerHTML='<button class="btn small" data-gameback="1">All games</button><h2>'+esc(info[1])+'</h2><div class="card"><div class="row spread"><b id="gamescore">Score 0</b><span id="gamestatus" class="note"></span><button class="btn small" id="gamepause">Pause</button></div><div id="gamebody"></div></div>';
+ return byId('gamebody');
+}
+function setGameScore(n){if(!G)return;G.score=Math.max(0,Math.round(n));var e=byId('gamescore');if(e)e.textContent='Score '+G.score;}
+function finishGame(message){
+ if(!G||G.ended)return;
+ stopGameLoop();G.ended=true;
+ var key=G.who+':'+G.id,old=X().games[key],best=Math.max(old?Number(old.best)||0:0,G.score);
+ X().games[key]={who:G.who,game:G.id,best:best,updated:NOWISO()};saveState();
+ var p=byId('gamepause');if(p)p.classList.add('hidden');
+ var s=byId('gamestatus');if(s)s.textContent='Finished';
+ var body=byId('gamebody');
+ if(body)body.insertAdjacentHTML('beforeend','<div class="infobox gameover"><b>'+esc(message)+'</b><br>Score '+G.score+' | Best '+best+'<div class="actions2"><button class="btn primary" data-game="'+G.id+'">Play again</button><button class="btn" data-gameback="1">All games</button></div></div>');
+}
+function playing(){return !!G&&!G.paused&&!G.ended&&currentTab==='games'&&!document.hidden&&!!DATA;}
+function loopGame(step){
+ if(!G)return;
+ stopGameLoop();G.last=0;
+ var current=G;
+ function tick(t){
+  if(G!==current||!playing()){if(G===current)current.raf=0;return;}
+  var dt=current.last?Math.min(.05,(t-current.last)/1000):0;current.last=t;
+  step(dt);
+  if(G===current&&playing())current.raf=requestAnimationFrame(tick);
+ }
+ G.raf=requestAnimationFrame(tick);
+}
+function resumeGame(){
+ if(!G||G.ended||document.hidden)return;
+ G.paused=false;var p=byId('gamepause');if(p)p.textContent='Pause';
+ var s=byId('gamestatus');if(s)s.textContent='';
+ if(G.step)loopGame(G.step);
+}
+function canvasX(body,h){
+ var c=document.createElement('canvas');c.width=360;c.height=h||440;c.className='gamecanvas';c.tabIndex=0;c.setAttribute('aria-label','Game area');body.appendChild(c);return c;
+}
+function startGame(id){
+ var body=gameFrame(id);
+ if(id==='diesel')dieselGame(body);
+ if(id==='loader')loaderGame(body);
+ if(id==='grade')gradeGame(body);
+ if(id==='port')portGame(body);
+ if(id==='quiz'||id==='scam')questionGame(body,id);
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)pauseGame();});
+window.addEventListener('pagehide',pauseGame);
+
+function dieselGame(body){
+ body.innerHTML=noteX('Tap the left or right side, swipe, or use the arrow buttons to change lanes. Collect fuel drops. You have three lives.');
+ var c=canvasX(body,440),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<div class="gamecontrols"><button class="btn" data-gmove="-1">Left</button><button class="btn" data-gmove="1">Right</button></div>');
+ var lane=1,objs=[],spawn=0,time=0,distance=0,lives=3,fuel=0;
+ var lanes=[90,180,270];
+ function move(d){if(!playing())return;lane=Math.max(0,Math.min(2,lane+d));draw();}
+ G.move=move;
+ function roundRect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);}
+ function draw(){
+  ctx.fillStyle='#263b32';ctx.fillRect(0,0,360,440);
+  ctx.fillStyle='#343b46';ctx.fillRect(42,0,276,440);
+  ctx.fillStyle='#d8d2c3';
+  for(var y=-50+(distance%80);y<440;y+=80){ctx.fillRect(133,y,3,40);ctx.fillRect(223,y,3,40);}
+  objs.forEach(function(o){
+   var x=lanes[o.lane],y=o.y;
+   if(o.type==='fuel'){ctx.fillStyle='#e2c27a';ctx.beginPath();ctx.moveTo(x,y-16);ctx.quadraticCurveTo(x+17,y+4,x+9,y+12);ctx.quadraticCurveTo(x,y+21,x-9,y+12);ctx.quadraticCurveTo(x-17,y+4,x,y-16);ctx.fill();}
+   if(o.type==='hole'){ctx.fillStyle='#11151b';ctx.beginPath();ctx.ellipse(x,y,25,14,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#777';ctx.stroke();}
+   if(o.type==='cow'){
+    roundRect(x-24,y-13,43,27,'#f1eee5');roundRect(x+13,y-20,17,23,'#f1eee5');
+    roundRect(x-17,y-11,13,13,'#222');roundRect(x+2,y+1,12,11,'#222');
+    roundRect(x-21,y+12,7,12,'#222');roundRect(x+10,y+12,7,12,'#222');
+   }
+  });
+  var x=lanes[lane],y=365;
+  roundRect(x-22,y-17,7,19,'#111');roundRect(x+15,y-17,7,19,'#111');
+  roundRect(x-22,y+16,7,19,'#111');roundRect(x+15,y+16,7,19,'#111');
+  roundRect(x-18,y-5,36,43,'#d9dce0');roundRect(x-18,y-29,36,21,'#c9a44c');roundRect(x-13,y-25,26,9,'#23364f');
+  ctx.fillStyle='rgba(10,23,48,.88)';ctx.fillRect(0,0,360,34);ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';ctx.fillText('Lives '+lives+'   Fuel '+fuel,12,23);
+ }
+ G.step=function(dt){
+  time+=dt;var speed=155+Math.min(150,time*3);distance+=speed*dt;spawn-=dt;
+  if(spawn<=0){
+   var l=Math.floor(Math.random()*3),type=Math.random()<.48?'fuel':(Math.random()<.5?'hole':'cow');
+   objs.push({lane:l,y:-25,type:type});
+   if(type!=='fuel'&&Math.random()<.55)objs.push({lane:(l+1+Math.floor(Math.random()*2))%3,y:-25,type:'fuel'});
+   spawn=Math.max(.48,.85-time*.006);
+  }
+  objs.forEach(function(o){
+   o.y+=speed*dt;
+   if(!o.hit&&o.lane===lane&&Math.abs(o.y-365)<32){
+    o.hit=true;
+    if(o.type==='fuel')fuel++;else lives--;
+   }
+  });
+  objs=objs.filter(function(o){return !o.hit&&o.y<480;});
+  setGameScore(distance/20+fuel*10);draw();
+  if(lives<=0)finishGame('The tanker needs a repair stop.');
+  else if(time>=60)finishGame('Diesel delivered safely.');
+ };
+ var sx=0,sy=0;
+ c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;});
+ c.addEventListener('pointerup',function(e){
+  var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);
+  else {var r=c.getBoundingClientRect();move(e.clientX<r.left+r.width/2?-1:1);}
+ });
+ draw();loopGame(G.step);
+}
+
+function loaderGame(body){
+ body.innerHTML=noteX('Press Drop to add the amount shown by the moving marker. Get as close to 34 t as possible. Going over ends the round.');
+ var c=canvasX(body,300),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<button class="btn primary full" data-gdrop="1">Drop load</button><button class="btn full" style="margin-top:8px" data-gkeep="1">Keep this load and finish truck</button><div id="loadertext" class="note"></div>');
+ var load=0,drops=0,marker=0,time=0,done=false,round=1,total=0;
+ function amount(){return .5+marker*7.5;}
+ function draw(){
+  ctx.fillStyle='#16294c';ctx.fillRect(0,0,360,300);
+  ctx.fillStyle='#0a1730';ctx.fillRect(25,45,310,28);
+  ctx.fillStyle='#c9a44c';ctx.fillRect(25,45,310*marker,28);
+  ctx.fillStyle='#fff';ctx.fillRect(23+310*marker,37,5,44);
+  ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('Next drop: '+amount().toFixed(1)+' t',180,108);
+  var level=Math.min(1,load/34);
+  ctx.fillStyle='#69778b';ctx.beginPath();ctx.moveTo(65,145);ctx.lineTo(255,145);ctx.lineTo(245,245);ctx.lineTo(75,245);ctx.closePath();ctx.fill();
+  ctx.fillStyle=load>34?'#d9635a':'#a77b43';ctx.fillRect(77,243-92*level,165,92*level);
+  ctx.fillStyle='#c9a44c';ctx.fillRect(260,185,55,60);ctx.fillStyle='#9fc3df';ctx.fillRect(270,193,30,22);
+  ctx.fillStyle='#111';[100,225,285].forEach(function(x){ctx.beginPath();ctx.arc(x,253,16,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='#fff';ctx.fillText(load.toFixed(1)+' / 34 t',180,215);
+  ctx.fillText('Truck '+round+' of 3',180,290);
+ }
+ function nextTruck(){
+  var earned=load>34?0:Math.max(0,Math.round(100-(34-load)*12));
+  total+=earned;setGameScore(total);
+  if(round>=3){done=true;finishGame('All three trucks are finished.');return;}
+  round++;load=0;drops=0;byId('loadertext').textContent='Previous truck: '+earned+' points.';
+ }
+ G.drop=function(){
+  if(!playing()||done)return;
+  load=Math.round((load+amount())*10)/10;drops++;
+  if(load>34||load===34||drops>=8){
+   var over=load>34;nextTruck();
+   if(!done&&over)byId('loadertext').textContent='That truck was overloaded and earned 0 points.';
+  }
+  draw();
+ };
+ G.keep=function(){
+  if(!playing()||done)return;
+  if(load<=0){byId('loadertext').textContent='Add a load before finishing this truck.';return;}
+  nextTruck();draw();
+ };
+ G.step=function(dt){time+=dt*(1+(round-1)*.2);marker=(Math.sin(time*2.4)+1)/2;draw();};
+ draw();loopGame(G.step);
+}
+
+var GRADE_X=[
+ ['Chrome ore: at least 42% Cr2O3',[['38% Cr2O3',0],['42% Cr2O3',1],['40% Cr2O3',0]]],
+ ['Thermal coal: at least 6000 kcal/kg NAR',[['5800 kcal/kg NAR',0],['6000 kcal/kg GAR',0],['6100 kcal/kg NAR',1]]],
+ ['Iron ore: at least 62% Fe',[['56% Fe',0],['64% Fe',1],['60% Fe',0]]],
+ ['Spodumene: at least 6% Li2O',[['5.5% Li2O',0],['5.8% Li2O',0],['6.1% Li2O',1]]],
+ ['Acid grade fluorspar: at least 97% CaF2',[['97.5% CaF2',1],['90% CaF2',0],['85% CaF2',0]]],
+ ['Coal: sulphur no more than 1%',[['1.4% sulphur',0],['0.8% sulphur',1],['1.2% sulphur',0]]],
+ ['Manganese ore: at least 47% Mn',[['44% Mn',0],['48% Mn',1],['37% Mn',0]]],
+ ['Copper cathode: at least 99.9935% Cu',[['99.90% Cu',0],['99.95% Cu',0],['99.995% Cu',1]]],
+ ['Coal: ash no more than 15%',[['17% ash',0],['14% ash',1],['23% ash',0]]],
+ ['Rutile: at least 95% TiO2',[['90% TiO2',0],['95% TiO2',1],['92% TiO2',0]]]
+];
+function questionGame(body,id){
+ var qs=shuffleX(id==='grade'?GRADE_X:id==='quiz'?QUIZ_X:SCAM_X).slice(0,10),i=0,correct=0,answered=false;
+ function show(){
+  answered=false;
+  if(i>=qs.length){body.innerHTML='';finishGame(correct+' of '+qs.length+' correct.');return;}
+  var q=qs[i],title='',choices=[],right=0,explain='';
+  if(id==='grade'){
+   title=q[0];choices=shuffleX(q[1]);right=choices.findIndex(function(c){return c[1]===1;});
+   explain='The matching sample is '+q[1].filter(function(c){return c[1];})[0][0]+'.';
+   choices=choices.map(function(c){return c[0];});
+  }else if(id==='quiz'){
+   title=q[0];choices=shuffleX(q.slice(1,5));right=choices.indexOf(q[1]);explain='Correct answer: '+q[1]+'. Source: '+q[5]+'.';
+  }else{
+   title='“'+q[0]+'”';choices=['Scam','Legit'];right=q[1]?0:1;explain=q[2];
+  }
+  body.innerHTML='<div class="note">Question '+(i+1)+' of '+qs.length+(id==='grade'?' | Practice samples':'')+'</div><p class="question">'+esc(title)+'</p><div class="answers">'+choices.map(function(c,j){return '<button class="btn full" data-answer="'+j+'">'+esc(c)+'</button>';}).join('')+'</div><div id="answerfeedback" aria-live="polite"></div>';
+  G.answer=function(j){
+   if(!playing()||answered)return;answered=true;
+   var good=j===right;if(good){correct++;setGameScore(correct*10);}
+   Array.prototype.forEach.call(body.querySelectorAll('[data-answer]'),function(b,k){b.disabled=true;if(k===right)b.classList.add('correct');else if(k===j)b.classList.add('incorrect');});
+   byId('answerfeedback').innerHTML='<div class="'+(good?'infobox':'warnbox')+'"><b>'+(good?'Correct.':'Not quite.')+'</b> '+esc(explain)+'</div><button class="btn primary full" data-gnext="1">'+(i===qs.length-1?'Finish':'Next question')+'</button>';
+  };
+ }
+ G.next=function(){if(!playing()||!answered)return;i++;show();};
+ show();
+}
+function gradeGame(body){questionGame(body,'grade');}
+
+function portGame(body){
+ var cols=7,rows=7;
+ var layouts=[
+ ['.......','..#....','..#.##.','....#..','.##.#..','......#','..#....'],
+ ['...#...','.#.#... ','.#...#.','.#.#.#.','...#...','##.#.#.','.......'],
+ ['.......','..##...','....#..','#.#.#.#','..#....','..#.##.','.......']
+ ];
+ layouts=layouts.map(function(a){return a.map(function(s){return (s.replace(/\s/g,'')+'.......').slice(0,cols);});});
+ var round=0,total=0,map,pos,start,end,steps,best,dest,seen;
+ // Road costs: plain road 1, slow road 3, blocked #.
+ function build(){
+  dest=round%2===0?'Richards Bay':'Durban';
+  map=layouts[round%layouts.length].map(function(r){return r.split('').map(function(ch){return ch==='#'?0:1;});});
+  [[1,0],[3,1],[4,4],[2,5],[5,2],[6,4],[1,3],[5,5]].forEach(function(p,i){if(map[p[1]][p[0]]&&((i+round)%3!==0))map[p[1]][p[0]]=3;});
+  start=[0,0];end=[6,6];map[0][0]=1;map[6][6]=1;pos=start.slice();steps=0;seen={'0,0':1};
+  best=shortest();draw();
+ }
+ function shortest(){
+  var dist={};dist['0,0']=0;var open=[[0,0,0]];
+  while(open.length){
+   open.sort(function(a,b){return a[0]-b[0];});var cur=open.shift(),d=cur[0],x=cur[1],y=cur[2];
+   if(d!==dist[x+','+y])continue;
+   if(x===6&&y===6)return d;
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(v){var nx=x+v[0],ny=y+v[1];if(nx<0||ny<0||nx>=cols||ny>=rows||!map[ny][nx])return;var nd=d+map[ny][nx],k=nx+','+ny;if(dist[k]===undefined||nd<dist[k]){dist[k]=nd;open.push([nd,nx,ny]);}});
+  }
+  return 0;
+ }
+ body.innerHTML='<div id="portinfo"></div>';
+ var c=canvasX(body,360),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<div class="dpad"><button class="btn up" data-gdir="0,-1" aria-label="Up">↑</button><button class="btn left" data-gdir="-1,0" aria-label="Left">←</button><button class="btn down" data-gdir="0,1" aria-label="Down">↓</button><button class="btn right" data-gdir="1,0" aria-label="Right">→</button></div><button class="btn full" data-greset="1">Restart this route</button>');
+ function cell(){return 360/cols;}
+ function draw(msg){
+  var s=cell();ctx.fillStyle='#0a1730';ctx.fillRect(0,0,360,360);
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+   var v=map[y][x];ctx.fillStyle=v===0?'#182235':v===3?'#8b653b':seen[x+','+y]?'#31577c':'#42536e';
+   ctx.fillRect(x*s+2,y*s+2,s-4,s-4);
+   if(v===3){ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('3 h',x*s+s/2,y*s+s/2+4);}
+  }
+  ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.fillStyle='#fff';
+  ctx.fillStyle='#5fb37a';ctx.fillRect(end[0]*s+3,end[1]*s+3,s-6,s-6);ctx.fillStyle='#08101c';ctx.fillText('Port',end[0]*s+s/2,end[1]*s+s/2+4);
+  ctx.fillStyle='#fff';if(pos[0]!==0||pos[1]!==0)ctx.fillText('Mine',s/2,s/2+4);
+  ctx.fillStyle='#e2c27a';ctx.fillRect(pos[0]*s+9,pos[1]*s+13,s-18,s-26);
+  byId('portinfo').innerHTML='<p><b>Route '+(round+1)+' of 3: Mine to '+dest+'</b></p>'+noteX('Normal road: 1 hour. Brown road: 3 hours. Dark squares are blocked. Tap a neighbouring square or use the arrows.')+'<div>Time: '+steps+' hours | Fastest possible: '+best+' hours</div>'+(msg?noteX(msg):'');
+ }
+ function go(dx,dy){
+  if(!playing())return;
+  var x=pos[0]+dx,y=pos[1]+dy;
+  if(x<0||y<0||x>=cols||y>=rows||!map[y][x]){draw('That way is blocked.');return;}
+  pos=[x,y];steps+=map[y][x];seen[x+','+y]=1;
+  if(x===end[0]&&y===end[1]){
+   total+=Math.max(10,100-(steps-best)*10);setGameScore(total);
+   if(round===2){draw();finishGame('You reached '+dest+'.');return;}
+   round++;build();return;
+  }
+  draw();
+ }
+ G.dir=go;
+ G.reset=function(){if(!playing())return;pos=start.slice();steps=0;seen={'0,0':1};draw();};
+ var sx=0,sy=0;
+ c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;});
+ c.addEventListener('pointerup',function(e){
+  var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))go(dx>0?1:-1,0);else go(0,dy>0?1:-1);return;}
+  var r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*cols),y=Math.floor((e.clientY-r.top)/r.height*rows);
+  var ax=x-pos[0],ay=y-pos[1];
+  if(Math.abs(ax)+Math.abs(ay)===1)go(ax,ay);else draw('Choose a square directly next to the truck.');
+ });
+ build();
+}
+
+document.addEventListener('click',function(ev){
+ if(!DATA||currentTab!=='games')return;
+ var t=ev.target;
+ var start=t.closest('[data-game]');if(start){startGame(start.getAttribute('data-game'));window.scrollTo(0,0);return;}
+ if(t.closest('[data-gameback]')){renderGames();return;}
+ if(t.closest('#gamepause')){if(G&&G.paused)resumeGame();else pauseGame();return;}
+ if(!G)return;
+ var m=t.closest('[data-gmove]');if(m&&G.move)G.move(Number(m.getAttribute('data-gmove')));
+ if(t.closest('[data-gdrop]')&&G.drop)G.drop();
+ if(t.closest('[data-gkeep]')&&G.keep)G.keep();
+ var a=t.closest('[data-answer]');if(a&&G.answer)G.answer(Number(a.getAttribute('data-answer')));
+ if(t.closest('[data-gnext]')&&G.next)G.next();
+ var d=t.closest('[data-gdir]');if(d&&G.dir){var p=d.getAttribute('data-gdir').split(',');G.dir(Number(p[0]),Number(p[1]));}
+ if(t.closest('[data-greset]')&&G.reset)G.reset();
+});
+document.addEventListener('keydown',function(ev){
+ if(!G||currentTab!=='games'||!DATA||/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+ var dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+ if(dirs[ev.key]){
+  ev.preventDefault();
+  if(G.move&&dirs[ev.key][0])G.move(dirs[ev.key][0]);
+  if(G.dir)G.dir(dirs[ev.key][0],dirs[ev.key][1]);
+ }else if(ev.key===' '&&G.drop){ev.preventDefault();G.drop();}
+});
+
 document.getElementById('tabs').addEventListener('click', function(ev){
   var b = ev.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab'));
 });
 function refresh(){ showTab(currentTab, true); }
 function showTab(tab, keepScroll){
+  if (typeof G !== 'undefined' && G) {
+    if (tab !== 'games') destroyGame();
+    else if (keepScroll) return;
+  }
   currentTab = tab;
   TABS.forEach(function(t){ document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab); });
   Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
@@ -1736,6 +3387,7 @@ function showTab(tab, keepScroll){
   if (tab === 'team') renderTeam();
   if (tab === 'commodities') renderCommodities();
   if (tab === 'company') renderCompany();
+  if (tab === 'games') renderGames();
   if (tab === 'help') renderHelp();
   applyLocks();
   if (!keepScroll) window.scrollTo(0, 0);
