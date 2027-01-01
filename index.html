@@ -375,6 +375,25 @@ html.hub-light .guide{background:rgba(30,27,20,.65)}
 html.hub-light .warnbox.hubred{color:#9c241c}
 html.hub-dark{color-scheme:dark}
 body{zoom:var(--hubzoom,1)}
+
+.dlboard{display:flex;gap:12px;overflow-x:auto;padding:12px 0;align-items:flex-start;max-width:100%;scroll-snap-type:x proximity}
+.dlcolumn{flex:0 0 260px;min-width:0;min-height:130px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;scroll-snap-align:start;box-sizing:border-box}
+.dlcolumn h3{margin:0 0 10px;font-size:16px}
+.dlcolumn.droptarget{outline:2px dashed var(--gold)}
+.dlcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;overflow-wrap:anywhere}
+.dlcard select{margin:8px 0;width:100%}.dlcard>button{width:100%}
+.dlcard.dragging{opacity:.5}.dlcard.dlblocked{border-color:var(--red)}
+.dealTotals b{font-size:19px;overflow-wrap:anywhere}
+.dlcheck{display:flex!important;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+#hubmodal .dlcheck input,.dlcheck input{width:20px;min-width:20px;height:20px;margin:3px 0;flex:0 0 20px}
+label.f input,label.f select{display:block;width:100%}
+.dlcard{cursor:grab}
+.dlhandle{touch-action:none;user-select:none;cursor:grab;color:var(--mut);font-size:12px;padding:5px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.dlghost{position:fixed;z-index:100;pointer-events:none;background:var(--card);color:var(--txt);border:2px solid var(--gold);border-radius:10px;padding:10px 14px;max-width:240px;box-shadow:0 6px 20px #0006}
+.dlcolumn{max-height:65vh;overflow-y:auto;overscroll-behavior:contain}
+.dlcolumn h3{position:sticky;top:-10px;background:var(--card2);padding:8px 0;z-index:2}
+html.desktop #tab-deals > #hub-pipeline,html.desktop #tab-deals > #hub-pipeline[open]{grid-column:1/-1;width:100%;box-sizing:border-box}
+.dlcard button{overflow-wrap:normal}
 </style>
 </head>
 <body>
@@ -820,8 +839,12 @@ function renderHubToolbar(){
 
 
 
+
+
+
+
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-system": "2ef2b78b6b84"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-system": "2ef2b78b6b84"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -1018,6 +1041,8 @@ hubCoreCompact:{enumerable:true,configurable:true,get:function(){try{return hubC
 hubCountry:{enumerable:true,configurable:true,get:function(){try{return hubCountry;}catch(e){return undefined;}},set:function(v){hubCountry=v;}},
 hubCountryCodes:{enumerable:true,configurable:true,get:function(){try{return hubCountryCodes;}catch(e){return undefined;}},set:function(v){hubCountryCodes=v;}},
 hubCountryNames:{enumerable:true,configurable:true,get:function(){try{return hubCountryNames;}catch(e){return undefined;}},set:function(v){hubCountryNames=v;}},
+hubDealTabs:{enumerable:true,configurable:true,get:function(){try{return hubDealTabs;}catch(e){return undefined;}},set:function(v){hubDealTabs=v;}},
+hubDealToolbar:{enumerable:true,configurable:true,get:function(){try{return hubDealToolbar;}catch(e){return undefined;}},set:function(v){hubDealToolbar=v;}},
 hubDisplayPrefs:{enumerable:true,configurable:true,get:function(){try{return hubDisplayPrefs;}catch(e){return undefined;}},set:function(v){hubDisplayPrefs=v;}},
 hubDraft:{enumerable:true,configurable:true,get:function(){try{return hubDraft;}catch(e){return undefined;}},set:function(v){hubDraft=v;}},
 hubDupCount:{enumerable:true,configurable:true,get:function(){try{return hubDupCount;}catch(e){return undefined;}},set:function(v){hubDupCount=v;}},
@@ -1030,10 +1055,13 @@ hubFollow:{enumerable:true,configurable:true,get:function(){try{return hubFollow
 hubHash:{enumerable:true,configurable:true,get:function(){try{return hubHash;}catch(e){return undefined;}},set:function(v){hubHash=v;}},
 hubHook:{enumerable:true,configurable:true,get:function(){try{return hubHook;}catch(e){return undefined;}},set:function(v){hubHook=v;}},
 hubId:{enumerable:true,configurable:true,get:function(){try{return hubId;}catch(e){return undefined;}},set:function(v){hubId=v;}},
+hubKycBanner:{enumerable:true,configurable:true,get:function(){try{return hubKycBanner;}catch(e){return undefined;}},set:function(v){hubKycBanner=v;}},
+hubKycList:{enumerable:true,configurable:true,get:function(){try{return hubKycList;}catch(e){return undefined;}},set:function(v){hubKycList=v;}},
 hubLeadContext:{enumerable:true,configurable:true,get:function(){try{return hubLeadContext;}catch(e){return undefined;}},set:function(v){hubLeadContext=v;}},
 hubModal:{enumerable:true,configurable:true,get:function(){try{return hubModal;}catch(e){return undefined;}},set:function(v){hubModal=v;}},
 hubNewLeadTimer:{enumerable:true,configurable:true,get:function(){try{return hubNewLeadTimer;}catch(e){return undefined;}},set:function(v){hubNewLeadTimer=v;}},
 hubOpenSearchTab:{enumerable:true,configurable:true,get:function(){try{return hubOpenSearchTab;}catch(e){return undefined;}},set:function(v){hubOpenSearchTab=v;}},
+hubProfileHtml:{enumerable:true,configurable:true,get:function(){try{return hubProfileHtml;}catch(e){return undefined;}},set:function(v){hubProfileHtml=v;}},
 hubPublicEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubPublicEndpoint;}catch(e){return undefined;}},set:function(v){hubPublicEndpoint=v;}},
 hubRememberPassword:{enumerable:true,configurable:true,get:function(){try{return hubRememberPassword;}catch(e){return undefined;}},set:function(v){hubRememberPassword=v;}},
 hubSafeUrl:{enumerable:true,configurable:true,get:function(){try{return hubSafeUrl;}catch(e){return undefined;}},set:function(v){hubSafeUrl=v;}},
@@ -1452,6 +1480,51 @@ document.addEventListener('input',function(ev){
    });
  },300);
 },true);
+
+function hubKycList(){
+ var base=[{id:'certified',label:'Certified KYC copies',date:'2027-01-29',approx:true}];
+ var out=base.map(function(k){var v=sharedGet('kyc:'+k.id);return v?{id:k.id,label:k.label,date:v.date,approx:false}:k;});
+ sharedList('kyc').forEach(function(v){var id=v.key.slice(4);if(id!=='certified')out.push({id:id,label:v.label,date:v.date,custom:true});});
+ return out.sort(function(a,b){return a.date.localeCompare(b.date);});
+}
+function hubProfileHtml(){
+ return '<div class="hubactions"><a class="btn primary" href="https://afri-titan.co.za" target="_blank" rel="noopener noreferrer">Open company profile</a></div><div class="note">Request KYC pack from Zeyad after NCNDA.</div>';
+}
+function hubKycBanner(){
+ if(!DATA)return '';
+ return hubKycList().filter(function(k){return daysBetween(todayStr(),k.date)<=30;}).map(function(k){
+   var n=daysBetween(todayStr(),k.date);
+   return '<div class="warnbox"><b>KYC reminder:</b> '+esc(k.label)+(n<0?' expired on ':' expire on ')+esc((k.approx?'around ':'')+k.date)+'. Renew with Zeyad Varyana or Lucky Manana.</div>';
+ }).join('');
+}
+addHubSection('deals','hub-pipeline','Drag and drop deal pipeline','hub-deals','pipeline');
+addHubSection('deals','hub-commission','Commission calculator','hub-deals','commissionPanel');
+addHubSection('deals','hub-deal-safety','Upfront fee and scam check','hub-deals','safetyPanel');
+addHubSection('tools','hub-tool-safety','Email and company safety check','hub-deals','safetyPanel');
+addHubSection('tools','hub-tool-commission','Commission calculator','hub-deals','commissionPanel');
+addHubSection('company','hub-kyc-company','KYC expiry reminders','hub-deals','kycPanel');
+addHubSection('deals','hub-kyc-deals','KYC expiry reminders','hub-deals','kycPanel');
+
+var hubDealToolbar=renderHubToolbar;
+renderHubToolbar=function(){
+ hubDealToolbar();
+ var bar=byId('hubtoolbar');
+ if(bar&&DATA)bar.insertAdjacentHTML('beforeend','<a class="btn small" href="https://afri-titan.co.za" target="_blank" rel="noopener noreferrer" title="Request KYC pack from Zeyad after NCNDA">Company profile</a>');
+};
+var hubDealTabs=hubAddSections;
+hubAddSections=function(tab){
+ hubDealTabs(tab);
+ if(!DATA)return;
+ var root=byId('tab-'+tab);
+ if(root&&(tab==='today'||tab==='company'||tab==='deals')){
+   var html=(tab==='today'||tab==='company'?hubKycBanner():'')+(tab==='company'? '<div class="card">'+hubProfileHtml()+'</div>':'');
+   if(html){var first=root.querySelector('h2');if(first)first.insertAdjacentHTML('afterend',html);else root.insertAdjacentHTML('afterbegin',html);}
+ }
+ if(root&&tab==='deals'){
+   var pipeline=byId('hub-pipeline');
+   if(pipeline){pipeline.open=true;var firstDeal=root.querySelector('.filters');if(firstDeal)firstDeal.insertAdjacentElement('beforebegin',pipeline);}
+ }
+};
 
 // ---------- personal passwords ----------
 var PROFILE_KEY = 'afriTitanHubProfiles.v2';

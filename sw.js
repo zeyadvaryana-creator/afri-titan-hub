@@ -1,6 +1,6 @@
 
-var CACHE='afri-titan-hub-ba4e9e290e31';
-var ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./hub-team.js?v=eee3159f8f1d", "./hub-outreach.js?v=43a71e61049b", "./hub-quality.js?v=5fedb58fabb0", "./hub-system.js?v=2ef2b78b6b84"];
+var CACHE='afri-titan-hub-286e4b1c3cb8';
+var ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./hub-team.js?v=eee3159f8f1d", "./hub-outreach.js?v=43a71e61049b", "./hub-quality.js?v=5fedb58fabb0", "./hub-deals.js?v=23ae50a0dce3", "./hub-system.js?v=2ef2b78b6b84"];
 var SCOPE=new URL(self.registration.scope);
 self.addEventListener('install',function(event){
  event.waitUntil(caches.open(CACHE).then(async function(cache){
