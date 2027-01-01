@@ -287,6 +287,61 @@ html.desktop .toast.undotoast{bottom:28px}
 .undotoast button{background:#15130c;color:#fff;border:1px solid #15130c;min-height:38px;padding:6px 14px}
 #taskbox [data-listskip]{display:none}
 [hidden]{display:none!important}
+
+#tab-games .gamechoice{justify-content:flex-start;background:linear-gradient(120deg,#10213f,#162e52);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+#tab-games .gamechoice:hover{transform:translateY(-2px);border-color:var(--gold)}
+#tab-games .gamechoice>.gameicon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:#0a1730;color:#e2c27a;border:1px solid #806a39}
+#tab-games .gamechoice>.gametitle{flex:1;display:grid;gap:4px;min-width:0}
+.gsvg{display:block;width:32px;height:32px;color:#e2c27a;flex-shrink:0}
+.gameicon .gsvg{width:32px;height:32px}
+.daily-game{background:linear-gradient(125deg,#19365e,#0a1730);border:1px solid #c9a44c!important}
+.daily-game h3{margin:4px 0 8px;color:#f0d796;font-size:23px}.daily-game>.row>.gsvg{width:55px;height:55px}
+.eyebrow{font-size:11px;letter-spacing:1.5px;color:#c9a44c;font-weight:700}
+.gameprefs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:end}
+.gameprefs>.note{grid-column:1/-1;margin:0}.difficulty{display:flex;gap:6px}.difficulty .btn{flex:1;padding:8px}
+.gametop{gap:8px;flex-wrap:wrap}
+.champion{display:flex;align-items:center;gap:12px;padding:12px;margin:10px 0;background:#0a1730;border:1px solid #806a39;border-radius:12px}
+.quizhead,.chainhead{display:flex;align-items:center;gap:12px;padding:12px;background:#0a1730;border-radius:12px;border:1px solid #344967}
+.quizhead .gsvg,.chainhead .gsvg{width:42px;height:42px}
+.gameprogress{height:6px;background:#0a1730;border-radius:8px;margin:12px 0;overflow:hidden}.gameprogress i{display:block;height:100%;background:#c9a44c;transition:width .25s}
+#gamebody .answers [data-answer].correct{background:#235c48!important;border-color:#70c69d!important;color:#fff}
+#gamebody .answers [data-answer].incorrect{background:#713c40!important;border-color:#d9635a!important;color:#fff;animation:gameshake .3s}
+.gameover{animation:gamepop .3s ease-out;border:1px solid #c9a44c}
+@keyframes gamepop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gameshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#gamebody.is-paused>*{opacity:.5}
+.tetriscontrols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tetriscontrols .btn{padding:10px 6px;touch-action:manipulation}
+.tradergrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.traderhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.traderhead h3{margin:0}
+.tradevalues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tradevalues>div{background:#0a1730;padding:10px;border-radius:10px}.tradevalues span{display:block;font-size:12px;color:var(--mut)}.tradevalues b{font-size:16px;color:#e2c27a}
+.upprice{color:#70c69d}.downprice{color:#ed8585}
+.memorygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.memorycard{position:relative;min-height:110px;padding:0;border:0;background:none;perspective:700px;cursor:pointer;color:#fff}
+.memoryinner{display:block;position:relative;width:100%;height:100%;min-height:110px;transform-style:preserve-3d;transition:transform .35s}
+.memorycard.flipped .memoryinner,.memorycard.matched .memoryinner{transform:rotateY(180deg)}
+.memoryback,.memoryfront{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center;overflow-wrap:anywhere;font-size:13px;line-height:1.25}
+.memoryback{background:repeating-linear-gradient(45deg,#10213f,#10213f 8px,#162c50 8px,#162c50 16px);border:1px solid #a88b4c}
+.memoryback .gsvg{width:38px;height:38px}
+.memoryfront{transform:rotateY(180deg);background:#24496e;border:1px solid #e2c27a}
+.memoryfront small{color:#f0d796;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+.memorycard.matched{opacity:.8}.memorycard.matched .memoryfront{background:#204f43;border-color:#70b58c}
+.memorycard:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:10px}
+.shipqueue{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.berthbuttons{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:10px}
+.chainordered{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:14px 0;padding:0;list-style-position:inside;counter-reset:chain}
+.chainordered li{padding:9px;background:#0a1730;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--mut)}
+.chainordered li.complete{border-color:#70b58c;color:#fff;background:#1c443c;animation:gamepop .25s}
+.chainordered li:last-child:nth-child(6){}
+.chainoptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.chaincard{display:grid;gap:3px;text-align:left;position:relative;padding:12px 10px 12px 36px!important;background:#17365d;min-height:68px}
+.chaincard b{color:#f0d796;font-size:17px}.chaincard small{font-size:12px;line-height:1.3;color:#e1e6ee}
+.chainkey{position:absolute;left:10px;top:13px;color:#b9c6d8;font-size:12px}
+.chaincard.decoy{border-color:#a85d5d}
+@media(min-width:600px){.memorygrid{grid-template-columns:repeat(4,minmax(0,1fr))}.chainoptions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html.desktop .tradergrid{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);align-items:center}
+html.desktop #gamebody canvas.traderchart{width:100%;height:auto;max-width:none;margin:10px 0}
+html.desktop #gamebody[data-game]{}
+@media(prefers-reduced-motion:reduce){#tab-games *,#tab-games{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1451,6 +1506,7 @@ function renderTeam(){
     h += '<span class="chip">Follow ups: ' + fu.length + '</span><span class="chip">Deals: ' + deals + '</span>';
     h += '<span class="chip gold">Emails today: ' + limitText('email', m.id) + '</span><span class="chip">WhatsApp today: ' + limitText('whatsapp', m.id) + '</span><span class="chip">LinkedIn today: ' + limitText('linkedin', m.id) + '</span><span class="chip">Forms today: ' + limitText('form', m.id) + '</span>' + (bouncesMarkedToday(m.id) >= 2 ? '<span class="chip red">' + bouncesMarkedToday(m.id) + ' bounces marked today: pause email</span>' : '') + '</div></div>';
   });
+  h += '<div class="card">'+weeklyGamesHTML()+'</div>';
   h += '<h2>Share progress</h2><div class="card"><div class="note">Progress is saved on this phone only. To share it with the team, export your updates and send the file. Others can import it to merge.</div><div class="actions2"><button class="btn primary" id="expupd">Export my updates</button><label class="btn">Import updates<input type="file" id="impupd" accept=".json,application/json" class="hidden"></label></div><div id="impmsg" class="note"></div></div>';
   h += '<button class="btn full" data-changepw="1">Change my password</button>';
   h += limitNote();
@@ -2560,7 +2616,7 @@ function badgesX(who){
  ];
 }
 function gameTotal(who){
- return vals(X().games).filter(function(g){return !who||g.who===who;}).reduce(function(n,g){return n+(Number(g.best)||0);},0);
+ return vals(X().games).filter(function(g){return !g.kind&&(!who||g.who===who);}).reduce(function(n,g){return n+(Number(g.best)||0);},0);
 }
 function leaderboardX(){
  var t=todayStr();
@@ -2570,7 +2626,7 @@ function leaderboardX(){
  }).sort(function(a,b){return b.today-a.today||b.total-a.total||a.m.name.localeCompare(b.m.name);});
  return '<div class="tablewrap"><table class="t"><thead><tr><th>Name</th><th>Today</th><th>Work points</th><th>Games</th></tr></thead><tbody>'+
  rows.map(function(r){return '<tr><td>'+esc(r.m.name)+'<div class="note">'+esc(levelX(r.total).name)+'</div></td><td>'+r.today+'</td><td>'+r.total+'</td><td>'+r.games+'</td></tr>';}).join('')+
- '</tbody></table></div>'+noteX('Days follow the date on each device. Games scores are separate and do not add to work points. Import team updates to see progress from other devices.');
+ '</tbody></table></div>'+weeklyGamesHTML()+noteX('Days follow the date on each device. Games scores are separate and do not add to work points. Import team updates to see progress from other devices.');
 }
 var MORNING_LINES=[
  'Check each name and detail before you send.',
@@ -3476,7 +3532,13 @@ var GAMES=[
  ['grade','Grade Guess','Pick the sample that meets the specification.'],
  ['port','Port Dash','Drive from the mine to the port along the fastest route.'],
  ['quiz','Commodity Quiz','Ten questions from a set of 50 about trade and company rules.'],
- ['scam','Scam or Legit','Read each message and decide whether to proceed or stop.']
+ ['scam','Scam or Legit','Read each message and decide whether to proceed or stop.'],
+ ['convoy','Truck Convoy Dash','Lead an endless convoy past potholes and weighbridges.'],
+ ['tetris','Ship Loader Tetris','Stack cargo and fill rows to load the ship.'],
+ ['trader','Price Trader','Trade historical commodity prices using fake money only.'],
+ ['memory','Match the Grade','Match commodity cards with their specifications.'],
+ ['tycoon','Port Tycoon','Manage berths, trucks and ships waiting at the port.'],
+ ['chain','Deal Chain Puzzle','Put the steps of a safe commodity deal in order.'],
 ];
 var G=null;
 function shuffleX(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -3565,6 +3627,7 @@ function stopGameLoop(){
 function pauseGame(){
  if(!G||G.ended)return;
  G.paused=true;stopGameLoop();
+ var pi=byId('gamepauseinfo');if(pi)pi.classList.remove('hidden');if(byId('gamebody'))byId('gamebody').classList.add('is-paused');
  var p=byId('gamepause');if(p)p.textContent='Resume';
  var s=byId('gamestatus');if(s)s.textContent='Paused';
 }
@@ -3572,26 +3635,41 @@ function destroyGame(){stopGameLoop();G=null;}
 function renderGames(){
  destroyGame();
  var h='<h2>Games</h2>'+noteX('Quick games for a break. Your best scores are saved for '+me().name+'. Game scores are separate from work points.');
- GAMES.forEach(function(g){h+='<button class="card gamechoice" data-game="'+g[0]+'"><span><b>'+esc(g[1])+'</b><span class="note">'+esc(g[2])+'</span></span><span class="chip gold">Best '+gameBest(g[0])+'</span></button>';});
+ h+=gameMenuExtras();
+ GAMES.forEach(function(g){h+='<button class="card gamechoice" data-game="'+g[0]+'"><span class="gameicon" aria-hidden="true">'+gameIcon(g[0])+'</span><span class="gametitle"><span><b>'+esc(g[1])+'</b><span class="note">'+esc(g[2])+'</span></span><span class="chip gold">Best '+gameBest(g[0])+'</span></button>';});
+ h+='<div class="card gamesboard">'+weeklyGamesHTML()+'</div>';
  byId('tab-games').innerHTML=h;
 }
 function gameFrame(id){
  destroyGame();
  var info=GAMES.filter(function(g){return g[0]===id;})[0];
- G={id:id,score:0,paused:false,ended:false,raf:0,last:0,who:ME};
- byId('tab-games').innerHTML='<button class="btn small" data-gameback="1">All games</button><h2>'+esc(info[1])+'</h2><div class="card"><div class="row spread"><b id="gamescore">Score 0</b><span id="gamestatus" class="note"></span><button class="btn small" id="gamepause">Pause</button></div><div id="gamebody"></div></div>';
+ var daily=!!pendingDaily;pendingDaily=false;
+ G={id:id,score:0,paused:false,ended:false,raf:0,last:0,who:ME,daily:daily,day:todayStr(),level:daily?'normal':gameLevel()};
+ byId('tab-games').innerHTML='<button class="btn small" data-gameback="1">All games</button><h2>'+esc(info[1])+'</h2><div class="card"><div class="row spread gametop"><b id="gamescore">Score 0</b><span id="gamestatus" class="note"></span><span class="chip gold">'+(daily?'Daily challenge':levelName(G.level))+'</span>'+gameMuteButton()+'<button class="btn small" id="gamepause">Pause</button></div><div id="gamepauseinfo" class="hidden infobox">Game paused. Tap Resume when you are ready.</div><div id="gamebody"></div></div>';
  return byId('gamebody');
 }
 function setGameScore(n){if(!G)return;G.score=Math.max(0,Math.round(n));var e=byId('gamescore');if(e)e.textContent='Score '+G.score;}
 function finishGame(message){
  if(!G||G.ended)return;
  stopGameLoop();G.ended=true;
- var key=G.who+':'+G.id,old=X().games[key],best=Math.max(old?Number(old.best)||0:0,G.score);
- X().games[key]={who:G.who,game:G.id,best:best,updated:NOWISO()};saveState();
+ var key=G.who+':'+G.id,old=X().games[key]||{},best=Math.max(Number(old.best)||0,G.score);
+ var levels=Object.assign({},old.levels||{});
+ levels[G.level]=Math.max(Number(levels[G.level])||0,G.score);
+ X().games[key]={who:G.who,game:G.id,best:best,levels:levels,updated:NOWISO()};
+ var week=gameWeek(),wk=G.who+':weekly:'+week+':'+G.id,wo=X().games[wk];
+ X().games[wk]={who:G.who,game:G.id,kind:'weekly',week:week,best:Math.max(wo?Number(wo.best)||0:0,G.score),updated:NOWISO()};
+ var dailyNote='';
+ if(G.daily){
+   var ch=dailyChallenge(G.day),dk=G.who+':daily:'+G.day,prev=X().games[dk]||{};
+   var won=G.score>=ch.target||!!prev.won;
+   X().games[dk]={who:G.who,game:G.id,kind:'daily',day:G.day,week:gameWeek(G.day),best:Math.max(Number(prev.best)||0,G.score),won:won,updated:NOWISO()};
+   dailyNote='<br>'+(G.score>=ch.target?'Daily challenge complete. Bonus '+ch.bonus+' points.':'Daily challenge target: '+ch.target+' points. Try again to earn the bonus.');
+ }
+ saveState();gameSound(G.score>0&&G.score>=Number(old.best||0)?'win':'end');
  var p=byId('gamepause');if(p)p.classList.add('hidden');
  var s=byId('gamestatus');if(s)s.textContent='Finished';
  var body=byId('gamebody');
- if(body)body.insertAdjacentHTML('beforeend','<div class="infobox gameover"><b>'+esc(message)+'</b><br>Score '+G.score+' | Best '+best+'<div class="actions2"><button class="btn primary" data-game="'+G.id+'">Play again</button><button class="btn" data-gameback="1">All games</button></div></div>');
+ if(body)body.insertAdjacentHTML('beforeend','<div class="infobox gameover"><b>'+esc(message)+'</b><br>Score '+G.score+' | Best '+best+' | '+levelName(G.level)+' best '+levels[G.level]+dailyNote+'<div class="actions2"><button class="btn primary" '+(G.daily?'data-dailygame="1"':'data-game="'+G.id+'"')+'>Play again</button><button class="btn" data-gameback="1">All games</button></div></div>');
 }
 function playing(){return !!G&&!G.paused&&!G.ended&&currentTab==='games'&&!document.hidden&&!!DATA;}
 function loopGame(step){
@@ -3608,7 +3686,7 @@ function loopGame(step){
 }
 function resumeGame(){
  if(!G||G.ended||document.hidden)return;
- G.paused=false;var p=byId('gamepause');if(p)p.textContent='Pause';
+ G.paused=false;var pi=byId('gamepauseinfo');if(pi)pi.classList.add('hidden');if(byId('gamebody'))byId('gamebody').classList.remove('is-paused');var p=byId('gamepause');if(p)p.textContent='Pause';
  var s=byId('gamestatus');if(s)s.textContent='';
  if(G.step)loopGame(G.step);
 }
@@ -3622,6 +3700,8 @@ function startGame(id){
  if(id==='grade')gradeGame(body);
  if(id==='port')portGame(body);
  if(id==='quiz'||id==='scam')questionGame(body,id);
+ var extra={convoy:convoyGame,tetris:tetrisGame,trader:traderGame,memory:memoryGame,tycoon:tycoonGame,chain:chainGame};
+ if(extra[id])extra[id](body);
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)pauseGame();});
 window.addEventListener('pagehide',pauseGame);
@@ -3630,49 +3710,38 @@ function dieselGame(body){
  body.innerHTML=noteX('Tap the left or right side, swipe, or use the arrow buttons to change lanes. Collect fuel drops. You have three lives.');
  var c=canvasX(body,440),ctx=c.getContext('2d');
  body.insertAdjacentHTML('beforeend','<div class="gamecontrols"><button class="btn" data-gmove="-1">Left</button><button class="btn" data-gmove="1">Right</button></div>');
- var lane=1,objs=[],spawn=0,time=0,distance=0,lives=3,fuel=0;
+ var level=gameLevel(),lane=1,objs=[],spawn=0,time=0,distance=0,lives=level==='easy'?4:level==='hard'?2:3,fuel=0,visual=180,particles=[],inv=0,combo=0;
  var lanes=[90,180,270];
- function move(d){if(!playing())return;lane=Math.max(0,Math.min(2,lane+d));draw();}
+ function move(d){if(!playing())return;lane=Math.max(0,Math.min(2,lane+d));gameSound('move');draw();}
  G.move=move;
- function roundRect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);}
  function draw(){
-  ctx.fillStyle='#263b32';ctx.fillRect(0,0,360,440);
-  ctx.fillStyle='#343b46';ctx.fillRect(42,0,276,440);
-  ctx.fillStyle='#d8d2c3';
-  for(var y=-50+(distance%80);y<440;y+=80){ctx.fillRect(133,y,3,40);ctx.fillRect(223,y,3,40);}
-  objs.forEach(function(o){
-   var x=lanes[o.lane],y=o.y;
-   if(o.type==='fuel'){ctx.fillStyle='#e2c27a';ctx.beginPath();ctx.moveTo(x,y-16);ctx.quadraticCurveTo(x+17,y+4,x+9,y+12);ctx.quadraticCurveTo(x,y+21,x-9,y+12);ctx.quadraticCurveTo(x-17,y+4,x,y-16);ctx.fill();}
-   if(o.type==='hole'){ctx.fillStyle='#11151b';ctx.beginPath();ctx.ellipse(x,y,25,14,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#777';ctx.stroke();}
-   if(o.type==='cow'){
-    roundRect(x-24,y-13,43,27,'#f1eee5');roundRect(x+13,y-20,17,23,'#f1eee5');
-    roundRect(x-17,y-11,13,13,'#222');roundRect(x+2,y+1,12,11,'#222');
-    roundRect(x-21,y+12,7,12,'#222');roundRect(x+10,y+12,7,12,'#222');
-   }
-  });
-  var x=lanes[lane],y=365;
-  roundRect(x-22,y-17,7,19,'#111');roundRect(x+15,y-17,7,19,'#111');
-  roundRect(x-22,y+16,7,19,'#111');roundRect(x+15,y+16,7,19,'#111');
-  roundRect(x-18,y-5,36,43,'#d9dce0');roundRect(x-18,y-29,36,21,'#c9a44c');roundRect(x-13,y-25,26,9,'#23364f');
-  ctx.fillStyle='rgba(10,23,48,.88)';ctx.fillRect(0,0,360,34);ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';ctx.fillText('Lives '+lives+'   Fuel '+fuel,12,23);
+  drawRoad(ctx,distance,'diesel');
+  objs.forEach(function(o){drawRoadObject(ctx,lanes[o.lane],o.y,o.type,time);});
+  ctx.save();if(inv>0&&Math.floor(inv*12)%2===0)ctx.globalAlpha=.55;
+  drawTruckTop(ctx,visual,365,1,false);ctx.restore();
+  drawParticles(ctx,particles);
+  drawHUD(ctx,'Lives '+lives+'   Fuel '+fuel+(combo>=3?'   Combo '+combo:'')+'   '+Math.max(0,Math.ceil(60-time))+'s');
  }
  G.step=function(dt){
-  time+=dt;var speed=155+Math.min(150,time*3);distance+=speed*dt;spawn-=dt;
+  time+=dt;var speed=(155+Math.min(150,time*3))*diffValue(.78,1,1.28);distance+=speed*dt;spawn-=dt;
+  visual+=(lanes[lane]-visual)*Math.min(1,dt*14);inv=Math.max(0,inv-dt);updateParticles(particles,dt);
+  if(particles.length<50&&Math.random()<dt*12)particles.push({x:visual+(Math.random()-.5)*24,y:408,vx:(Math.random()-.5)*15,vy:55,life:.5,max:.5,color:'rgba(180,190,205,.35)',r:3});
   if(spawn<=0){
    var l=Math.floor(Math.random()*3),type=Math.random()<.48?'fuel':(Math.random()<.5?'hole':'cow');
    objs.push({lane:l,y:-25,type:type});
    if(type!=='fuel'&&Math.random()<.55)objs.push({lane:(l+1+Math.floor(Math.random()*2))%3,y:-25,type:'fuel'});
-   spawn=Math.max(.48,.85-time*.006);
+   spawn=Math.max(diffValue(.65,.48,.36),diffValue(1,.85,.68)-time*.006);
   }
   objs.forEach(function(o){
    o.y+=speed*dt;
    if(!o.hit&&o.lane===lane&&Math.abs(o.y-365)<32){
     o.hit=true;
-    if(o.type==='fuel')fuel++;else lives--;
+    if(o.type==='fuel'){fuel++;combo++;burst(particles,lanes[o.lane],350,'#e2c27a');gameSound('good');}
+    else if(inv<=0){lives--;inv=1.1;combo=0;burst(particles,lanes[o.lane],365,'#d9635a');gameSound('bad');}
    }
   });
   objs=objs.filter(function(o){return !o.hit&&o.y<480;});
-  setGameScore(distance/20+fuel*10);draw();
+  setGameScore((distance/20+fuel*10+Math.max(0,fuel-3)*2)*diffValue(1,1.25,1.6));draw();
   if(lives<=0)finishGame('The tanker needs a repair stop.');
   else if(time>=60)finishGame('Diesel delivered safely.');
  };
@@ -3692,29 +3761,53 @@ function loaderGame(body){
  body.insertAdjacentHTML('beforeend','<button class="btn primary full" data-gdrop="1">Drop load</button><button class="btn full" style="margin-top:8px" data-gkeep="1">Keep this load and finish truck</button><div id="loadertext" class="note"></div>');
  var load=0,drops=0,marker=0,time=0,done=false,round=1,total=0;
  function amount(){return .5+marker*7.5;}
+ var visualLoad=0,pour=0,dust=[];
  function draw(){
-  ctx.fillStyle='#16294c';ctx.fillRect(0,0,360,300);
-  ctx.fillStyle='#0a1730';ctx.fillRect(25,45,310,28);
-  ctx.fillStyle='#c9a44c';ctx.fillRect(25,45,310*marker,28);
+  var sky=ctx.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#0a1730');sky.addColorStop(1,'#294568');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,360,300);
+  ctx.fillStyle='#203653';ctx.beginPath();ctx.moveTo(0,190);ctx.lineTo(65,120);ctx.lineTo(120,165);ctx.lineTo(205,105);ctx.lineTo(300,165);ctx.lineTo(360,125);ctx.lineTo(360,300);ctx.lineTo(0,300);ctx.fill();
+  ctx.fillStyle='#a18b65';ctx.fillRect(0,264,360,36);
+  ctx.fillStyle='#081222';grRect(ctx,22,44,316,30,8);ctx.fill();
+  var grad=ctx.createLinearGradient(25,0,335,0);grad.addColorStop(0,'#9c7834');grad.addColorStop(1,'#f0d796');
+  ctx.fillStyle=grad;grRect(ctx,25,48,Math.max(4,310*marker),22,6);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillRect(23+310*marker,37,5,44);
-  ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('Next drop: '+amount().toFixed(1)+' t',180,108);
-  var level=Math.min(1,load/34);
-  ctx.fillStyle='#69778b';ctx.beginPath();ctx.moveTo(65,145);ctx.lineTo(255,145);ctx.lineTo(245,245);ctx.lineTo(75,245);ctx.closePath();ctx.fill();
-  ctx.fillStyle=load>34?'#d9635a':'#a77b43';ctx.fillRect(77,243-92*level,165,92*level);
-  ctx.fillStyle='#c9a44c';ctx.fillRect(260,185,55,60);ctx.fillStyle='#9fc3df';ctx.fillRect(270,193,30,22);
-  ctx.fillStyle='#111';[100,225,285].forEach(function(x){ctx.beginPath();ctx.arc(x,253,16,0,Math.PI*2);ctx.fill();});
-  ctx.fillStyle='#fff';ctx.fillText(load.toFixed(1)+' / 34 t',180,215);
-  ctx.fillText('Truck '+round+' of 3',180,290);
+  grText(ctx,'LOADER BAY',180,25,12,'#e2c27a');
+  grText(ctx,'Next drop: '+amount().toFixed(1)+' t',180,101,18,'#fff');
+  ctx.fillStyle='#9ba8b9';ctx.fillRect(125,112,75,12);ctx.fillRect(145,124,35,12);
+  if(pour>0){
+   for(var j=0;j<14;j++){var py=134+((j*17+(1-pour)*150)%105);ctx.fillStyle=j%2?'#c49a5d':'#745333';ctx.fillRect(148+(j*13%28),py,7,6);}
+  }
+  var level=Math.min(1,visualLoad/34),bob=pour>0?Math.sin(pour*30)*1.5:0;
+  ctx.save();ctx.translate(0,bob);
+  ctx.fillStyle='#b18a62';
+  var top=238-82*level;
+  ctx.beginPath();ctx.moveTo(72,top+8);
+  for(var q=0;q<=8;q++)ctx.lineTo(72+q*22,top+8-(level>0?Math.sin(q/8*Math.PI)*9+(q%2)*3:0));
+  ctx.lineTo(244,242);ctx.lineTo(78,242);ctx.closePath();ctx.fill();
+  ctx.fillStyle=load>34?'rgba(217,99,90,.85)':'rgba(22,48,85,.92)';
+  ctx.beginPath();ctx.moveTo(65,151);ctx.lineTo(255,151);ctx.lineTo(245,245);ctx.lineTo(75,245);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#c9a44c';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle=load>34?'#d9635a':'#a77b43';ctx.beginPath();ctx.moveTo(68+7*(1-level),242-84*level);ctx.lineTo(252-7*(1-level),242-84*level);ctx.lineTo(244,242);ctx.lineTo(77,242);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#33445d';ctx.fillRect(60,243,265,8);
+  ctx.fillStyle='#c9a44c';grRect(ctx,260,177,57,65,7);ctx.fill();
+  ctx.fillStyle='#b8d8ee';grRect(ctx,267,184,40,25,4);ctx.fill();
+  ctx.fillStyle='#fff2c4';ctx.fillRect(311,224,7,8);
+  [100,145,225,287].forEach(function(x){ctx.fillStyle='#10141b';ctx.beginPath();ctx.arc(x,253,16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a8afb8';ctx.beginPath();ctx.arc(x,253,7,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='rgba(10,23,48,.85)';grRect(ctx,99,181,123,29,6);ctx.fill();
+  grText(ctx,load.toFixed(1)+' / 34 t',160,202,18,'#fff');
+  ctx.restore();drawParticles(ctx,dust);
+  grText(ctx,'Truck '+round+' of 3',180,290,14,'#101827');
  }
  function nextTruck(){
-  var earned=load>34?0:Math.max(0,Math.round(100-(34-load)*12));
+  var earned=load>34?0:Math.round(Math.max(0,100+ (load>=33?20:0)-(34-load)*diffValue(9,12,15))*diffValue(1,1.25,1.6));
+  gameSound(load>34?'bad':'good');
   total+=earned;setGameScore(total);
   if(round>=3){done=true;finishGame('All three trucks are finished.');return;}
   round++;load=0;drops=0;byId('loadertext').textContent='Previous truck: '+earned+' points.';
  }
  G.drop=function(){
   if(!playing()||done)return;
-  load=Math.round((load+amount())*10)/10;drops++;
+  load=Math.round((load+amount())*10)/10;drops++;pour=1;gameSound('drop');burst(dust,162,220,'#d2ad78');
   if(load>34||load===34||drops>=8){
    var over=load>34;nextTruck();
    if(!done&&over)byId('loadertext').textContent='That truck was overloaded and earned 0 points.';
@@ -3726,7 +3819,8 @@ function loaderGame(body){
   if(load<=0){byId('loadertext').textContent='Add a load before finishing this truck.';return;}
   nextTruck();draw();
  };
- G.step=function(dt){time+=dt*(1+(round-1)*.2);marker=(Math.sin(time*2.4)+1)/2;draw();};
+ G.step=function(dt){time+=dt*(1+(round-1)*.2)*diffValue(.7,1,1.4);marker=(Math.sin(time*2.4)+1)/2;visualLoad+=(load-visualLoad)*Math.min(1,dt*9);pour=Math.max(0,pour-dt*1.8);updateParticles(dust,dt);draw();};
+ c.addEventListener('pointerup',function(){if(G&&G.drop)G.drop();});
  draw();loopGame(G.step);
 }
 
@@ -3743,7 +3837,8 @@ var GRADE_X=[
  ['Rutile: at least 95% TiO2',[['90% TiO2',0],['95% TiO2',1],['92% TiO2',0]]]
 ];
 function questionGame(body,id){
- var qs=shuffleX(id==='grade'?GRADE_X:id==='quiz'?QUIZ_X:SCAM_X).slice(0,10),i=0,correct=0,answered=false;
+ var qs=shuffleX(id==='grade'?GRADE_X:id==='quiz'?QUIZ_X:SCAM_X).slice(0,10),i=0,correct=0,answered=false,streak=0,points=0,elapsed=0;
+ var timeLimit=diffValue(0,30,15);
  function show(){
   answered=false;
   if(i>=qs.length){body.innerHTML='';finishGame(correct+' of '+qs.length+' correct.');return;}
@@ -3757,15 +3852,31 @@ function questionGame(body,id){
   }else{
    title='“'+q[0]+'”';choices=['Scam','Legit'];right=q[1]?0:1;explain=q[2];
   }
-  body.innerHTML='<div class="note">Question '+(i+1)+' of '+qs.length+(id==='grade'?' | Practice samples':'')+'</div><p class="question">'+esc(title)+'</p><div class="answers">'+choices.map(function(c,j){return '<button class="btn full" data-answer="'+j+'">'+esc(c)+'</button>';}).join('')+'</div><div id="answerfeedback" aria-live="polite"></div>';
+  if(gameLevel()==='easy'&&choices.length>2){
+   var correctText=choices[right],wrong=choices.filter(function(c,j){return j!==right;});
+   choices=shuffleX([correctText,wrong[0]]);right=choices.indexOf(correctText);
+  }
+  elapsed=0;
+  body.innerHTML='<div class="quizhead">'+gameIcon(id)+'<div><div class="note">Question '+(i+1)+' of '+qs.length+(id==='grade'?' | Practice samples':'')+'</div><div class="note">Streak '+streak+(timeLimit?' | <span id="quiztimer">'+timeLimit+' seconds</span>':' | No time limit')+'</div></div></div><div class="gameprogress"><i style="width:'+Math.round(i/qs.length*100)+'%"></i></div><p class="question">'+esc(title)+'</p><div class="answers">'+choices.map(function(c,j){return '<button class="btn full" data-answer="'+j+'">'+esc(c)+'</button>';}).join('')+'</div><div id="answerfeedback" aria-live="polite"></div>';
   G.answer=function(j){
    if(!playing()||answered)return;answered=true;
-   var good=j===right;if(good){correct++;setGameScore(correct*10);}
+   var good=j===right;
+   if(good){correct++;streak++;points+=Math.round((10+(streak>=3?5:0))*diffValue(1,1.25,1.6));setGameScore(points);}else streak=0;
+   gameSound(good?'good':'bad');
    Array.prototype.forEach.call(body.querySelectorAll('[data-answer]'),function(b,k){b.disabled=true;if(k===right)b.classList.add('correct');else if(k===j)b.classList.add('incorrect');});
    byId('answerfeedback').innerHTML='<div class="'+(good?'infobox':'warnbox')+'"><b>'+(good?'Correct.':'Not quite.')+'</b> '+esc(explain)+'</div><button class="btn primary full" data-gnext="1">'+(i===qs.length-1?'Finish':'Next question')+'</button>';
   };
  }
  G.next=function(){if(!playing()||!answered)return;i++;show();};
+ if(timeLimit){
+  G.step=function(dt){
+   if(answered)return;
+   elapsed+=dt;
+   var t=byId('quiztimer');if(t)t.textContent=Math.max(0,Math.ceil(timeLimit-elapsed))+' seconds';
+   if(elapsed>=timeLimit&&G.answer)G.answer(-1);
+  };
+  loopGame(G.step);
+ }
  show();
 }
 function gradeGame(body){questionGame(body,'grade');}
@@ -3785,7 +3896,7 @@ function portGame(body){
   map=layouts[round%layouts.length].map(function(r){return r.split('').map(function(ch){return ch==='#'?0:1;});});
   [[1,0],[3,1],[4,4],[2,5],[5,2],[6,4],[1,3],[5,5]].forEach(function(p,i){if(map[p[1]][p[0]]&&((i+round)%3!==0))map[p[1]][p[0]]=3;});
   start=[0,0];end=[6,6];map[0][0]=1;map[6][6]=1;pos=start.slice();steps=0;seen={'0,0':1};
-  best=shortest();draw();
+  best=shortest();vx=0;vy=0;draw();
  }
  function shortest(){
   var dist={};dist['0,0']=0;var open=[[0,0,0]];
@@ -3801,33 +3912,56 @@ function portGame(body){
  var c=canvasX(body,360),ctx=c.getContext('2d');
  body.insertAdjacentHTML('beforeend','<div class="dpad"><button class="btn up" data-gdir="0,-1" aria-label="Up">↑</button><button class="btn left" data-gdir="-1,0" aria-label="Left">←</button><button class="btn down" data-gdir="0,1" aria-label="Down">↓</button><button class="btn right" data-gdir="1,0" aria-label="Right">→</button></div><button class="btn full" data-greset="1">Restart this route</button>');
  function cell(){return 360/cols;}
- function draw(msg){
-  var s=cell();ctx.fillStyle='#0a1730';ctx.fillRect(0,0,360,360);
-  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
-   var v=map[y][x];ctx.fillStyle=v===0?'#182235':v===3?'#8b653b':seen[x+','+y]?'#31577c':'#42536e';
-   ctx.fillRect(x*s+2,y*s+2,s-4,s-4);
-   if(v===3){ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('3 h',x*s+s/2,y*s+s/2+4);}
+ var vx=0,vy=0;
+ function animatePort(){
+  var z=cell();
+  if(Math.abs(vx-pos[0])>.01||Math.abs(vy-pos[1])>.01){
+   vx+=(pos[0]-vx)*.28;vy+=(pos[1]-vy)*.28;paintPort();
   }
-  ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.fillStyle='#fff';
-  ctx.fillStyle='#5fb37a';ctx.fillRect(end[0]*s+3,end[1]*s+3,s-6,s-6);ctx.fillStyle='#08101c';ctx.fillText('Port',end[0]*s+s/2,end[1]*s+s/2+4);
-  ctx.fillStyle='#fff';if(pos[0]!==0||pos[1]!==0)ctx.fillText('Mine',s/2,s/2+4);
-  ctx.fillStyle='#e2c27a';ctx.fillRect(pos[0]*s+9,pos[1]*s+13,s-18,s-26);
-  byId('portinfo').innerHTML='<p><b>Route '+(round+1)+' of 3: Mine to '+dest+'</b></p>'+noteX('Normal road: 1 hour. Brown road: 3 hours. Dark squares are blocked. Tap a neighbouring square or use the arrows.')+'<div>Time: '+steps+' hours | Fastest possible: '+best+' hours</div>'+(msg?noteX(msg):'');
+ }
+ G.step=animatePort;
+ function paintPort(){
+  var s=cell(),ctxg=ctx;
+  ctx.fillStyle='#0a1730';ctx.fillRect(0,0,360,360);
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+   var v=map[y][x],px=x*s,py=y*s;
+   ctx.fillStyle=v===0?'#172a32':v===3?'#89643f':seen[x+','+y]?'#31577c':'#344b68';
+   grRect(ctx,px+2,py+2,s-4,s-4,7);ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=1;ctx.stroke();
+   if(v===0){
+    ctx.fillStyle='#2c5148';ctx.beginPath();ctx.arc(px+s*.5,py+s*.55,s*.25,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#3e6c55';ctx.beginPath();ctx.moveTo(px+12,py+s-12);ctx.lineTo(px+s*.5,py+12);ctx.lineTo(px+s-12,py+s-12);ctx.fill();
+   }else{
+    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(px+s/2-1,py+8,2,8);ctx.fillRect(px+s/2-1,py+s-16,2,8);
+   }
+   if(v===3)grText(ctx,'3 h',px+s/2,py+s/2+4,12,'#fff');
+   if(gameLevel()==='easy'&&Math.abs(x-pos[0])+Math.abs(y-pos[1])===1&&v){
+    ctx.strokeStyle='rgba(226,194,122,.65)';grRect(ctx,px+3,py+3,s-6,s-6,6);ctx.stroke();
+   }
+  }
+  ctx.fillStyle='#4fae91';grRect(ctx,end[0]*s+3,end[1]*s+3,s-6,s-6,6);ctx.fill();
+  grText(ctx,'PORT',end[0]*s+s/2,end[1]*s+s/2+4,12,'#08101c');
+  if(pos[0]!==0||pos[1]!==0)grText(ctx,'Mine',s/2,s/2+4,11,'#fff');
+  drawTruckTop(ctx,vx*s+s/2,vy*s+s/2,.62,false);
+ }
+ function draw(msg){
+  paintPort();
+  byId('portinfo').innerHTML='<p><b>Route '+(round+1)+' of 3: Mine to '+dest+'</b></p>'+noteX('Normal road: 1 hour. Brown road: 3 hours. Dark squares are blocked. Tap a neighbouring square or use the arrows.')+'<div>Time: '+steps+' hours '+ (gameLevel()==='hard'?'':' | Fastest possible: '+best+' hours') +'</div>'+(msg?noteX(msg):'');
  }
  function go(dx,dy){
   if(!playing())return;
   var x=pos[0]+dx,y=pos[1]+dy;
-  if(x<0||y<0||x>=cols||y>=rows||!map[y][x]){draw('That way is blocked.');return;}
-  pos=[x,y];steps+=map[y][x];seen[x+','+y]=1;
+  if(x<0||y<0||x>=cols||y>=rows||!map[y][x]){gameSound('bad');draw('That way is blocked.');return;}
+  pos=[x,y];steps+=map[y][x];seen[x+','+y]=1;gameSound('move');
   if(x===end[0]&&y===end[1]){
-   total+=Math.max(10,100-(steps-best)*10);setGameScore(total);
+   total+=Math.round(Math.max(10,100+(steps===best?20:0)-(steps-best)*diffValue(6,10,15))*diffValue(1,1.25,1.6));setGameScore(total);gameSound('good');
    if(round===2){draw();finishGame('You reached '+dest+'.');return;}
    round++;build();return;
   }
   draw();
  }
  G.dir=go;
- G.reset=function(){if(!playing())return;pos=start.slice();steps=0;seen={'0,0':1};draw();};
+ G.reset=function(){if(!playing())return;pos=start.slice();steps=0;seen={'0,0':1};vx=0;vy=0;draw();};
  var sx=0,sy=0;
  c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;});
  c.addEventListener('pointerup',function(e){
@@ -3837,7 +3971,7 @@ function portGame(body){
   var ax=x-pos[0],ay=y-pos[1];
   if(Math.abs(ax)+Math.abs(ay)===1)go(ax,ay);else draw('Choose a square directly next to the truck.');
  });
- build();
+ build();loopGame(G.step);
 }
 
 document.addEventListener('click',function(ev){
@@ -3864,6 +3998,766 @@ document.addEventListener('keydown',function(ev){
   if(G.dir)G.dir(dirs[ev.key][0],dirs[ev.key][1]);
  }else if(ev.key===' '&&G.drop){ev.preventDefault();G.drop();}
 });
+
+
+// ---------- Games upgrade ----------
+var pendingDaily=false,gameAudio=null;
+var GAME_LEVELS={easy:{name:'Easy'},normal:{name:'Normal'},hard:{name:'Hard'}};
+function gameLevel(){
+ if(G&&G.level)return G.level;
+ try{var v=localStorage.getItem('afriTitanGameLevel:'+ME);if(GAME_LEVELS[v])return v;}catch(e){}
+ return 'normal';
+}
+function levelName(l){return (GAME_LEVELS[l]||GAME_LEVELS.normal).name;}
+function diffValue(a,b,c){var l=gameLevel();return l==='easy'?a:l==='hard'?c:b;}
+function gameMuted(){try{return localStorage.getItem('afriTitanGamesMuted:'+ME)==='1';}catch(e){return false;}}
+function gameMuteButton(){var m=gameMuted();return '<button class="btn small" type="button" data-gamemute="1" aria-pressed="'+(m?'true':'false')+'">'+(m?'Sound off':'Sound on')+'</button>';}
+function gameSound(type){
+ if(!ME||gameMuted())return;
+ try{
+  var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  if(!gameAudio)gameAudio=new A();
+  if(gameAudio.state==='suspended')gameAudio.resume();
+  var notes={move:[[260,.035]],drop:[[190,.08]],good:[[520,.07],[780,.11]],bad:[[180,.12],[120,.16]],win:[[440,.09],[550,.09],[660,.09],[880,.22]],end:[[330,.12],[247,.18]],clear:[[392,.06],[523,.06],[659,.12]]}[type]||[[400,.06]];
+  var t=gameAudio.currentTime;
+  notes.forEach(function(n){
+   var o=gameAudio.createOscillator(),g=gameAudio.createGain();
+   o.type=type==='bad'?'triangle':'sine';o.frequency.setValueAtTime(n[0],t);
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(type==='move'?.018:.055,t+.008);
+   g.gain.exponentialRampToValueAtTime(.0001,t+n[1]);
+   o.connect(g);g.connect(gameAudio.destination);o.start(t);o.stop(t+n[1]+.02);t+=n[1]*.85;
+  });
+ }catch(e){}
+}
+function gameWeek(day){
+ var d=day||todayStr(),x=new Date(d+'T12:00:00');
+ var offset=(x.getDay()+6)%7;x.setDate(x.getDate()-offset);
+ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+}
+function dailyChallenge(day){
+ day=day||todayStr();
+ var n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);
+ var g=GAMES[((n%GAMES.length)+GAMES.length)%GAMES.length];
+ var targets={diesel:180,loader:120,grade:60,port:240,quiz:60,scam:60,convoy:180,tetris:150,trader:80,memory:100,tycoon:150,chain:150};
+ return {id:g[0],name:g[1],day:day,target:targets[g[0]]||100,bonus:100};
+}
+function weeklyGameRows(week){
+ week=week||gameWeek();
+ return DATA.team.map(function(m){
+  var score=vals(X().games).reduce(function(n,g){
+   if(g.who!==m.id||g.week!==week)return n;
+   if(g.kind==='weekly')return n+(Number(g.best)||0);
+   if(g.kind==='daily'&&g.won)return n+100;
+   return n;
+  },0);
+  return {id:m.id,name:m.name,score:score};
+ }).sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});
+}
+function weeklyGamesHTML(){
+ var week=gameWeek(),rows=weeklyGameRows(week),last=weeklyGameRows(addDays(week,-7));
+ function champions(r){if(!r.length||r[0].score<=0)return '';return r.filter(function(x){return x.score===r[0].score;}).map(function(x){return x.name;}).join(', ');}
+ var now=champions(rows),prev=champions(last);
+ return '<h3 style="margin-top:0">Weekly games leaderboard</h3>'+
+ '<div class="champion"><span aria-hidden="true">'+gameIcon('trophy')+'</span><div><b>'+(now?'This week: '+esc(now)+(now.indexOf(', ')>=0?' (tied)':''):'No weekly champion yet')+'</b><div class="note">'+(prev?'Last week champion: '+esc(prev):'Play a game to start this week.')+'</div></div></div>'+
+ '<div class="tablewrap"><table class="t"><thead><tr><th>Name</th><th>This week</th><th>All time</th></tr></thead><tbody>'+
+ rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+r.score+'</td><td>'+gameTotal(r.id)+'</td></tr>';}).join('')+
+ '</tbody></table></div>'+noteX('A new week starts every Monday. Weekly scores add your best result in each game and 100 points for each completed daily challenge. Share team updates to see other devices.');
+}
+function gameMenuExtras(){
+ var ch=dailyChallenge(),done=X().games[ME+':daily:'+ch.day],l=gameLevel();
+ return '<div class="card daily-game"><div class="row spread"><div><div class="eyebrow">DAILY CHALLENGE</div><h3>'+esc(ch.name)+'</h3></div>'+gameIcon(ch.id)+'</div>'+
+ noteX(done&&done.won?'Completed today. You earned the 100 point bonus. Come back tomorrow for another challenge.':'Reach '+ch.target+' points on Normal to earn 100 bonus points. Everyone gets the same challenge today.')+
+ '<button class="btn primary full" data-dailygame="1">'+(done&&done.won?'Play daily challenge again':'Play daily challenge')+'</button></div>'+
+ '<div class="card gameprefs"><div><label class="f" for="gamedifficulty">Difficulty</label><div class="difficulty" id="gamedifficulty" role="group" aria-label="Difficulty">'+
+ ['easy','normal','hard'].map(function(k){return '<button type="button" class="btn '+(l===k?'primary':'')+'" data-glevel="'+k+'" aria-pressed="'+(l===k?'true':'false')+'">'+levelName(k)+'</button>';}).join('')+
+ '</div></div>'+gameMuteButton()+noteX('Higher difficulty gives more points. Easy, Normal and Hard each save their own best score.')+'</div>';
+}
+function gameIcon(id){
+ var paths={
+ diesel:'<path d="M7 5h15v17H7zM22 11h8l5 6v5H22zM9 9h10"/><circle cx="13" cy="26" r="4"/><circle cx="29" cy="26" r="4"/>',
+ loader:'<path d="M5 9l23 4-3 12H9zM28 15h5l5 7v4H26"/><circle cx="13" cy="27" r="4"/><circle cx="31" cy="27" r="4"/>',
+ grade:'<path d="M10 5h20l8 12-18 19L2 17zM2 17h36M10 5l10 31 10-31M10 5l-1 12h22l-1-12"/>',
+ port:'<path d="M20 4v25M14 9h12M6 22c1 13 27 13 28 0M3 25l3-5 5 4M37 25l-3-5-5 4"/><circle cx="20" cy="6" r="3"/>',
+ quiz:'<rect x="5" y="4" width="30" height="32" rx="5"/><path d="M15 14c0-7 13-7 13 0 0 5-8 4-8 10M20 30v1"/>',
+ scam:'<path d="M20 3l15 6v11c0 9-8 14-15 17C13 34 5 29 5 20V9zM12 20l6 6 11-13"/>',
+ convoy:'<path d="M3 8h12v15H3zM18 5h11v16H18zM29 10h5l4 6v5h-9zM2 32h10M17 32h10M32 32h6"/><circle cx="8" cy="26" r="3"/><circle cx="23" cy="25" r="3"/><circle cx="34" cy="25" r="3"/>',
+ tetris:'<path d="M3 23h34l-7 12H10zM7 11h9v9H7zM18 11h9v9h-9zM18 1h9v8h-9z"/>',
+ trader:'<path d="M4 4v32h33M8 28l9-11 7 5 12-15M28 7h8v8"/>',
+ memory:'<rect x="3" y="8" width="16" height="25" rx="3"/><path d="M15 4h19c2 0 3 1 3 3v21H23"/><path d="M11 15l4 5-4 5-4-5z"/>',
+ tycoon:'<path d="M4 35V15h32v20M10 35V5h5v10M4 5h32l-6 8V5M29 5v13M25 18h8M3 35h35M18 23h5v5h-5z"/>',
+ chain:'<path d="M16 24l8-8M13 28l-3 3a6 6 0 01-8-8l7-7a6 6 0 018 0M27 12l3-3a6 6 0 018 8l-7 7a6 6 0 01-8 0"/>',
+ trophy:'<path d="M11 5h18v12c0 7-4 11-9 11s-9-4-9-11zM11 9H4v4c0 6 4 8 8 8M29 9h7v4c0 6-4 8-8 8M20 28v7M12 36h16"/>'
+ };
+ return '<svg class="gsvg" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[id]||paths.quiz)+'</svg>';
+}
+function grRect(c,x,y,w,h,r){
+ c.beginPath();r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
+ c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+ c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+ c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+}
+function grText(c,t,x,y,size,color,align){c.fillStyle=color||'#fff';c.font='bold '+(size||14)+'px system-ui,sans-serif';c.textAlign=align||'center';c.fillText(String(t),x,y);}
+function drawHUD(c,t){c.fillStyle='#0a1730';c.fillRect(0,0,c.width,35);c.fillStyle='#c9a44c';c.fillRect(0,34,c.width,2);grText(c,t,12,23,14,'#fff','left');}
+function drawRoad(c,distance,type){
+ c.fillStyle=type==='diesel'?'#425b43':'#8b7953';c.fillRect(0,0,360,440);
+ for(var i=-1;i<9;i++){
+  var y=i*70+(distance*.8%70);
+  [20,340].forEach(function(x,j){
+   c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(x+3,y+5,13,8,0,0,7);c.fill();
+   c.fillStyle=(i+j)%2?'#315b48':'#587047';c.beginPath();c.arc(x,y,12,0,7);c.fill();
+   c.fillStyle='rgba(255,255,255,.15)';c.beginPath();c.arc(x-3,y-3,6,0,7);c.fill();
+  });
+ }
+ var g=c.createLinearGradient(42,0,318,0);g.addColorStop(0,'#252e3d');g.addColorStop(.5,'#3b4350');g.addColorStop(1,'#252e3d');
+ c.fillStyle=g;c.fillRect(42,0,276,440);
+ for(var k=-1;k<18;k++){
+  var yy=k*30+(distance%60);
+  c.fillStyle=k%2?'#eee6d2':'#b99548';
+  c.fillRect(40,yy,6,30);c.fillRect(314,yy,6,30);
+ }
+ c.fillStyle='rgba(255,255,255,.07)';
+ for(var n=0;n<25;n++){c.fillRect(50+(n*73%255),(n*47+distance)%440,2,4);}
+ c.fillStyle='#eee5ca';
+ for(var z=-80+(distance%80);z<440;z+=80){c.fillRect(133,z,4,39);c.fillRect(223,z,4,39);}
+}
+function drawTruckTop(c,x,y,scale,trailer){
+ c.save();c.translate(x,y);c.scale(scale,scale);
+ c.fillStyle='rgba(255,236,170,.08)';c.beginPath();c.moveTo(-15,-30);c.lineTo(-30,-85);c.lineTo(30,-85);c.lineTo(15,-30);c.closePath();c.fill();
+ c.fillStyle='rgba(0,0,0,.35)';grRect(c,-20,-28,46,trailer?105:77,8);c.fill();
+ c.fillStyle='#10141b';
+ [-36,8,27].concat(trailer?[53]:[]).forEach(function(yy){});
+ [-22,5,27].concat(trailer?[51]:[]).forEach(function(yy){c.fillRect(-25,yy,9,17);c.fillRect(16,yy,9,17);});
+ if(trailer){
+  c.fillStyle='#8e723d';c.fillRect(-4,34,8,12);
+  c.fillStyle='#9e7939';grRect(c,-19,41,38,30,4);c.fill();
+  c.fillStyle='#c9a44c';c.fillRect(-15,44,30,23);
+ }
+ var g=c.createLinearGradient(-19,0,19,0);g.addColorStop(0,'#8796a8');g.addColorStop(.45,'#f0f0e9');g.addColorStop(1,'#78889d');
+ c.fillStyle=g;grRect(c,-19,-5,38,43,10);c.fill();
+ c.fillStyle='#16375f';c.fillRect(-19,13,38,10);
+ grText(c,'AT',0,22,9,'#f0d796');
+ c.fillStyle='#c9a44c';grRect(c,-19,-31,38,24,5);c.fill();
+ c.fillStyle='#153450';grRect(c,-14,-27,28,10,2);c.fill();
+ c.fillStyle='#fff5cf';c.fillRect(-16,-32,8,3);c.fillRect(8,-32,8,3);
+ c.fillStyle='#d9635a';c.fillRect(-16,36,7,3);c.fillRect(9,36,7,3);
+ c.restore();
+}
+function drawRoadObject(c,x,y,type,time){
+ c.save();c.translate(x,y);
+ if(type==='fuel'){
+  var bob=Math.sin((time||0)*6+x)*2;c.translate(0,bob);
+  c.fillStyle='rgba(226,194,122,.22)';c.beginPath();c.arc(0,0,23,0,7);c.fill();
+  c.fillStyle='#f0cf79';c.beginPath();c.moveTo(0,-18);c.quadraticCurveTo(17,4,10,13);c.quadraticCurveTo(0,23,-10,13);c.quadraticCurveTo(-17,4,0,-18);c.fill();
+  c.fillStyle='#fff4cc';c.beginPath();c.ellipse(-4,6,3,6,-.3,0,7);c.fill();
+ }else if(type==='hole'){
+  c.fillStyle='#777266';c.beginPath();c.ellipse(0,0,29,17,.1,0,7);c.fill();
+  c.fillStyle='#111722';c.beginPath();c.ellipse(0,-1,24,12,.1,0,7);c.fill();
+  c.strokeStyle='#1c222b';c.lineWidth=2;c.beginPath();c.moveTo(-26,0);c.lineTo(-36,-7);c.moveTo(25,4);c.lineTo(35,10);c.stroke();
+ }else if(type==='cow'){
+  c.fillStyle='#252525';[[-20,-19],[12,-19],[-20,12],[12,12]].forEach(function(a){c.fillRect(a[0],a[1],8,9);});
+  c.fillStyle='#f1eee5';c.beginPath();c.ellipse(0,0,25,16,0,0,7);c.fill();
+  c.fillStyle='#373737';c.beginPath();c.ellipse(-8,-4,9,8,.3,0,7);c.fill();c.beginPath();c.ellipse(10,7,8,6,0,0,7);c.fill();
+  c.fillStyle='#f1eee5';grRect(c,19,-11,15,22,5);c.fill();c.fillStyle='#d6a49a';c.fillRect(29,-8,6,16);
+ }else if(type==='weigh'){
+  c.fillStyle='#c9a44c';c.fillRect(-43,-23,86,48);
+  c.fillStyle='#10213f';c.fillRect(-39,-18,78,38);
+  for(var i=-35;i<36;i+=14){c.fillStyle=i%4===0?'#fff':'#c9a44c';c.fillRect(i,-23,7,6);}
+  grText(c,'WEIGH',0,1,13,'#f0d796');grText(c,'BRIDGE',0,15,11,'#fff');
+ }else if(type==='shield'){
+  c.fillStyle='#5fb3d0';c.beginPath();c.moveTo(0,-20);c.lineTo(17,-12);c.lineTo(14,9);c.lineTo(0,21);c.lineTo(-14,9);c.lineTo(-17,-12);c.closePath();c.fill();
+  c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(-7,0);c.lineTo(-1,7);c.lineTo(9,-7);c.stroke();
+ }
+ c.restore();
+}
+function burst(a,x,y,color){for(var i=0;i<12;i++){var t=i/12*Math.PI*2,v=40+Math.random()*90;a.push({x:x,y:y,vx:Math.cos(t)*v,vy:Math.sin(t)*v,life:.55,max:.55,color:color,r:2+Math.random()*3});}}
+function updateParticles(a,dt){for(var i=a.length-1;i>=0;i--){var p=a[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)a.splice(i,1);}}
+function drawParticles(c,a){a.forEach(function(p){c.save();c.globalAlpha=Math.max(0,p.life/p.max);c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill();c.restore();});}
+function gameBlock(c,x,y,w,h,color){
+ c.fillStyle=color;grRect(c,x+1,y+1,w-2,h-2,3);c.fill();
+ c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x+3,y+3,w-6,3);
+ c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x+3,y+h-5,w-6,3);
+ c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1;c.beginPath();c.moveTo(x+4,y+7);c.lineTo(x+w-4,y+h-6);c.moveTo(x+w-4,y+7);c.lineTo(x+4,y+h-6);c.stroke();
+}
+function swipeGame(c,fn,tap){
+ var sx=0,sy=0,active=false;
+ c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;active=true;});
+ c.addEventListener('pointerup',function(e){
+  if(!active)return;active=false;
+  var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>24){if(Math.abs(dx)>Math.abs(dy))fn(dx>0?'right':'left');else fn(dy>0?'down':'up');}
+  else if(tap){var r=c.getBoundingClientRect();tap((e.clientX-r.left)/r.width*c.width,(e.clientY-r.top)/r.height*c.height);}
+ });
+ c.addEventListener('pointercancel',function(){active=false;});
+}
+
+
+// ---------- Six additional games ----------
+function convoyGame(body){
+ body.innerHTML=noteX('Swipe or tap a side to change lanes. Avoid potholes and weighbridges. Collect fuel and shields. The convoy gets faster as you go.');
+ var c=canvasX(body,440),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<div class="gamecontrols"><button class="btn" data-gmove="-1">Left</button><button class="btn" data-gmove="1">Right</button></div><button class="btn full" style="margin-top:8px" data-gfinish="1">End run and save score</button>');
+ var lanes=[90,180,270],lane=1,a=180,b=180,objs=[],spawn=.8,dist=0,time=0,lives=diffValue(4,3,2),fuel=0,shield=false,inv=0,parts=[],wobble=0;
+ G.move=function(d){if(!playing())return;lane=Math.max(0,Math.min(2,lane+d));gameSound('move');};
+ function draw(){
+  drawRoad(ctx,dist,'convoy');
+  objs.forEach(function(o){drawRoadObject(ctx,lanes[o.lane],o.y,o.type,time);});
+  ctx.save();if(wobble>0)ctx.translate(Math.sin(wobble*60)*4,0);
+  ctx.save();if(inv>0&&Math.floor(inv*10)%2)ctx.globalAlpha=.45;
+  drawTruckTop(ctx,b,414,.58,false);
+  drawTruckTop(ctx,a,337,.88,false);
+  if(shield){ctx.strokeStyle='#75d4ef';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a,337,29,45,0,0,7);ctx.stroke();}
+  ctx.restore();
+  drawTruckTop(ctx,a,337,.001,false);
+  ctx.restore();
+  drawParticles(ctx,parts);
+  drawHUD(ctx,'Lives '+lives+'   Fuel '+fuel+'   '+Math.floor(dist/20)+' m'+(shield?'   Shield':''));
+ }
+ G.step=function(dt){
+  time+=dt;
+  var speed=(150+Math.min(240,time*4))*diffValue(.78,1,1.25);
+  dist+=speed*dt;spawn-=dt;inv-=dt;wobble=Math.max(0,wobble-dt);
+  a+=(lanes[lane]-a)*Math.min(1,dt*13);b+=(a-b)*Math.min(1,dt*7);
+  if(spawn<=0){
+   var l=Math.floor(Math.random()*3),type=Math.random()<.55?'hole':'weigh';
+   objs.push({lane:l,y:-35,type:type});
+   var other=(l+1+Math.floor(Math.random()*2))%3;
+   if(time>8&&Math.random()<diffValue(.12,.35,.58))objs.push({lane:other,y:-35,type:'hole'});
+   var free=[0,1,2].filter(function(n){return !objs.some(function(o){return o.y===-35&&o.lane===n;});});
+   if(free.length)objs.push({lane:free[Math.floor(Math.random()*free.length)],y:-35,type:Math.random()<.13?'shield':'fuel'});
+   spawn=Math.max(diffValue(.72,.55,.43),1.15-time*.008);
+  }
+  objs.forEach(function(o){
+   o.y+=speed*dt;
+   if(!o.hit&&Math.abs(lanes[o.lane]-a)<43&&Math.abs(o.y-337)<34){
+    o.hit=true;
+    if(o.type==='fuel'){fuel++;burst(parts,a,330,'#e2c27a');gameSound('good');}
+    else if(o.type==='shield'){shield=true;burst(parts,a,330,'#75d4ef');gameSound('good');}
+    else if(shield){shield=false;inv=.6;burst(parts,a,330,'#75d4ef');gameSound('clear');}
+    else if(inv<=0){lives--;inv=1.3;wobble=.35;burst(parts,a,337,'#d9635a');gameSound('bad');}
+   }
+  });
+  objs=objs.filter(function(o){return !o.hit&&o.y<490;});updateParticles(parts,dt);
+  setGameScore((dist/18+fuel*20)*diffValue(1,1.25,1.6));draw();
+  if(lives<=0)finishGame('The convoy stopped after '+Math.floor(dist/20)+' metres.');
+ };
+ G.finish=function(){if(playing())finishGame('Convoy run saved.');};
+ swipeGame(c,function(d){if(d==='left')G.move(-1);if(d==='right')G.move(1);},function(x){G.move(x<180?-1:1);});
+ draw();loopGame(G.step);
+}
+
+function tetrisGame(body){
+ body.innerHTML=noteX('Fill a whole row to ship that cargo and clear space. Swipe sideways to move, tap to rotate, or swipe down to drop.');
+ var c=canvasX(body,440),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<div class="tetriscontrols"><button class="btn" data-gact="left" aria-label="Move left">←</button><button class="btn" data-gact="right" aria-label="Move right">→</button><button class="btn" data-gact="rotate">Rotate</button><button class="btn" data-gact="down">Down</button><button class="btn primary" data-gact="hard">Drop</button></div>');
+ var cols=8,rows=12,size=30,ox=12,oy=60;
+ var grid=Array.from({length:rows},function(){return Array(cols).fill(0);});
+ var shapes=[
+  [[0,0],[1,0],[2,0],[3,0]],
+  [[0,0],[1,0],[0,1],[1,1]],
+  [[1,0],[0,1],[1,1],[2,1]],
+  [[0,0],[0,1],[0,2],[1,2]],
+  [[1,0],[1,1],[1,2],[0,2]],
+  [[1,0],[2,0],[0,1],[1,1]],
+  [[0,0],[1,0],[1,1],[2,1]]
+ ];
+ var colors=[null,'#c9a44c','#4f91b8','#69a88b','#c97962','#8c83bd','#d2d6da','#c48d4d'];
+ if(gameLevel()==='hard')for(var r=10;r<12;r++)for(var j=0;j<cols;j++)if(j!==2&&j!==5&&j!==(r===10?6:1))grid[r][j]=2;
+ var bag=[],piece,next=take(),fall=0,points=0,lines=0,locks=0,parts=[],time=0;
+ function take(){if(!bag.length)bag=shuffleX([0,1,2,3,4,5,6]);return bag.pop();}
+ function spawn(){
+  var k=next;next=take();piece={cells:shapes[k].map(function(v){return v.slice();}),x:3,y:0,color:k+1};
+  fall=0;
+  if(!fits(piece.cells,piece.x,piece.y)){draw();finishGame('The hold is full. '+lines+' rows shipped.');return false;}
+  return true;
+ }
+ function fits(cells,x,y){return cells.every(function(v){var xx=x+v[0],yy=y+v[1];return xx>=0&&xx<cols&&yy>=0&&yy<rows&&!grid[yy][xx];});}
+ function ghost(){var y=piece.y;while(fits(piece.cells,piece.x,y+1))y++;return y;}
+ function lock(){
+  piece.cells.forEach(function(v){grid[piece.y+v[1]][piece.x+v[0]]=piece.color;});
+  var cleared=[];
+  grid.forEach(function(row,i){if(row.every(Boolean))cleared.push(i);});
+  if(cleared.length){
+   cleared.forEach(function(i){for(var k=0;k<cols;k+=2)burst(parts,ox+k*size,oy+i*size,colors[grid[i][k]]);});
+   grid=cleared.map(function(){return Array(cols).fill(0);}).concat(grid.filter(function(row,i){return cleared.indexOf(i)<0;}));
+   lines+=cleared.length;points+=[0,100,250,450,700][cleared.length]||700;gameSound('clear');
+  }else{points+=2;gameSound('drop');}
+  locks++;updateScore();spawn();
+ }
+ function updateScore(){setGameScore(points*diffValue(1,1.25,1.6));}
+ function act(a){
+  if(!playing()||!piece)return;
+  if(a==='left'||a==='right'){var dx=a==='left'?-1:1;if(fits(piece.cells,piece.x+dx,piece.y)){piece.x+=dx;gameSound('move');}}
+  if(a==='rotate'){
+   var max=Math.max.apply(null,piece.cells.map(function(v){return Math.max(v[0],v[1]);}));
+   var rot=piece.cells.map(function(v){return [max-v[1],v[0]];});
+   var minx=Math.min.apply(null,rot.map(function(v){return v[0];})),miny=Math.min.apply(null,rot.map(function(v){return v[1];}));
+   rot=rot.map(function(v){return [v[0]-minx,v[1]-miny];});
+   var kicks=[0,-1,1,-2,2];
+   for(var i=0;i<kicks.length;i++)if(fits(rot,piece.x+kicks[i],piece.y)){piece.cells=rot;piece.x+=kicks[i];gameSound('move');break;}
+  }
+  if(a==='down'){if(fits(piece.cells,piece.x,piece.y+1)){piece.y++;points+=1;fall=0;updateScore();}else lock();}
+  if(a==='hard'){var y=ghost();points+=(y-piece.y)*2;piece.y=y;lock();}
+  draw();
+ }
+ function draw(){
+  var g=ctx.createLinearGradient(0,0,360,0);g.addColorStop(0,'#0c2340');g.addColorStop(1,'#173c60');ctx.fillStyle=g;ctx.fillRect(0,0,360,440);
+  ctx.strokeStyle='rgba(130,180,220,.18)';ctx.lineWidth=2;
+  for(var w=0;w<12;w++){ctx.beginPath();for(var xx=255;xx<=360;xx+=10){var yy=190+w*22+Math.sin(xx/15+time*2+w)*3;if(xx===255)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.stroke();}
+  drawHUD(ctx,'Rows shipped '+lines+'   Cargo '+locks);
+  ctx.fillStyle='#071426';ctx.fillRect(ox-5,oy-5,cols*size+10,rows*size+13);
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+   ctx.fillStyle=(x+y)%2?'#0e2039':'#102640';ctx.fillRect(ox+x*size,oy+y*size,size-1,size-1);
+   if(grid[y][x])gameBlock(ctx,ox+x*size,oy+y*size,size,size,colors[grid[y][x]]);
+  }
+  ctx.fillStyle='#c9a44c';ctx.fillRect(ox-6,oy,4,rows*size+5);ctx.fillRect(ox+cols*size+2,oy,4,rows*size+5);ctx.fillRect(ox-6,oy+rows*size+2,cols*size+12,5);
+  if(piece){
+   var gy=ghost();
+   piece.cells.forEach(function(v){
+    ctx.strokeStyle='rgba(240,215,150,.65)';ctx.lineWidth=1.5;ctx.strokeRect(ox+(piece.x+v[0])*size+3,oy+(gy+v[1])*size+3,size-6,size-6);
+    gameBlock(ctx,ox+(piece.x+v[0])*size,oy+(piece.y+v[1])*size,size,size,colors[piece.color]);
+   });
+  }
+  grText(ctx,'NEXT',305,78,13,'#e2c27a');
+  shapes[next].forEach(function(v){gameBlock(ctx,266+v[0]*19,94+v[1]*19,19,19,colors[next+1]);});
+  grText(ctx,'HOLD',310,175,11,'#aac0d4');
+  drawParticles(ctx,parts);
+ }
+ G.act=act;
+ G.key=function(k){
+  var m={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'rotate',w:'rotate',W:'rotate',ArrowDown:'down',s:'down',S:'down',' ':'hard'};
+  if(m[k]){act(m[k]);return true;}return false;
+ };
+ G.help='Keyboard: Left and Right or A and D move. Up or W rotates. Down lowers. Space drops. P pauses.';
+ swipeGame(c,function(d){act(d==='down'?'hard':d==='up'?'rotate':d);},function(){act('rotate');});
+ spawn();draw();
+ G.step=function(dt){
+  time+=dt;fall+=dt;updateParticles(parts,dt);
+  var interval=Math.max(.18,diffValue(1.05,.72,.46)-lines*.025);
+  if(fall>=interval){fall=0;if(fits(piece.cells,piece.x,piece.y+1))piece.y++;else lock();}
+  if(G&&!G.ended)draw();
+ };
+ loopGame(G.step);
+}
+
+function traderGame(body){
+ body.innerHTML=noteX('Loading price history...');
+ var current=G;
+ var request=commodityData?Promise.resolve(commodityData):fetch('commodities.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('Price data unavailable');return r.json();}).then(function(d){commodityData=d;return d;});
+ request.then(function(d){
+  if(G!==current||!DATA||!body.isConnected)return;
+  start(d);
+ }).catch(function(){
+  if(G!==current)return;
+  body.innerHTML='<div class="warnbox">Price data could not be loaded.</div><button class="btn" data-game="trader">Try again</button>';
+ });
+ function start(d){
+  var markets=[];
+  (d.items||[]).forEach(function(item){
+   (item.prices||[]).forEach(function(p){
+    if(p.history&&p.history.length>=4&&!markets.some(function(m){return m.id===item.id;}))
+     markets.push({id:item.id,name:item.name,unit:p.unit,source:p.source,url:p.url,basis:p.basis,series:p.history.slice()});
+   });
+   if(!markets.some(function(m){return m.id===item.id;})){
+    var ps=(item.prices||[]).filter(function(p){return p.value>0;}).slice().sort(function(a,b){return a.date.localeCompare(b.date);});
+    if(ps.length>1&&ps[0].date!==ps[ps.length-1].date&&ps.every(function(p){return p.unit===ps[0].unit;}))
+     markets.push({id:item.id,name:item.name,unit:ps[0].unit,source:ps.map(function(p){return p.source;}).join(' and '),basis:ps[0].basis,series:ps.map(function(p){return {date:p.date,value:p.value};})});
+   }
+  });
+  if(!markets.length){body.innerHTML='<div class="warnbox">No price trends are available in this version.</div>';return;}
+  var pool=shuffleX(markets),mi=0,rounds=Math.min(diffValue(2,3,3),pool.length),cash=10000,units=0,index=1,round=0,fee=diffValue(0,.003,.008),message='Start with R 10,000 of play money. Buy when the price is lower and sell when it is higher.',trades=0;
+  var market;
+  function begin(){market=pool[mi++];index=1;message='New market. Only prices up to the current date are shown.';}
+  function price(){return market.series[index].value;}
+  function worth(){return cash+units*price();}
+  function money(n){return 'R '+Math.round(n).toLocaleString('en-ZA');}
+  function finish(){
+   if(units>0){cash+=units*price()*(1-fee);units=0;}
+   var profit=cash-10000;
+   setGameScore(Math.max(0,100+profit/10)*diffValue(1,1.25,1.6));
+   finishGame('Finished with '+money(cash)+' in play money. '+(profit>=0?'Profit ':'Loss ')+money(Math.abs(profit))+'.');
+  }
+  function act(a){
+   if(!G||G!==current||!playing())return;
+   var p=price();
+   if(a==='buy'){
+    var spend=Math.min(cash,2500);
+    if(spend<1){message='No play money left to buy more.';gameSound('bad');}
+    else{units+=spend*(1-fee)/p;cash-=spend;trades++;message='Bought with '+money(spend)+'.';gameSound('good');}
+   }else if(a==='sell'){
+    if(units<=0){message='You have no cargo to sell.';gameSound('bad');}
+    else{var got=units*p*(1-fee);cash+=got;units=0;trades++;message='Sold all cargo for '+money(got)+'.';gameSound('good');}
+   }else if(a==='next'){
+    if(index<market.series.length-1){index++;gameSound('move');var prev=market.series[index-1].value;message=price()>prev?'The price rose.':price()<prev?'The price fell.':'The price stayed the same.';}
+    else{
+     if(units>0){cash+=units*p*(1-fee);units=0;}
+     round++;
+     if(round>=rounds){finish();return;}
+     begin();
+    }
+   }
+   render();
+  }
+  function render(){
+   var p=price(),prev=market.series[index-1].value,change=(p-prev)/prev*100;
+   body.innerHTML='<div class="infobox"><b>Practice only. Fake money and fake trades.</b></div>'+
+   '<div class="tradergrid"><div><div class="traderhead"><h3>'+esc(market.name)+'</h3><span class="note">Market '+(round+1)+' of '+rounds+'</span></div><canvas class="gamecanvas traderchart" width="440" height="220" tabindex="0" aria-label="Historical price chart"></canvas>'+
+   '<div class="note">'+esc(market.series[index].date)+' | '+fmt(p,2)+' '+esc(market.unit)+' | <b class="'+(change>=0?'upprice':'downprice')+'">'+(change>=0?'▲ ':'▼ ')+fmt(Math.abs(change),1)+'%</b></div>'+
+   noteX('Source: '+market.source+'. '+(market.basis||''))+ '</div><div>'+
+   '<div class="tradevalues"><div><span>Cash</span><b>'+money(cash)+'</b></div><div><span>Cargo value</span><b>'+money(units*p)+'</b></div><div><span>Total</span><b>'+money(worth())+'</b></div></div>'+
+   '<p class="note" aria-live="polite">'+esc(message)+'</p><div class="gamecontrols"><button class="btn primary" data-gact="buy"'+(cash<1?' disabled':'')+'>Buy up to R 2,500</button><button class="btn" data-gact="sell"'+(units<=0?' disabled':'')+'>Sell all cargo</button></div>'+
+   '<button class="btn full" style="margin-top:10px" data-gact="next">'+(index<market.series.length-1?'Next price':round<rounds-1?'Next market':'Finish trading')+'</button>'+
+   noteX('Trading fee: '+fmt(fee*100,1)+'%. Remaining cargo is sold automatically at the end of each market.')+'</div></div>';
+   var c=body.querySelector('canvas'),ctx=c.getContext('2d'),shown=market.series.slice(0,index+1);
+   var valsP=shown.map(function(v){return v.value;}),lo=Math.min.apply(null,valsP),hi=Math.max.apply(null,valsP),pad=(hi-lo)*.15||hi*.03;
+   lo-=pad;hi+=pad;
+   ctx.fillStyle='#0a1730';ctx.fillRect(0,0,440,220);
+   for(var j=0;j<4;j++){var yy=20+j*55;ctx.strokeStyle='#243957';ctx.beginPath();ctx.moveTo(55,yy);ctx.lineTo(425,yy);ctx.stroke();grText(ctx,fmt(hi-(hi-lo)*j/3,0),49,yy+4,10,'#b8c4d5','right');}
+   function xy(i){return [62+i/Math.max(1,market.series.length-1)*355,185-(shown[i].value-lo)/(hi-lo)*165];}
+   ctx.beginPath();shown.forEach(function(v,i){var q=xy(i);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
+   ctx.strokeStyle='#e2c27a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();
+   var last=xy(shown.length-1);ctx.lineTo(last[0],190);ctx.lineTo(xy(0)[0],190);ctx.closePath();ctx.fillStyle='rgba(201,164,76,.14)';ctx.fill();
+   shown.forEach(function(v,i){var q=xy(i);ctx.fillStyle=i===shown.length-1?'#fff':'#c9a44c';ctx.beginPath();ctx.arc(q[0],q[1],i===shown.length-1?5:3,0,7);ctx.fill();});
+   grText(ctx,market.series[0].date.slice(0,7),62,211,11,'#b8c4d5','left');
+   grText(ctx,'Future prices hidden',425,211,11,'#b8c4d5','right');
+   setGameScore(Math.max(0,100+(worth()-10000)/10)*diffValue(1,1.25,1.6));
+  }
+  G.act=act;
+  G.key=function(k){var m={'1':'buy',b:'buy',B:'buy','2':'sell',s:'sell',S:'sell','3':'next',ArrowRight:'next',n:'next',N:'next'};if(m[k]){act(m[k]);return true;}return false;};
+  G.help='Keyboard: 1 or B buys, 2 or S sells, 3 or Right arrow shows the next price. P pauses.';
+  begin();render();
+ }
+}
+
+function memoryGame(body){
+ var pairs=shuffleX([
+ ['Copper','LME Grade A cathode, minimum 99.9935% Cu'],
+ ['Chrome ore','Chromium oxide, Cr2O3'],
+ ['Thermal coal','Heat value measured in kcal/kg'],
+ ['Spodumene','SC6 contains 6% lithium oxide'],
+ ['Acid grade fluorspar','At least 97% calcium fluoride'],
+ ['Gold','LBMA Good Delivery, minimum 99.5%'],
+ ['Iron ore','Benchmark grade 62% Fe'],
+ ['Urea','Fertiliser with 46% nitrogen'],
+ ['Manganese ore','Manganese content reported as % Mn']
+ ]).slice(0,diffValue(4,6,8));
+ var deck=[];
+ pairs.forEach(function(p,i){deck.push({pair:i,text:p[0],kind:'Commodity',open:false,done:false});deck.push({pair:i,text:p[1],kind:'Specification',open:false,done:false});});
+ deck=shuffleX(deck);
+ var opened=[],moves=0,matched=0,wait=0,elapsed=0,selected=0,limit=diffValue(0,120,90);
+ body.innerHTML=noteX('Turn over two cards. Match each commodity with its specification.')+'<div id="memoryinfo" class="note" aria-live="polite"></div><div class="memorygrid '+ (deck.length>12?'large':'') +'"></div>';
+ var grid=body.querySelector('.memorygrid');
+ function render(){
+  grid.innerHTML=deck.map(function(d,i){return '<button type="button" class="memorycard'+(d.open||d.done?' flipped':'')+(d.done?' matched':'')+(i===selected?' focusedcard':'')+'" data-gact="'+i+'" aria-label="'+(d.open||d.done?esc(d.kind+': '+d.text):'Hidden card '+(i+1))+'" '+(d.done?'disabled':'')+'><span class="memoryinner"><span class="memoryback">'+gameIcon('grade')+'</span><span class="memoryfront"><small>'+esc(d.kind)+'</small>'+esc(d.text)+'</span></span></button>';}).join('');
+  info();
+ }
+ function info(){var e=byId('memoryinfo');if(e)e.textContent='Pairs '+matched+' of '+pairs.length+' | Moves '+moves+(limit?' | '+Math.max(0,Math.ceil(limit-elapsed))+' seconds left':' | No time limit');}
+ function choose(i){
+  if(!playing()||i<0||i>=deck.length||deck[i].done||deck[i].open)return;
+  selected=i;
+  if(opened.length===2){
+   if(wait>0&&wait<.25)return;
+   opened.forEach(function(k){deck[k].open=false;});opened=[];wait=0;
+  }
+  deck[i].open=true;opened.push(i);gameSound('move');
+  if(opened.length===2){
+   moves++;
+   var a=deck[opened[0]],b=deck[opened[1]];
+   if(a.pair===b.pair){
+    a.done=b.done=true;matched++;opened=[];gameSound('good');
+    setGameScore(Math.max(0,matched*40-(moves-matched)*5)*diffValue(1,1.25,1.6));
+   }else{wait=1.05;gameSound('bad');}
+  }
+  render();
+  if(matched===pairs.length){setGameScore(Math.max(40,matched*40-(moves-matched)*5+Math.max(0,40-Math.floor(elapsed)))*diffValue(1,1.25,1.6));finishGame('All commodities matched in '+moves+' moves.');}
+ }
+ G.act=function(a){choose(Number(a));};
+ G.key=function(k){
+  var cols=innerWidth>=1024?4:innerWidth>=600?4:3;
+  var d={ArrowLeft:-1,a:-1,A:-1,ArrowRight:1,d:1,D:1,ArrowUp:-cols,w:-cols,W:-cols,ArrowDown:cols,s:cols,S:cols}[k];
+  if(d){selected=Math.max(0,Math.min(deck.length-1,selected+d));var el=grid.children[selected];if(el)el.focus({preventScroll:true});Array.prototype.forEach.call(grid.children,function(x,i){x.classList.toggle('focusedcard',i===selected);});return true;}
+  if(k==='Enter'||k===' '){choose(selected);return true;}
+  return false;
+ };
+ G.help='Keyboard: Arrow keys or W, A, S and D choose a card. Enter or Space turns it over. P pauses.';
+ G.step=function(dt){
+  elapsed+=dt;
+  if(wait>0){wait-=dt;if(wait<=0){opened.forEach(function(k){deck[k].open=false;});opened=[];render();}}
+  info();
+  if(limit&&elapsed>=limit)finishGame('Time is up. You matched '+matched+' of '+pairs.length+' pairs.');
+ };
+ render();loopGame(G.step);
+}
+
+function tycoonGame(body){
+ body.innerHTML=noteX('Assign waiting ships to an empty berth, then send trucks to unload. Do not let the ship queue overflow.');
+ var c=canvasX(body,360),ctx=c.getContext('2d');
+ body.insertAdjacentHTML('beforeend','<div id="tycooncontrols"></div>');
+ var controls=byId('tycooncontrols');
+ var berthCount=diffValue(3,3,2),cargo=['Coal','Chrome','Iron ore','Maize','Copper'];
+ var berths=Array.from({length:berthCount},function(){return null;});
+ var queue=[],time=0,arrival=1,truckWait=0,trucks=[],cash=120,served=0,lost=0,selected=0,duration=75,parts=[],upgrade=0,capacity=diffValue(6,5,4);
+ function ship(){var type=Math.floor(Math.random()*cargo.length);return {cargo:cargo[type],amount:2+Math.floor(Math.random()*3),progress:0,id:Math.random()};}
+ queue.push(ship(),ship());
+ function drawShip(s,x,y,scale){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale||1,scale||1);
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(3,12,46,12,0,0,7);ctx.fill();
+  ctx.fillStyle='#13233c';ctx.beginPath();ctx.moveTo(-46,-5);ctx.lineTo(47,-5);ctx.lineTo(34,14);ctx.lineTo(-33,14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c9a44c';ctx.fillRect(-43,-6,86,5);
+  ctx.fillStyle='#e8e5d9';ctx.fillRect(-35,-28,19,23);ctx.fillStyle='#24486c';ctx.fillRect(-32,-24,12,6);
+  ctx.fillStyle='#b65d4d';ctx.fillRect(-30,-36,7,9);
+  for(var i=0;i<Math.min(4,s.amount);i++){ctx.fillStyle=['#c9a44c','#6e9eb5','#82a77f','#bd7963'][i];grRect(ctx,-12+(i%2)*25,-22+Math.floor(i/2)*8,22,10,2);ctx.fill();}
+  ctx.restore();
+ }
+ function berthY(i){return 100+i*(berthCount===3?85:120);}
+ function draw(){
+  ctx.fillStyle='#164b70';ctx.fillRect(0,0,360,360);
+  ctx.strokeStyle='rgba(180,220,240,.2)';ctx.lineWidth=2;
+  for(var j=0;j<24;j++){var x=(j*67+time*12)%380-10,y=45+(j*39%300);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+16,y);ctx.stroke();}
+  ctx.fillStyle='#b5aa90';ctx.fillRect(215,36,145,324);
+  ctx.fillStyle='#c9a44c';ctx.fillRect(211,36,7,324);
+  ctx.fillStyle='#4b5563';ctx.fillRect(301,36,59,324);
+  ctx.fillStyle='#e5dcc3';for(var y=40+(time*20%40);y<360;y+=40)ctx.fillRect(329,y,3,18);
+  berths.forEach(function(b,i){
+   var yy=berthY(i);
+   ctx.fillStyle='#827b6b';ctx.fillRect(170,yy+22,60,12);
+   ctx.strokeStyle='#e2c27a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(235,yy+22);ctx.lineTo(235,yy-35);ctx.lineTo(160,yy-35);ctx.lineTo(160,yy-15);ctx.stroke();
+   ctx.fillStyle='#e2c27a';ctx.fillRect(228,yy-40,15,8);
+   if(b){
+    b.x+=(157-b.x)*.08;
+    drawShip(b,b.x,yy+Math.sin(time*2+i)*2,.9);
+    ctx.fillStyle='#0a1730';ctx.fillRect(224,yy+3,69,10);
+    ctx.fillStyle='#70b58c';ctx.fillRect(224,yy+3,69*Math.min(1,b.progress),10);
+    grText(ctx,b.cargo,258,yy-15,11,'#10213f');
+    grText(ctx,b.amount+' loads',258,yy-3,10,'#10213f');
+   }else grText(ctx,'Berth '+(i+1),258,yy,12,'#10213f');
+  });
+  queue.forEach(function(q,i){
+   var qx=48+(i%1)*10,qy=70+i*47;
+   ctx.save();if(i===selected){ctx.strokeStyle='#f0d796';ctx.lineWidth=2;grRect(ctx,8,qy-23,87,43,7);ctx.stroke();}ctx.restore();
+   drawShip(q,51,qy+Math.sin(time*3+i)*2,.72);
+  });
+  trucks.forEach(function(t){
+   var tx=245+Math.min(1,t.t)*85,ty=t.y+(360-t.y)*Math.max(0,t.t-.2)/.8;
+   ctx.fillStyle='#10213f';ctx.fillRect(tx-12,ty-8,24,15);ctx.fillStyle='#c9a44c';ctx.fillRect(tx-12,ty+4,24,8);
+   ctx.fillStyle='#111';ctx.fillRect(tx-15,ty-5,3,7);ctx.fillRect(tx+12,ty-5,3,7);
+  });
+  drawParticles(ctx,parts);
+  drawHUD(ctx,'Cash R '+cash+'   Ships '+served+'   '+Math.max(0,Math.ceil(duration-time))+'s');
+ }
+ var lastUI='';
+ function ui(force){
+  var sig=[queue.map(function(q){return q.id;}).join(','),berths.map(function(b){return b?b.id+':'+b.amount:'-';}).join(','),selected,cash>=150&&upgrade<3,lost,upgrade].join('|');
+  if(!force&&sig===lastUI)return;lastUI=sig;
+  controls.innerHTML='<div class="note">Waiting ships: '+queue.length+' of '+capacity+' | Lost ships: '+lost+' of '+diffValue(4,3,2)+'</div>'+
+  '<div class="shipqueue">'+(queue.length?queue.map(function(q,i){return '<button class="btn small '+(i===selected?'primary':'')+'" data-gact="q'+i+'">'+(i+1)+'. '+esc(q.cargo)+' ('+q.amount+')</button>';}).join(''):'<span class="note">No ships waiting.</span>')+'</div>'+
+  '<div class="berthbuttons">'+berths.map(function(b,i){return '<button class="btn '+(b?'':'primary')+'" data-gact="b'+i+'">Berth '+(i+1)+'<br><small>'+(b?esc(b.cargo)+': '+b.amount+' left':'Free')+'</small></button>';}).join('')+'</div>'+
+  '<button class="btn full" data-gact="dispatch">Send trucks to all berths</button>'+
+  '<button class="btn full" style="margin-top:8px" data-gact="upgrade"'+(cash<150||upgrade>=3?' disabled':'')+'>'+(upgrade>=3?'Truck fleet fully upgraded':'Upgrade trucks for R 150 ('+upgrade+' of 3)')+'</button>';
+ }
+ function act(a){
+  if(!playing())return;
+  if(a.charAt(0)==='q'){var qi=Number(a.slice(1));if(queue[qi]){selected=qi;gameSound('move');}}
+  else if(a.charAt(0)==='b'){
+   var bi=Number(a.slice(1));
+   if(bi>=0&&bi<berths.length){
+    if(!berths[bi]){
+     if(queue.length){var s=queue.splice(Math.min(selected,queue.length-1),1)[0];s.x=70;berths[bi]=s;selected=0;gameSound('drop');}
+    }else dispatch(bi);
+   }
+  }else if(a==='dispatch')berths.forEach(function(b,i){if(b)dispatch(i);});
+  else if(a==='upgrade'&&cash>=150&&upgrade<3){cash-=150;upgrade++;gameSound('good');}
+  ui(true);draw();
+ }
+ function dispatch(i){
+  var b=berths[i];if(!b)return;
+  if(b.dispatching)return;
+  b.dispatching=true;b.progress=0;gameSound('move');
+ }
+ function updateScore(){setGameScore((served*40+Math.max(0,cash-120)+upgrade*30)*diffValue(1,1.25,1.6));}
+ G.act=act;
+ G.key=function(k){
+  if(/^[1-3]$/.test(k)){act('b'+(Number(k)-1));return true;}
+  if(k==='ArrowUp'||k==='ArrowLeft'||k==='w'||k==='a'){if(queue.length)selected=(selected-1+queue.length)%queue.length;ui(true);return true;}
+  if(k==='ArrowDown'||k==='ArrowRight'||k==='s'||k==='d'){if(queue.length)selected=(selected+1)%queue.length;ui(true);return true;}
+  if(k===' '||k==='Enter'){act('dispatch');return true;}
+  if(k==='u'||k==='U'){act('upgrade');return true;}
+  return false;
+ };
+ G.help='Keyboard: Arrow keys choose a ship. 1, 2 and 3 assign or unload a berth. Space sends trucks. U upgrades. P pauses.';
+ c.addEventListener('pointerup',function(e){
+  var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*360,y=(e.clientY-r.top)/r.height*360;
+  if(x<98){var i=Math.round((y-70)/47);if(queue[i])act('q'+i);}
+  else{var best=0;berths.forEach(function(b,i){if(Math.abs(berthY(i)-y)<Math.abs(berthY(best)-y))best=i;});act('b'+best);}
+ });
+ G.step=function(dt){
+  time+=dt;arrival-=dt;
+  if(arrival<=0){
+   if(queue.length>=capacity){lost++;queue.shift();selected=0;gameSound('bad');}
+   queue.push(ship());arrival=Math.max(2.8,diffValue(7,5.5,4.5)-time*.025);
+  }
+  berths.forEach(function(b,i){
+   if(!b||!b.dispatching)return;
+   b.progress+=dt*(.65+upgrade*.3)*diffValue(1.15,1,.85);
+   if(b.progress>=1){
+    b.amount--;cash+=20;trucks.push({y:berthY(i),t:0});b.progress=0;b.dispatching=false;
+    if(b.amount<=0){served++;cash+=40;burst(parts,157,berthY(i),'#e2c27a');berths[i]=null;gameSound('good');}
+   }
+  });
+  trucks.forEach(function(t){t.t+=dt*.8;});trucks=trucks.filter(function(t){return t.t<1;});
+  updateParticles(parts,dt);updateScore();ui(false);draw();
+  if(lost>=diffValue(4,3,2))finishGame('The port queue became too long. '+served+' ships completed.');
+  else if(time>=duration)finishGame('Shift finished. '+served+' ships completed.');
+ };
+ ui(true);draw();loopGame(G.step);
+}
+
+function chainGame(body){
+ var steps=[
+ ['NCNDA','Sign the mutual NCNDA','Protect confidential information before sharing names, prices or documents.'],
+ ['LOI','Letter of intent','After the NCNDA, the buyer records its interest and proposed purchase.'],
+ ['ICPO','Irrevocable corporate purchase order','The buyer submits its formal purchase order for the agreed specification and quantity.'],
+ ['SPA','Sale and purchase agreement','Zeyad and the authorised parties confirm the contract. Any offer to the buyer also needs a signed written mandate.'],
+ ['LC','Irrevocable letter of credit at sight','Verify the LC with the company bank. It must be payable at sight to AFRI-TITAN RESOURCES (PTY) LTD.'],
+ ['SGS','SGS or Bureau Veritas inspection','After the LC is verified, use SGS or Bureau Veritas to inspect the cargo before shipment.']
+ ];
+ var round=0,total=0,order=[],mistakes=0,roundMistakes=0,selected=0,locked=false;
+ function deal(){
+  order=[];roundMistakes=0;locked=false;
+  var available=shuffleX(steps.map(function(s,i){return i;}));
+  selected=0;
+  body.innerHTML='<div class="chainhead">'+gameIcon('chain')+'<div><b>Deal '+(round+1)+' of '+diffValue(1,2,3)+'</b><div class="note">Tap the steps in the correct order. NCNDA always comes first.</div></div></div>'+
+  '<ol class="chainordered" id="chainordered"></ol><div class="chainoptions" id="chainoptions"></div><div id="chainfeedback" aria-live="polite"></div>';
+  body._available=available;
+  if(gameLevel()==='hard'){
+   body.querySelector('#chainoptions').insertAdjacentHTML('beforeend','');
+  }
+  render();
+ }
+ function render(){
+  var list=byId('chainordered'),opts=byId('chainoptions');if(!list||!opts)return;
+  list.innerHTML=steps.map(function(s,i){return '<li class="'+(i<order.length?'complete':'')+'">'+(i<order.length?'<b>'+esc(steps[order[i]][0])+'</b> '+esc(steps[order[i]][1]):'<span>Step '+(i+1)+'</span>')+'</li>';}).join('');
+  var av=body._available;
+  if(round===0&&gameLevel()==='easy'&&av.length){
+   // Easy mode highlights no answer, but leaves the same ordering task.
+  }
+  opts.innerHTML=av.map(function(i,j){return '<button class="btn chaincard" data-gact="'+i+'"><span class="chainkey">'+(j+1)+'</span><b>'+esc(steps[i][0])+'</b><small>'+esc(steps[i][1])+'</small></button>';}).join('');
+  if(gameLevel()==='hard'&&!locked){
+   opts.insertAdjacentHTML('beforeend','<button class="btn chaincard decoy" data-gact="fee"><span class="chainkey">7</span><b>Upfront fee</b><small>Pay a release fee</small></button>');
+  }
+ }
+ function choose(a){
+  if(!playing()||locked)return;
+  var fb=byId('chainfeedback');
+  if(a==='fee'){
+   mistakes++;roundMistakes++;gameSound('bad');
+   fb.innerHTML='<div class="warnbox">Stop. AFRI TITAN never pays or requests upfront fees. This is not part of the deal chain.</div>';return;
+  }
+  var i=Number(a),av=body._available;
+  if(av.indexOf(i)<0)return;
+  if(i===order.length){
+   order.push(i);body._available=av.filter(function(x){return x!==i;});gameSound('good');
+   fb.innerHTML='<div class="infobox"><b>'+esc(steps[i][0])+':</b> '+esc(steps[i][2])+'</div>';
+   if(order.length===steps.length){
+    locked=true;
+    total+=Math.round(Math.max(40,200-roundMistakes*25)*diffValue(1,1.25,1.6));setGameScore(total);
+    render();
+    fb.innerHTML='<div class="infobox"><b>Deal chain complete.</b> NCNDA first, verified letter of credit at sight, and inspection by SGS or Bureau Veritas only.</div><button class="btn primary full" data-gact="next">'+(round+1>=diffValue(1,2,3)?'Finish':'Next deal')+'</button>';
+    return;
+   }
+  }else{
+   mistakes++;roundMistakes++;gameSound('bad');
+   var hint=order.length===0?'The first step must be the mutual NCNDA.':gameLevel()==='easy'?'Next comes: '+steps[order.length][1]+'.':'Not yet. Think about which document or check must happen before '+steps[i][0]+'.';
+   fb.innerHTML='<div class="warnbox">'+esc(hint)+'</div>';
+  }
+  render();
+ }
+ G.act=function(a){
+  if(a==='next'){
+   if(!playing()||!locked)return;
+   round++;
+   if(round>=diffValue(1,2,3)){finishGame('You completed the deal process with '+mistakes+' mistake'+(mistakes===1?'':'s')+'.');return;}
+   deal();return;
+  }
+  choose(a);
+ };
+ G.key=function(k){
+  if(locked&&(k==='Enter'||k===' ')){G.act('next');return true;}
+  var cards=Array.prototype.slice.call(body.querySelectorAll('[data-gact]'));
+  if(/^[1-7]$/.test(k)){var el=cards[Number(k)-1];if(el)G.act(el.getAttribute('data-gact'));return true;}
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s'].indexOf(k)>=0){
+   if(!cards.length)return true;
+   var delta=k==='ArrowLeft'||k==='ArrowUp'||k==='a'||k==='w'?-1:1;
+   selected=(selected+delta+cards.length)%cards.length;cards[selected].focus();return true;
+  }
+  if(k==='Enter'&&document.activeElement&&document.activeElement.matches('.chaincard')){G.act(document.activeElement.getAttribute('data-gact'));return true;}
+  return false;
+ };
+ G.help='Keyboard: Press 1 to 6 to choose a step, or use arrows and Enter. P pauses.';
+ deal();
+}
+
+document.addEventListener('click',function(ev){
+ if(!DATA||currentTab!=='games')return;
+ var t=ev.target;
+ if(t.closest('[data-gamemute]')){
+  var muted=!gameMuted();
+  try{localStorage.setItem('afriTitanGamesMuted:'+ME,muted?'1':'0');}catch(e){}
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gamemute]'),function(b){
+   b.textContent=muted?'Sound off':'Sound on';b.setAttribute('aria-pressed',muted?'true':'false');
+  });
+  if(!muted)gameSound('good');
+  return;
+ }
+ var level=t.closest('[data-glevel]');
+ if(level){
+  try{localStorage.setItem('afriTitanGameLevel:'+ME,level.getAttribute('data-glevel'));}catch(e){}
+  renderGames();return;
+ }
+ if(t.closest('[data-dailygame]')){
+  var ch=dailyChallenge(G&&G.daily?G.day:todayStr());
+  pendingDaily=true;startGame(ch.id);pendingDaily=false;window.scrollTo(0,0);return;
+ }
+ if(t.closest('[data-gfinish]')){if(G&&G.finish)G.finish();return;}
+ var a=t.closest('[data-gact]');
+ if(a&&G&&G.act&&!a.disabled)G.act(a.getAttribute('data-gact'));
+});
+window.addEventListener('keydown',function(ev){
+ if(!DATA||currentTab!=='games'||!G||byId('channelpanel'))return;
+ if(/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+ var k=ev.key;
+ if(k==='p'||k==='P'){
+  ev.preventDefault();ev.stopImmediatePropagation();
+  if(ev.repeat)return;
+  if(G.paused)resumeGame();else pauseGame();return;
+ }
+ if(G.ended)return;
+ if(G.key){
+  if(ev.repeat&&!(G.id==='tetris'&&(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowDown'))){
+   ev.stopImmediatePropagation();return;
+  }
+  // Let native buttons activate when focused, except memory cards and canvas controls.
+  var handled=G.key(k);
+  if(handled){ev.preventDefault();ev.stopImmediatePropagation();}
+  return;
+ }
+ if(G.id==='loader'&&(k==='Enter'||k==='k'||k==='K')&&!ev.target.closest('button')){
+  ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat&&G.keep)G.keep();
+ }
+ if(!isDesktop()){
+  // Support attached keyboards on smaller screens too.
+  var wasd={w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[k.toLowerCase()];
+  if(wasd){
+   if(G.move&&wasd[0])G.move(wasd[0]);
+   if(G.dir)G.dir(wasd[0],wasd[1]);
+   ev.preventDefault();ev.stopImmediatePropagation();
+  }else if(/^[1-9]$/.test(k)&&G.answer){
+   var b=document.querySelectorAll('#gamebody [data-answer]')[Number(k)-1];
+   if(b&&!b.disabled)b.click();
+   ev.preventDefault();ev.stopImmediatePropagation();
+  }
+ }
+},true);
 
 // ---------- Laptop controls ----------
 var desktopWidth=window.matchMedia('(min-width:1024px)');
@@ -4046,7 +4940,7 @@ function decorateDesktop(){
  var old=document.querySelector('#desktopgamehelp');
  if(old)old.remove();
  if(desk&&games&&G){
-  var help=G.move?'Keyboard: Left and Right arrows or A and D change lanes. P pauses or resumes.':
+  var help=G.help?G.help:G.move?'Keyboard: Left and Right arrows or A and D change lanes. P pauses or resumes.':
    G.drop?'Keyboard: Space drops a load. P pauses or resumes.':
    G.dir?'Keyboard: Arrow keys or W, A, S and D move the truck. P pauses or resumes.':
    'Keyboard: Press 1, 2, 3 or 4 to choose an answer, then Tab to Next question. P pauses or resumes.';
