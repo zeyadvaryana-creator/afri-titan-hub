@@ -818,8 +818,10 @@ function renderHubToolbar(){
 }
 
 
+
+
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-system": "2ef2b78b6b84"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-system": "2ef2b78b6b84"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -865,6 +867,7 @@ PRICE_FIELDS:{enumerable:true,configurable:true,get:function(){try{return PRICE_
 PROFILE_FIELDS:{enumerable:true,configurable:true,get:function(){try{return PROFILE_FIELDS;}catch(e){return undefined;}},set:function(v){PROFILE_FIELDS=v;}},
 PROFILE_KEY:{enumerable:true,configurable:true,get:function(){try{return PROFILE_KEY;}catch(e){return undefined;}},set:function(v){PROFILE_KEY=v;}},
 QUIZ_X:{enumerable:true,configurable:true,get:function(){try{return QUIZ_X;}catch(e){return undefined;}},set:function(v){QUIZ_X=v;}},
+Q_FREE:{enumerable:true,configurable:true,get:function(){try{return Q_FREE;}catch(e){return undefined;}},set:function(v){Q_FREE=v;}},
 SCAM_X:{enumerable:true,configurable:true,get:function(){try{return SCAM_X;}catch(e){return undefined;}},set:function(v){SCAM_X=v;}},
 SERVICES:{enumerable:true,configurable:true,get:function(){try{return SERVICES;}catch(e){return undefined;}},set:function(v){SERVICES=v;}},
 SESSION:{enumerable:true,configurable:true,get:function(){try{return SESSION;}catch(e){return undefined;}},set:function(v){SESSION=v;}},
@@ -1011,20 +1014,32 @@ hubApplyDisplay:{enumerable:true,configurable:true,get:function(){try{return hub
 hubApplyingRemote:{enumerable:true,configurable:true,get:function(){try{return hubApplyingRemote;}catch(e){return undefined;}},set:function(v){hubApplyingRemote=v;}},
 hubBaseOpener:{enumerable:true,configurable:true,get:function(){try{return hubBaseOpener;}catch(e){return undefined;}},set:function(v){hubBaseOpener=v;}},
 hubBlock:{enumerable:true,configurable:true,get:function(){try{return hubBlock;}catch(e){return undefined;}},set:function(v){hubBlock=v;}},
+hubCoreCompact:{enumerable:true,configurable:true,get:function(){try{return hubCoreCompact;}catch(e){return undefined;}},set:function(v){hubCoreCompact=v;}},
+hubCountry:{enumerable:true,configurable:true,get:function(){try{return hubCountry;}catch(e){return undefined;}},set:function(v){hubCountry=v;}},
+hubCountryCodes:{enumerable:true,configurable:true,get:function(){try{return hubCountryCodes;}catch(e){return undefined;}},set:function(v){hubCountryCodes=v;}},
+hubCountryNames:{enumerable:true,configurable:true,get:function(){try{return hubCountryNames;}catch(e){return undefined;}},set:function(v){hubCountryNames=v;}},
 hubDisplayPrefs:{enumerable:true,configurable:true,get:function(){try{return hubDisplayPrefs;}catch(e){return undefined;}},set:function(v){hubDisplayPrefs=v;}},
 hubDraft:{enumerable:true,configurable:true,get:function(){try{return hubDraft;}catch(e){return undefined;}},set:function(v){hubDraft=v;}},
+hubDupCount:{enumerable:true,configurable:true,get:function(){try{return hubDupCount;}catch(e){return undefined;}},set:function(v){hubDupCount=v;}},
+hubDupData:{enumerable:true,configurable:true,get:function(){try{return hubDupData;}catch(e){return undefined;}},set:function(v){hubDupData=v;}},
+hubDupIndex:{enumerable:true,configurable:true,get:function(){try{return hubDupIndex;}catch(e){return undefined;}},set:function(v){hubDupIndex=v;}},
+hubDuplicateCount:{enumerable:true,configurable:true,get:function(){try{return hubDuplicateCount;}catch(e){return undefined;}},set:function(v){hubDuplicateCount=v;}},
 hubEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubEndpoint;}catch(e){return undefined;}},set:function(v){hubEndpoint=v;}},
+hubFlag:{enumerable:true,configurable:true,get:function(){try{return hubFlag;}catch(e){return undefined;}},set:function(v){hubFlag=v;}},
 hubFollow:{enumerable:true,configurable:true,get:function(){try{return hubFollow;}catch(e){return undefined;}},set:function(v){hubFollow=v;}},
 hubHash:{enumerable:true,configurable:true,get:function(){try{return hubHash;}catch(e){return undefined;}},set:function(v){hubHash=v;}},
 hubHook:{enumerable:true,configurable:true,get:function(){try{return hubHook;}catch(e){return undefined;}},set:function(v){hubHook=v;}},
 hubId:{enumerable:true,configurable:true,get:function(){try{return hubId;}catch(e){return undefined;}},set:function(v){hubId=v;}},
 hubLeadContext:{enumerable:true,configurable:true,get:function(){try{return hubLeadContext;}catch(e){return undefined;}},set:function(v){hubLeadContext=v;}},
 hubModal:{enumerable:true,configurable:true,get:function(){try{return hubModal;}catch(e){return undefined;}},set:function(v){hubModal=v;}},
+hubNewLeadTimer:{enumerable:true,configurable:true,get:function(){try{return hubNewLeadTimer;}catch(e){return undefined;}},set:function(v){hubNewLeadTimer=v;}},
+hubOpenSearchTab:{enumerable:true,configurable:true,get:function(){try{return hubOpenSearchTab;}catch(e){return undefined;}},set:function(v){hubOpenSearchTab=v;}},
 hubPublicEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubPublicEndpoint;}catch(e){return undefined;}},set:function(v){hubPublicEndpoint=v;}},
 hubRememberPassword:{enumerable:true,configurable:true,get:function(){try{return hubRememberPassword;}catch(e){return undefined;}},set:function(v){hubRememberPassword=v;}},
 hubSafeUrl:{enumerable:true,configurable:true,get:function(){try{return hubSafeUrl;}catch(e){return undefined;}},set:function(v){hubSafeUrl=v;}},
 hubScore:{enumerable:true,configurable:true,get:function(){try{return hubScore;}catch(e){return undefined;}},set:function(v){hubScore=v;}},
 hubSections:{enumerable:true,configurable:true,get:function(){try{return hubSections;}catch(e){return undefined;}},set:function(v){hubSections=v;}},
+hubSize:{enumerable:true,configurable:true,get:function(){try{return hubSize;}catch(e){return undefined;}},set:function(v){hubSize=v;}},
 hubSortLeads:{enumerable:true,configurable:true,get:function(){try{return hubSortLeads;}catch(e){return undefined;}},set:function(v){hubSortLeads=v;}},
 hubSplitMessage:{enumerable:true,configurable:true,get:function(){try{return hubSplitMessage;}catch(e){return undefined;}},set:function(v){hubSplitMessage=v;}},
 hubStarted:{enumerable:true,configurable:true,get:function(){try{return hubStarted;}catch(e){return undefined;}},set:function(v){hubStarted=v;}},
@@ -1032,6 +1047,7 @@ hubSyncKnown:{enumerable:true,configurable:true,get:function(){try{return hubSyn
 hubTime:{enumerable:true,configurable:true,get:function(){try{return hubTime;}catch(e){return undefined;}},set:function(v){hubTime=v;}},
 hubValidSyncUrl:{enumerable:true,configurable:true,get:function(){try{return hubValidSyncUrl;}catch(e){return undefined;}},set:function(v){hubValidSyncUrl=v;}},
 hubValue:{enumerable:true,configurable:true,get:function(){try{return hubValue;}catch(e){return undefined;}},set:function(v){hubValue=v;}},
+hubVerified:{enumerable:true,configurable:true,get:function(){try{return hubVerified;}catch(e){return undefined;}},set:function(v){hubVerified=v;}},
 hubWarm:{enumerable:true,configurable:true,get:function(){try{return hubWarm;}catch(e){return undefined;}},set:function(v){hubWarm=v;}},
 icsDate:{enumerable:true,configurable:true,get:function(){try{return icsDate;}catch(e){return undefined;}},set:function(v){icsDate=v;}},
 icsEscape:{enumerable:true,configurable:true,get:function(){try{return icsEscape;}catch(e){return undefined;}},set:function(v){icsEscape=v;}},
@@ -1129,6 +1145,10 @@ preserveView:{enumerable:true,configurable:true,get:function(){try{return preser
 profileCheck:{enumerable:true,configurable:true,get:function(){try{return profileCheck;}catch(e){return undefined;}},set:function(v){profileCheck=v;}},
 progressX:{enumerable:true,configurable:true,get:function(){try{return progressX;}catch(e){return undefined;}},set:function(v){progressX=v;}},
 pwField:{enumerable:true,configurable:true,get:function(){try{return pwField;}catch(e){return undefined;}},set:function(v){pwField=v;}},
+qCompany:{enumerable:true,configurable:true,get:function(){try{return qCompany;}catch(e){return undefined;}},set:function(v){qCompany=v;}},
+qDomain:{enumerable:true,configurable:true,get:function(){try{return qDomain;}catch(e){return undefined;}},set:function(v){qDomain=v;}},
+qKeysBasic:{enumerable:true,configurable:true,get:function(){try{return qKeysBasic;}catch(e){return undefined;}},set:function(v){qKeysBasic=v;}},
+qPhone:{enumerable:true,configurable:true,get:function(){try{return qPhone;}catch(e){return undefined;}},set:function(v){qPhone=v;}},
 questionGame:{enumerable:true,configurable:true,get:function(){try{return questionGame;}catch(e){return undefined;}},set:function(v){questionGame=v;}},
 randX:{enumerable:true,configurable:true,get:function(){try{return randX;}catch(e){return undefined;}},set:function(v){randX=v;}},
 readX:{enumerable:true,configurable:true,get:function(){try{return readX;}catch(e){return undefined;}},set:function(v){readX=v;}},
@@ -1282,6 +1302,156 @@ onHub('leadRestriction',function(l,act){
  if(l.held&&(l.vetting==='DROPPED'||l.vetting==='PROBABLY OK'))return 'Held: '+(l.holdReason||'Wait until this lead is vetted.');
  return '';
 });
+
+/* CORE COUNTRIES START */
+var hubCoreCompact={"c":{"AW":["Aruba","America/Aruba",["America/Aruba"],12.5,-69.97,""],"AF":["Afghanistan","Asia/Kabul",["Asia/Kabul"],34.52,69.2,"93"],"AO":["Angola","Africa/Luanda",["Africa/Luanda"],-8.8,13.23,"244"],"AI":["Anguilla","America/Anguilla",["America/Anguilla"],18.2,-63.07,""],"AX":["Åland Islands","Europe/Mariehamn",["Europe/Mariehamn"],60.1,19.95,""],"AL":["Albania","Europe/Tirane",["Europe/Tirane"],41.33,19.83,"355"],"AD":["Andorra","Europe/Andorra",["Europe/Andorra"],42.5,1.52,""],"AE":["United Arab Emirates","Asia/Dubai",["Asia/Dubai"],25.3,55.3,"971"],"AR":["Argentina","America/Argentina/Buenos_Aires",["America/Argentina/Buenos_Aires","America/Argentina/Cordoba","America/Argentina/Salta","America/Argentina/Jujuy","America/Argentina/Tucuman","America/Argentina/Catamarca","America/Argentina/La_Rioja","America/Argentina/San_Juan"],-34.6,-58.45,"54"],"AM":["Armenia","Asia/Yerevan",["Asia/Yerevan"],40.18,44.5,"374"],"AS":["American Samoa","Pacific/Pago_Pago",["Pacific/Pago_Pago"],-14.27,-170.7,""],"AQ":["Antarctica","Antarctica/McMurdo",["Antarctica/McMurdo","Antarctica/Casey","Antarctica/Davis","Antarctica/DumontDUrville","Antarctica/Mawson","Antarctica/Palmer","Antarctica/Rothera","Antarctica/Syowa"],-77.83,166.6,""],"TF":["French Southern Territories","Indian/Kerguelen",["Indian/Kerguelen"],-49.35,70.22,""],"AG":["Antigua and Barbuda","America/Antigua",["America/Antigua"],17.05,-61.8,""],"AU":["Australia","Australia/Lord_Howe",["Australia/Lord_Howe","Antarctica/Macquarie","Australia/Hobart","Australia/Melbourne","Australia/Sydney","Australia/Broken_Hill","Australia/Brisbane","Australia/Lindeman"],-31.55,159.08,"61"],"AT":["Austria","Europe/Vienna",["Europe/Vienna"],48.22,16.33,"43"],"AZ":["Azerbaijan","Asia/Baku",["Asia/Baku"],40.38,49.85,"994"],"BI":["Burundi","Africa/Bujumbura",["Africa/Bujumbura"],-3.38,29.37,"257"],"BE":["Belgium","Europe/Brussels",["Europe/Brussels"],50.83,4.33,"32"],"BJ":["Benin","Africa/Porto-Novo",["Africa/Porto-Novo"],6.48,2.62,"229"],"BQ":["Bonaire, Sint Eustatius and Saba","America/Kralendijk",["America/Kralendijk"],12.15,-68.28,""],"BF":["Burkina Faso","Africa/Ouagadougou",["Africa/Ouagadougou"],12.37,-1.52,"226"],"BD":["Bangladesh","Asia/Dhaka",["Asia/Dhaka"],23.72,90.42,"880"],"BG":["Bulgaria","Europe/Sofia",["Europe/Sofia"],42.68,23.32,"359"],"BH":["Bahrain","Asia/Bahrain",["Asia/Bahrain"],26.38,50.58,"973"],"BS":["Bahamas","America/Nassau",["America/Nassau"],25.08,-77.35,""],"BA":["Bosnia and Herzegovina","Europe/Sarajevo",["Europe/Sarajevo"],43.87,18.42,"387"],"BL":["Saint Barthélemy","America/St_Barthelemy",["America/St_Barthelemy"],17.88,-62.85,""],"BY":["Belarus","Europe/Minsk",["Europe/Minsk"],53.9,27.57,"375"],"BZ":["Belize","America/Belize",["America/Belize"],17.5,-88.2,""],"BM":["Bermuda","Atlantic/Bermuda",["Atlantic/Bermuda"],32.28,-64.77,""],"BO":["Bolivia, Plurinational State of","America/La_Paz",["America/La_Paz"],-16.5,-68.15,"591"],"BR":["Brazil","America/Noronha",["America/Noronha","America/Belem","America/Fortaleza","America/Recife","America/Araguaina","America/Maceio","America/Bahia","America/Sao_Paulo"],-3.85,-32.42,"55"],"BB":["Barbados","America/Barbados",["America/Barbados"],13.1,-59.62,""],"BN":["Brunei Darussalam","Asia/Brunei",["Asia/Brunei"],4.93,114.92,""],"BT":["Bhutan","Asia/Thimphu",["Asia/Thimphu"],27.47,89.65,"975"],"BW":["Botswana","Africa/Gaborone",["Africa/Gaborone"],-24.65,25.92,"267"],"CF":["Central African Republic","Africa/Bangui",["Africa/Bangui"],4.37,18.58,""],"CA":["Canada","America/St_Johns",["America/St_Johns","America/Halifax","America/Glace_Bay","America/Moncton","America/Goose_Bay","America/Blanc-Sablon","America/Toronto","America/Iqaluit"],47.57,-52.72,"1"],"CC":["Cocos (Keeling) Islands","Indian/Cocos",["Indian/Cocos"],-12.17,96.92,""],"CH":["Switzerland","Europe/Zurich",["Europe/Zurich"],47.38,8.53,"41"],"CL":["Chile","America/Santiago",["America/Santiago","America/Coyhaique","America/Punta_Arenas","Pacific/Easter"],-33.45,-70.67,"56"],"CN":["China","Asia/Shanghai",["Asia/Shanghai","Asia/Urumqi"],31.23,121.47,"86"],"CI":["Côte d'Ivoire","Africa/Abidjan",["Africa/Abidjan"],5.32,-4.03,"225"],"CM":["Cameroon","Africa/Douala",["Africa/Douala"],4.05,9.7,"237"],"CD":["Congo, The Democratic Republic of the","Africa/Kinshasa",["Africa/Kinshasa","Africa/Lubumbashi"],-4.3,15.3,"243"],"CG":["Congo","Africa/Brazzaville",["Africa/Brazzaville"],-4.27,15.28,"242"],"CK":["Cook Islands","Pacific/Rarotonga",["Pacific/Rarotonga"],-21.23,-159.77,""],"CO":["Colombia","America/Bogota",["America/Bogota"],4.6,-74.08,"57"],"KM":["Comoros","Indian/Comoro",["Indian/Comoro"],-11.68,43.27,""],"CV":["Cabo Verde","Atlantic/Cape_Verde",["Atlantic/Cape_Verde"],14.92,-23.52,""],"CR":["Costa Rica","America/Costa_Rica",["America/Costa_Rica"],9.93,-84.08,"506"],"CU":["Cuba","America/Havana",["America/Havana"],23.13,-82.37,""],"CW":["Curaçao","America/Curacao",["America/Curacao"],12.18,-69.0,""],"CX":["Christmas Island","Indian/Christmas",["Indian/Christmas"],-10.42,105.72,""],"KY":["Cayman Islands","America/Cayman",["America/Cayman"],19.3,-81.38,""],"CY":["Cyprus","Asia/Nicosia",["Asia/Nicosia","Asia/Famagusta"],35.17,33.37,"357"],"CZ":["Czechia","Europe/Prague",["Europe/Prague"],50.08,14.43,"420"],"DE":["Germany","Europe/Berlin",["Europe/Berlin","Europe/Busingen"],52.5,13.37,"49"],"DJ":["Djibouti","Africa/Djibouti",["Africa/Djibouti"],11.6,43.15,"253"],"DM":["Dominica","America/Dominica",["America/Dominica"],15.3,-61.4,""],"DK":["Denmark","Europe/Copenhagen",["Europe/Copenhagen"],55.67,12.58,"45"],"DO":["Dominican Republic","America/Santo_Domingo",["America/Santo_Domingo"],18.47,-69.9,"1"],"DZ":["Algeria","Africa/Algiers",["Africa/Algiers"],36.78,3.05,"213"],"EC":["Ecuador","America/Guayaquil",["America/Guayaquil","Pacific/Galapagos"],-2.17,-79.83,"593"],"EG":["Egypt","Africa/Cairo",["Africa/Cairo"],30.05,31.25,"20"],"ER":["Eritrea","Africa/Asmara",["Africa/Asmara"],15.33,38.88,"291"],"EH":["Western Sahara","Africa/El_Aaiun",["Africa/El_Aaiun"],27.15,-13.2,""],"ES":["Spain","Europe/Madrid",["Europe/Madrid","Africa/Ceuta","Atlantic/Canary"],40.4,-3.68,"34"],"EE":["Estonia","Europe/Tallinn",["Europe/Tallinn"],59.42,24.75,"372"],"ET":["Ethiopia","Africa/Addis_Ababa",["Africa/Addis_Ababa"],9.03,38.7,"251"],"FI":["Finland","Europe/Helsinki",["Europe/Helsinki"],60.17,24.97,"358"],"FJ":["Fiji","Pacific/Fiji",["Pacific/Fiji"],-18.13,178.42,"679"],"FK":["Falkland Islands (Malvinas)","Atlantic/Stanley",["Atlantic/Stanley"],-51.7,-57.85,""],"FR":["France","Europe/Paris",["Europe/Paris"],48.87,2.33,"33"],"FO":["Faroe Islands","Atlantic/Faroe",["Atlantic/Faroe"],62.02,-6.77,""],"FM":["Micronesia, Federated States of","Pacific/Chuuk",["Pacific/Chuuk","Pacific/Pohnpei","Pacific/Kosrae"],7.42,151.78,""],"GA":["Gabon","Africa/Libreville",["Africa/Libreville"],0.38,9.45,"241"],"GB":["United Kingdom","Europe/London",["Europe/London"],51.51,-0.13,"44"],"GE":["Georgia","Asia/Tbilisi",["Asia/Tbilisi"],41.72,44.82,"995"],"GG":["Guernsey","Europe/Guernsey",["Europe/Guernsey"],49.45,-2.54,""],"GH":["Ghana","Africa/Accra",["Africa/Accra"],5.55,-0.22,"233"],"GI":["Gibraltar","Europe/Gibraltar",["Europe/Gibraltar"],36.13,-5.35,""],"GN":["Guinea","Africa/Conakry",["Africa/Conakry"],9.52,-13.72,"224"],"GP":["Guadeloupe","America/Guadeloupe",["America/Guadeloupe"],16.23,-61.53,""],"GM":["Gambia","Africa/Banjul",["Africa/Banjul"],13.47,-16.65,"220"],"GW":["Guinea-Bissau","Africa/Bissau",["Africa/Bissau"],11.85,-15.58,"245"],"GQ":["Equatorial Guinea","Africa/Malabo",["Africa/Malabo"],3.75,8.78,""],"GR":["Greece","Europe/Athens",["Europe/Athens"],37.97,23.72,"30"],"GD":["Grenada","America/Grenada",["America/Grenada"],12.05,-61.75,""],"GL":["Greenland","America/Nuuk",["America/Nuuk","America/Danmarkshavn","America/Scoresbysund","America/Thule"],64.18,-51.73,""],"GT":["Guatemala","America/Guatemala",["America/Guatemala"],14.63,-90.52,"502"],"GF":["French Guiana","America/Cayenne",["America/Cayenne"],4.93,-52.33,""],"GU":["Guam","Pacific/Guam",["Pacific/Guam"],13.47,144.75,""],"GY":["Guyana","America/Guyana",["America/Guyana"],6.8,-58.17,""],"HK":["Hong Kong","Asia/Hong_Kong",["Asia/Hong_Kong"],22.28,114.15,"852"],"HN":["Honduras","America/Tegucigalpa",["America/Tegucigalpa"],14.1,-87.22,""],"HR":["Croatia","Europe/Zagreb",["Europe/Zagreb"],45.8,15.97,"385"],"HT":["Haiti","America/Port-au-Prince",["America/Port-au-Prince"],18.53,-72.33,""],"HU":["Hungary","Europe/Budapest",["Europe/Budapest"],47.5,19.08,"36"],"ID":["Indonesia","Asia/Jakarta",["Asia/Jakarta","Asia/Pontianak","Asia/Makassar","Asia/Jayapura"],-6.17,106.8,"62"],"IM":["Isle of Man","Europe/Isle_of_Man",["Europe/Isle_of_Man"],54.15,-4.47,""],"IN":["India","Asia/Kolkata",["Asia/Kolkata"],22.53,88.37,"91"],"IO":["British Indian Ocean Territory","Indian/Chagos",["Indian/Chagos"],-7.33,72.42,""],"IE":["Ireland","Europe/Dublin",["Europe/Dublin"],53.33,-6.25,"353"],"IR":["Iran, Islamic Republic of","Asia/Tehran",["Asia/Tehran"],35.67,51.43,"98"],"IQ":["Iraq","Asia/Baghdad",["Asia/Baghdad"],33.35,44.42,"964"],"IS":["Iceland","Atlantic/Reykjavik",["Atlantic/Reykjavik"],64.15,-21.85,"354"],"IL":["Israel","Asia/Jerusalem",["Asia/Jerusalem"],31.78,35.22,"972"],"IT":["Italy","Europe/Rome",["Europe/Rome"],41.9,12.48,"39"],"JM":["Jamaica","America/Jamaica",["America/Jamaica"],17.97,-76.79,"1"],"JE":["Jersey","Europe/Jersey",["Europe/Jersey"],49.18,-2.11,""],"JO":["Jordan","Asia/Amman",["Asia/Amman"],31.95,35.93,"962"],"JP":["Japan","Asia/Tokyo",["Asia/Tokyo"],35.65,139.74,"81"],"KZ":["Kazakhstan","Asia/Almaty",["Asia/Almaty","Asia/Qyzylorda","Asia/Qostanay","Asia/Aqtobe","Asia/Aqtau","Asia/Atyrau","Asia/Oral"],43.25,76.95,"7"],"KE":["Kenya","Africa/Nairobi",["Africa/Nairobi"],-1.28,36.82,"254"],"KG":["Kyrgyzstan","Asia/Bishkek",["Asia/Bishkek"],42.9,74.6,"996"],"KH":["Cambodia","Asia/Phnom_Penh",["Asia/Phnom_Penh"],11.55,104.92,"855"],"KI":["Kiribati","Pacific/Tarawa",["Pacific/Tarawa","Pacific/Kanton","Pacific/Kiritimati"],1.42,173.0,""],"KN":["Saint Kitts and Nevis","America/St_Kitts",["America/St_Kitts"],17.3,-62.72,""],"KR":["Korea, Republic of","Asia/Seoul",["Asia/Seoul"],37.55,126.97,"82"],"KW":["Kuwait","Asia/Kuwait",["Asia/Kuwait"],29.33,47.98,"965"],"LA":["Lao People's Democratic Republic","Asia/Vientiane",["Asia/Vientiane"],17.97,102.6,"856"],"LB":["Lebanon","Asia/Beirut",["Asia/Beirut"],33.88,35.5,"961"],"LR":["Liberia","Africa/Monrovia",["Africa/Monrovia"],6.3,-10.78,"231"],"LY":["Libya","Africa/Tripoli",["Africa/Tripoli"],32.9,13.18,"218"],"LC":["Saint Lucia","America/St_Lucia",["America/St_Lucia"],14.02,-61.0,""],"LI":["Liechtenstein","Europe/Vaduz",["Europe/Vaduz"],47.15,9.52,""],"LK":["Sri Lanka","Asia/Colombo",["Asia/Colombo"],6.93,79.85,"94"],"LS":["Lesotho","Africa/Maseru",["Africa/Maseru"],-29.47,27.5,"266"],"LT":["Lithuania","Europe/Vilnius",["Europe/Vilnius"],54.68,25.32,"370"],"LU":["Luxembourg","Europe/Luxembourg",["Europe/Luxembourg"],49.6,6.15,"352"],"LV":["Latvia","Europe/Riga",["Europe/Riga"],56.95,24.1,"371"],"MO":["Macao","Asia/Macau",["Asia/Macau"],22.2,113.54,""],"MF":["Saint Martin (French part)","America/Marigot",["America/Marigot"],18.07,-63.08,""],"MA":["Morocco","Africa/Casablanca",["Africa/Casablanca"],33.65,-7.58,"212"],"MC":["Monaco","Europe/Monaco",["Europe/Monaco"],43.7,7.38,""],"MD":["Moldova, Republic of","Europe/Chisinau",["Europe/Chisinau"],47.0,28.83,"373"],"MG":["Madagascar","Indian/Antananarivo",["Indian/Antananarivo"],-18.92,47.52,"261"],"MV":["Maldives","Indian/Maldives",["Indian/Maldives"],4.17,73.5,""],"MX":["Mexico","America/Mexico_City",["America/Mexico_City","America/Cancun","America/Merida","America/Monterrey","America/Matamoros","America/Chihuahua","America/Ciudad_Juarez","America/Ojinaga"],19.4,-99.15,"52"],"MH":["Marshall Islands","Pacific/Majuro",["Pacific/Majuro","Pacific/Kwajalein"],7.15,171.2,""],"MK":["North Macedonia","Europe/Skopje",["Europe/Skopje"],41.98,21.43,"389"],"ML":["Mali","Africa/Bamako",["Africa/Bamako"],12.65,-8.0,"223"],"MT":["Malta","Europe/Malta",["Europe/Malta"],35.9,14.52,"356"],"MM":["Myanmar","Asia/Yangon",["Asia/Yangon"],16.78,96.17,"95"],"ME":["Montenegro","Europe/Podgorica",["Europe/Podgorica"],42.43,19.27,"382"],"MN":["Mongolia","Asia/Ulaanbaatar",["Asia/Ulaanbaatar","Asia/Hovd"],47.92,106.88,"976"],"MP":["Northern Mariana Islands","Pacific/Saipan",["Pacific/Saipan"],15.2,145.75,""],"MZ":["Mozambique","Africa/Maputo",["Africa/Maputo"],-25.97,32.58,"258"],"MR":["Mauritania","Africa/Nouakchott",["Africa/Nouakchott"],18.1,-15.95,"222"],"MS":["Montserrat","America/Montserrat",["America/Montserrat"],16.72,-62.22,""],"MQ":["Martinique","America/Martinique",["America/Martinique"],14.6,-61.08,""],"MU":["Mauritius","Indian/Mauritius",["Indian/Mauritius"],-20.17,57.5,"230"],"MW":["Malawi","Africa/Blantyre",["Africa/Blantyre"],-15.78,35.0,"265"],"MY":["Malaysia","Asia/Kuala_Lumpur",["Asia/Kuala_Lumpur","Asia/Kuching"],3.17,101.7,"60"],"YT":["Mayotte","Indian/Mayotte",["Indian/Mayotte"],-12.78,45.23,""],"NA":["Namibia","Africa/Windhoek",["Africa/Windhoek"],-22.57,17.1,"264"],"NC":["New Caledonia","Pacific/Noumea",["Pacific/Noumea"],-22.27,166.45,""],"NE":["Niger","Africa/Niamey",["Africa/Niamey"],13.52,2.12,"227"],"NF":["Norfolk Island","Pacific/Norfolk",["Pacific/Norfolk"],-29.05,167.97,""],"NG":["Nigeria","Africa/Lagos",["Africa/Lagos"],6.45,3.4,"234"],"NI":["Nicaragua","America/Managua",["America/Managua"],12.15,-86.28,""],"NU":["Niue","Pacific/Niue",["Pacific/Niue"],-19.02,-169.92,""],"NL":["Netherlands","Europe/Amsterdam",["Europe/Amsterdam"],52.37,4.9,"31"],"NO":["Norway","Europe/Oslo",["Europe/Oslo"],59.92,10.75,"47"],"NP":["Nepal","Asia/Kathmandu",["Asia/Kathmandu"],27.72,85.32,"977"],"NR":["Nauru","Pacific/Nauru",["Pacific/Nauru"],-0.52,166.92,""],"NZ":["New Zealand","Pacific/Auckland",["Pacific/Auckland","Pacific/Chatham"],-36.87,174.77,"64"],"OM":["Oman","Asia/Muscat",["Asia/Muscat"],23.6,58.58,"968"],"PK":["Pakistan","Asia/Karachi",["Asia/Karachi"],24.87,67.05,"92"],"PA":["Panama","America/Panama",["America/Panama"],8.97,-79.53,"507"],"PN":["Pitcairn","Pacific/Pitcairn",["Pacific/Pitcairn"],-25.07,-130.08,""],"PE":["Peru","America/Lima",["America/Lima"],-12.05,-77.05,"51"],"PH":["Philippines","Asia/Manila",["Asia/Manila"],14.59,120.97,"63"],"PW":["Palau","Pacific/Palau",["Pacific/Palau"],7.33,134.48,""],"PG":["Papua New Guinea","Pacific/Port_Moresby",["Pacific/Port_Moresby","Pacific/Bougainville"],-9.5,147.17,"675"],"PL":["Poland","Europe/Warsaw",["Europe/Warsaw"],52.25,21.0,"48"],"PR":["Puerto Rico","America/Puerto_Rico",["America/Puerto_Rico"],18.47,-66.11,""],"KP":["Korea, Democratic People's Republic of","Asia/Pyongyang",["Asia/Pyongyang"],39.02,125.75,""],"PT":["Portugal","Europe/Lisbon",["Europe/Lisbon","Atlantic/Madeira","Atlantic/Azores"],38.72,-9.13,"351"],"PY":["Paraguay","America/Asuncion",["America/Asuncion"],-25.27,-57.67,"595"],"PS":["Palestine, State of","Asia/Gaza",["Asia/Gaza","Asia/Hebron"],31.5,34.47,""],"PF":["French Polynesia","Pacific/Tahiti",["Pacific/Tahiti","Pacific/Marquesas","Pacific/Gambier"],-17.53,-149.57,""],"QA":["Qatar","Asia/Qatar",["Asia/Qatar"],25.28,51.53,"974"],"RE":["Réunion","Indian/Reunion",["Indian/Reunion"],-20.87,55.47,""],"RO":["Romania","Europe/Bucharest",["Europe/Bucharest"],44.43,26.1,"40"],"RU":["Russian Federation","Europe/Kaliningrad",["Europe/Kaliningrad","Europe/Moscow","Europe/Kirov","Europe/Volgograd","Europe/Astrakhan","Europe/Saratov","Europe/Ulyanovsk","Europe/Samara"],54.72,20.5,"7"],"RW":["Rwanda","Africa/Kigali",["Africa/Kigali"],-1.95,30.07,"250"],"SA":["Saudi Arabia","Asia/Riyadh",["Asia/Riyadh"],24.63,46.72,"966"],"SD":["Sudan","Africa/Khartoum",["Africa/Khartoum"],15.6,32.53,"249"],"SN":["Senegal","Africa/Dakar",["Africa/Dakar"],14.67,-17.43,"221"],"SG":["Singapore","Asia/Singapore",["Asia/Singapore"],1.28,103.85,"65"],"GS":["South Georgia and the South Sandwich Islands","Atlantic/South_Georgia",["Atlantic/South_Georgia"],-54.27,-36.53,""],"SH":["Saint Helena, Ascension and Tristan da Cunha","Atlantic/St_Helena",["Atlantic/St_Helena"],-15.92,-5.7,""],"SJ":["Svalbard and Jan Mayen","Arctic/Longyearbyen",["Arctic/Longyearbyen"],78.0,16.0,""],"SB":["Solomon Islands","Pacific/Guadalcanal",["Pacific/Guadalcanal"],-9.53,160.2,""],"SL":["Sierra Leone","Africa/Freetown",["Africa/Freetown"],8.5,-13.25,"232"],"SV":["El Salvador","America/El_Salvador",["America/El_Salvador"],13.7,-89.2,""],"SM":["San Marino","Europe/San_Marino",["Europe/San_Marino"],43.92,12.47,""],"SO":["Somalia","Africa/Mogadishu",["Africa/Mogadishu"],2.07,45.37,"252"],"PM":["Saint Pierre and Miquelon","America/Miquelon",["America/Miquelon"],47.05,-56.33,""],"RS":["Serbia","Europe/Belgrade",["Europe/Belgrade"],44.83,20.5,"381"],"SS":["South Sudan","Africa/Juba",["Africa/Juba"],4.85,31.62,"211"],"ST":["Sao Tome and Principe","Africa/Sao_Tome",["Africa/Sao_Tome"],0.33,6.73,""],"SR":["Suriname","America/Paramaribo",["America/Paramaribo"],5.83,-55.17,""],"SK":["Slovakia","Europe/Bratislava",["Europe/Bratislava"],48.15,17.12,"421"],"SI":["Slovenia","Europe/Ljubljana",["Europe/Ljubljana"],46.05,14.52,"386"],"SE":["Sweden","Europe/Stockholm",["Europe/Stockholm"],59.33,18.05,"46"],"SZ":["Eswatini","Africa/Mbabane",["Africa/Mbabane"],-26.3,31.1,"268"],"SX":["Sint Maarten (Dutch part)","America/Lower_Princes",["America/Lower_Princes"],18.05,-63.05,""],"SC":["Seychelles","Indian/Mahe",["Indian/Mahe"],-4.67,55.47,""],"SY":["Syrian Arab Republic","Asia/Damascus",["Asia/Damascus"],33.5,36.3,"963"],"TC":["Turks and Caicos Islands","America/Grand_Turk",["America/Grand_Turk"],21.47,-71.13,""],"TD":["Chad","Africa/Ndjamena",["Africa/Ndjamena"],12.12,15.05,""],"TG":["Togo","Africa/Lome",["Africa/Lome"],6.13,1.22,"228"],"TH":["Thailand","Asia/Bangkok",["Asia/Bangkok"],13.75,100.52,"66"],"TJ":["Tajikistan","Asia/Dushanbe",["Asia/Dushanbe"],38.58,68.8,"992"],"TK":["Tokelau","Pacific/Fakaofo",["Pacific/Fakaofo"],-9.37,-171.23,""],"TM":["Turkmenistan","Asia/Ashgabat",["Asia/Ashgabat"],37.95,58.38,"993"],"TL":["Timor-Leste","Asia/Dili",["Asia/Dili"],-8.55,125.58,""],"TO":["Tonga","Pacific/Tongatapu",["Pacific/Tongatapu"],-21.13,-175.2,""],"TT":["Trinidad and Tobago","America/Port_of_Spain",["America/Port_of_Spain"],10.65,-61.52,""],"TN":["Tunisia","Africa/Tunis",["Africa/Tunis"],36.8,10.18,"216"],"TR":["Türkiye","Europe/Istanbul",["Europe/Istanbul"],41.02,28.97,"90"],"TV":["Tuvalu","Pacific/Funafuti",["Pacific/Funafuti"],-8.52,179.22,""],"TW":["Taiwan, Province of China","Asia/Taipei",["Asia/Taipei"],25.05,121.5,"886"],"TZ":["Tanzania, United Republic of","Africa/Dar_es_Salaam",["Africa/Dar_es_Salaam"],-6.8,39.28,"255"],"UG":["Uganda","Africa/Kampala",["Africa/Kampala"],0.32,32.42,"256"],"UA":["Ukraine","Europe/Simferopol",["Europe/Simferopol","Europe/Kyiv"],44.95,34.1,"380"],"UM":["United States Minor Outlying Islands","Pacific/Midway",["Pacific/Midway","Pacific/Wake"],28.22,-177.37,""],"UY":["Uruguay","America/Montevideo",["America/Montevideo"],-34.91,-56.21,"598"],"US":["United States","America/New_York",["America/New_York","America/Detroit","America/Kentucky/Louisville","America/Kentucky/Monticello","America/Indiana/Indianapolis","America/Indiana/Vincennes","America/Indiana/Winamac","America/Indiana/Marengo"],40.71,-74.01,"1"],"UZ":["Uzbekistan","Asia/Samarkand",["Asia/Samarkand","Asia/Tashkent"],39.67,66.8,"998"],"VA":["Holy See (Vatican City State)","Europe/Vatican",["Europe/Vatican"],41.9,12.45,""],"VC":["Saint Vincent and the Grenadines","America/St_Vincent",["America/St_Vincent"],13.15,-61.23,""],"VE":["Venezuela, Bolivarian Republic of","America/Caracas",["America/Caracas"],10.5,-66.93,"58"],"VG":["Virgin Islands, British","America/Tortola",["America/Tortola"],18.45,-64.62,""],"VI":["Virgin Islands, U.S.","America/St_Thomas",["America/St_Thomas"],18.35,-64.93,""],"VN":["Viet Nam","Asia/Ho_Chi_Minh",["Asia/Ho_Chi_Minh"],10.75,106.67,"84"],"VU":["Vanuatu","Pacific/Efate",["Pacific/Efate"],-17.67,168.42,""],"WF":["Wallis and Futuna","Pacific/Wallis",["Pacific/Wallis"],-13.3,-176.17,""],"WS":["Samoa","Pacific/Apia",["Pacific/Apia"],-13.83,-171.73,""],"YE":["Yemen","Asia/Aden",["Asia/Aden"],12.75,45.2,"967"],"ZA":["South Africa","Africa/Johannesburg",["Africa/Johannesburg"],-26.25,28.0,"27"],"ZM":["Zambia","Africa/Lusaka",["Africa/Lusaka"],-15.42,28.28,"260"],"ZW":["Zimbabwe","Africa/Harare",["Africa/Harare"],-17.83,31.05,"263"]},"n":{"aruba":"AW","afghanistan":"AF","angola":"AO","anguilla":"AI","åland islands":"AX","albania":"AL","andorra":"AD","united arab emirates":"AE","argentina":"AR","armenia":"AM","american samoa":"AS","antarctica":"AQ","french southern territories":"TF","antigua and barbuda":"AG","australia":"AU","austria":"AT","azerbaijan":"AZ","burundi":"BI","belgium":"BE","benin":"BJ","bonaire, sint eustatius and saba":"BQ","burkina faso":"BF","bangladesh":"BD","bulgaria":"BG","bahrain":"BH","bahamas":"BS","bosnia and herzegovina":"BA","saint barthélemy":"BL","belarus":"BY","belize":"BZ","bermuda":"BM","bolivia, plurinational state of":"BO","brazil":"BR","barbados":"BB","brunei darussalam":"BN","bhutan":"BT","botswana":"BW","central african republic":"CF","canada":"CA","cocos (keeling) islands":"CC","switzerland":"CH","chile":"CL","china":"CN","côte d'ivoire":"CI","cameroon":"CM","congo, the democratic republic of the":"CD","congo":"CG","cook islands":"CK","colombia":"CO","comoros":"KM","cabo verde":"CV","costa rica":"CR","cuba":"CU","curaçao":"CW","christmas island":"CX","cayman islands":"KY","cyprus":"CY","czechia":"CZ","germany":"DE","djibouti":"DJ","dominica":"DM","denmark":"DK","dominican republic":"DO","algeria":"DZ","ecuador":"EC","egypt":"EG","eritrea":"ER","western sahara":"EH","spain":"ES","estonia":"EE","ethiopia":"ET","finland":"FI","fiji":"FJ","falkland islands (malvinas)":"FK","france":"FR","faroe islands":"FO","micronesia, federated states of":"FM","gabon":"GA","united kingdom":"GB","georgia":"GE","guernsey":"GG","ghana":"GH","gibraltar":"GI","guinea":"GN","guadeloupe":"GP","gambia":"GM","guinea-bissau":"GW","equatorial guinea":"GQ","greece":"GR","grenada":"GD","greenland":"GL","guatemala":"GT","french guiana":"GF","guam":"GU","guyana":"GY","hong kong":"HK","honduras":"HN","croatia":"HR","haiti":"HT","hungary":"HU","indonesia":"ID","isle of man":"IM","india":"IN","british indian ocean territory":"IO","ireland":"IE","iran, islamic republic of":"IR","iraq":"IQ","iceland":"IS","israel":"IL","italy":"IT","jamaica":"JM","jersey":"JE","jordan":"JO","japan":"JP","kazakhstan":"KZ","kenya":"KE","kyrgyzstan":"KG","cambodia":"KH","kiribati":"KI","saint kitts and nevis":"KN","korea, republic of":"KR","kuwait":"KW","lao people's democratic republic":"LA","lebanon":"LB","liberia":"LR","libya":"LY","saint lucia":"LC","liechtenstein":"LI","sri lanka":"LK","lesotho":"LS","lithuania":"LT","luxembourg":"LU","latvia":"LV","macao":"MO","saint martin (french part)":"MF","morocco":"MA","monaco":"MC","moldova, republic of":"MD","madagascar":"MG","maldives":"MV","mexico":"MX","marshall islands":"MH","north macedonia":"MK","mali":"ML","malta":"MT","myanmar":"MM","montenegro":"ME","mongolia":"MN","northern mariana islands":"MP","mozambique":"MZ","mauritania":"MR","montserrat":"MS","martinique":"MQ","mauritius":"MU","malawi":"MW","malaysia":"MY","mayotte":"YT","namibia":"NA","new caledonia":"NC","niger":"NE","norfolk island":"NF","nigeria":"NG","nicaragua":"NI","niue":"NU","netherlands":"NL","norway":"NO","nepal":"NP","nauru":"NR","new zealand":"NZ","oman":"OM","pakistan":"PK","panama":"PA","pitcairn":"PN","peru":"PE","philippines":"PH","palau":"PW","papua new guinea":"PG","poland":"PL","puerto rico":"PR","korea, democratic people's republic of":"KP","portugal":"PT","paraguay":"PY","palestine, state of":"PS","french polynesia":"PF","qatar":"QA","réunion":"RE","romania":"RO","russian federation":"RU","rwanda":"RW","saudi arabia":"SA","sudan":"SD","senegal":"SN","singapore":"SG","south georgia and the south sandwich islands":"GS","saint helena, ascension and tristan da cunha":"SH","svalbard and jan mayen":"SJ","solomon islands":"SB","sierra leone":"SL","el salvador":"SV","san marino":"SM","somalia":"SO","saint pierre and miquelon":"PM","serbia":"RS","south sudan":"SS","sao tome and principe":"ST","suriname":"SR","slovakia":"SK","slovenia":"SI","sweden":"SE","eswatini":"SZ","sint maarten (dutch part)":"SX","seychelles":"SC","syrian arab republic":"SY","turks and caicos islands":"TC","chad":"TD","togo":"TG","thailand":"TH","tajikistan":"TJ","tokelau":"TK","turkmenistan":"TM","timor-leste":"TL","tonga":"TO","trinidad and tobago":"TT","tunisia":"TN","türkiye":"TR","tuvalu":"TV","taiwan, province of china":"TW","tanzania, united republic of":"TZ","uganda":"UG","ukraine":"UA","united states minor outlying islands":"UM","uruguay":"UY","united states":"US","uzbekistan":"UZ","holy see (vatican city state)":"VA","saint vincent and the grenadines":"VC","venezuela, bolivarian republic of":"VE","virgin islands, british":"VG","virgin islands, u.s.":"VI","viet nam":"VN","vanuatu":"VU","wallis and futuna":"WF","samoa":"WS","yemen":"YE","south africa":"ZA","zambia":"ZM","zimbabwe":"ZW","uk":"GB","england":"GB","usa":"US","us":"US","united states of america":"US","uae":"AE","republic of ireland":"IE","people's republic of china":"CN","turkiye":"TR","cote d’ivoire":"CI","ivory coast":"CI","drc":"CD","democratic republic of congo":"CD","democratic republic of the congo":"CD","south korea":"KR","north korea":"KP","russia":"RU","vietnam":"VN","tanzania":"TZ","turkey":"TR","taiwan":"TW","venezuela":"VE","bolivia":"BO","iran":"IR","czech republic":"CZ","moldova":"MD","cote d'ivoire":"CI","syria":"SY","laos":"LA","palestine":"PS"}};
+var hubCountryCodes=Object.create(null);
+Object.keys(hubCoreCompact.c).forEach(function(k){var v=hubCoreCompact.c[k];hubCountryCodes[k]={code:k,name:v[0],tz:v[1],zones:v[2],lat:v[3],lon:v[4],dial:v[5]};});
+var hubCountryNames=hubCoreCompact.n;
+function hubCountry(name){var k=String(name||'').trim().toLowerCase();return Object.prototype.hasOwnProperty.call(hubCountryNames,k)?hubCountryCodes[hubCountryNames[k]]:null;}
+
+/* CORE COUNTRIES END */
+function qDomain(value){
+ try{var v=String(value||'').trim();if(!v)return '';return new URL(/^https?:\/\//i.test(v)?v:'https://'+v).hostname.toLowerCase().replace(/^www\./,'');}catch(e){return '';}
+}
+var Q_FREE=/^(gmail\.com|googlemail\.com|yahoo\.[a-z.]+|hotmail\.[a-z.]+|outlook\.[a-z.]+|live\.[a-z.]+|icloud\.com|aol\.com|protonmail\.com|proton\.me|gmx\.[a-z.]+|mail\.ru|yandex\.[a-z.]+|qq\.com|163\.com)$/;
+function qCompany(s){
+ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(pty|pvt|private|limited|ltd|llc|inc|incorporated|corp|corporation|gmbh|plc|co|sa|bv|ag|the)\b/g,' ').replace(/\s+/g,' ').trim();
+}
+function qPhone(l,input){
+ var raw=String(input===undefined?(l.phone||''):input).trim();
+ if(!raw)return {ok:false,text:'',reason:'No phone number recorded.'};
+ var manual=input===undefined?sharedGet('dead:'+l.id):null;
+ var c=hubCountry(l.country),original=raw;
+ raw=raw.split(/\s*(?:;|\/|\bor\b)\s*/i)[0].trim();
+ var ext='';raw=raw.replace(/(?:ext\.?|extension|x)\s*(\d{1,5})$/i,function(_,n){ext=n;return '';});
+ var digits=raw.replace(/\D/g,''),international=false,suspect=false;
+ if(/^00/.test(raw)){digits=digits.slice(2);international=true;}
+ else if(raw.charAt(0)==='+')international=true;
+ else if(c&&c.dial){
+   if(digits.indexOf(c.dial)===0&&(digits.length>=c.dial.length+8||['DK','SG','NO'].indexOf(c.code)>=0&&digits.length>=c.dial.length+8)){
+     international=true;
+   }else{
+     if(digits.charAt(0)==='0'&&c.code!=='IT')digits=digits.slice(1);
+     digits=c.dial+digits;international=true;
+   }
+ }
+ digits=digits.replace(/^(27|44|61|91|49|33|90|86|31|27)0(?=\d{8,})/, '$1');
+ var bad=(!/^\+?[\d\s().\-]+$/.test(raw))||digits.length<8||digits.length>15||/^(.)\1+$/.test(digits)||/(?:1234567890|0123456789|00000000|11111111)$/.test(digits);
+ var local='';
+ if(c&&c.dial&&digits.indexOf(c.dial)===0){
+   local=digits.slice(c.dial.length);
+   var lengths={ZA:[9,9],IN:[10,11],AU:[9,9],DK:[8,8],SG:[8,8],NO:[8,8],US:[10,10],CA:[10,10],JP:[9,10],ES:[9,9],FR:[9,9],BR:[10,11]};
+   var len=lengths[c.code];
+   if(len&&(local.length<len[0]||local.length>len[1]))suspect=true;
+ }else if(c&&c.dial&&international)suspect=true;
+ var text=international?'+'+digits:digits;
+ if(!c&&!international)suspect=true;
+ var reason=manual?'Marked as not working: '+manual.reason:
+   bad?'This number has an invalid format. It may be wrong or disconnected.':
+   suspect?'Check the country code and length before calling.':
+   'Format looks valid. Only a call or message can confirm that the number still works.';
+ return {ok:!bad&&!manual,suspect:suspect,dead:!!manual,text:text+(ext?' ext. '+ext:''),original:original,reason:reason};
+}
+
+function hubFlag(country){
+ var c=hubCountry(country);if(!c||!c.code)return '';
+ return String.fromCodePoint.apply(null,Array.from(c.code).map(function(x){return 127397+x.charCodeAt(0);}));
+}
+function hubSize(l){
+ var t=[l.reason,l.subtype,l.typeRaw].join(' ').toLowerCase();
+ if(/\b(small|family.owned|start.?up|sme|boutique)\b/.test(t))return 'Smaller business (estimated)';
+ if(/\b(listed|multinational|fortune|global leader|world.s largest|largest|state.owned|nyse|jse|nse|nasdaq)\b/.test(t))return 'Large company (estimated)';
+ var employees=t.match(/([\d,]+)\s*\+?\s*employees/);
+ if(employees){var n=Number(employees[1].replace(/,/g,''));if(n>=1000)return 'Large company (estimated)';if(n>=100)return 'Medium company (estimated)';if(n>0)return 'Smaller business (estimated)';}
+ if(/\d[\d.,]*\s*(?:mt|mtpa|million|tonnes|tons)\b/.test(t)){
+   var m=t.match(/~?\s*\d[\d.,]*\s*(?:mtpa|mt|million tonnes|million tons|tonnes|tons)(?:\s*(?:\/|per\s+)(?:yr|year|month|day))?/);
+   if(m)return 'Recorded volume: '+m[0].trim();
+ }
+ return 'Size not recorded';
+}
+function hubVerified(l){
+ if(dncHit(l)||sharedGet('bad:'+l.id))return {ok:false,label:'Not verified',text:'This lead is blocked or was reported as a bad lead.'};
+ if(l.held)return {ok:false,label:'Not verified',text:'Held: '+(l.holdReason||'Vetting is incomplete.')};
+ if(l.vetting==='LEGIT'&&!l.localNew){
+   var n=(l.evidence||[]).length;
+   return {ok:true,label:'Verified lead',text:'The lead audit marked this company as LEGIT. '+(n?n+' evidence link'+(n===1?' is':'s are')+' recorded. ':'No evidence links are recorded. ')+'Still complete KYC before any deal.'};
+ }
+ return {ok:false,label:'Not verified',text:'There is no completed LEGIT audit for this lead.'};
+}
+var hubDupIndex=null,hubDupData=null,hubDupCount=-1;
+function hubDuplicateCount(l){
+ if(!DATA)return 0;
+ if(!hubDupIndex||hubDupData!==DATA||hubDupCount!==DATA.leads.length){
+   hubDupIndex=Object.create(null);hubDupData=DATA;hubDupCount=DATA.leads.length;
+   DATA.leads.forEach(function(x,i){qKeysBasic(x).forEach(function(k){(hubDupIndex[k]=hubDupIndex[k]||[]).push(x.id);});});
+ }
+ var ids={};
+ qKeysBasic(l).forEach(function(k){(hubDupIndex[k]||[]).forEach(function(id){if(id!==l.id)ids[id]=1;});});
+ return Object.keys(ids).length;
+}
+function qKeysBasic(l){
+ var out=[],n=qCompany(l.company),e=String(l.email||'').trim().toLowerCase(),d=qDomain(l.website);
+ if(n.length>=3)out.push('n:'+n);
+ if(e)out.push('e:'+e);
+ if(d&&!Q_FREE.test(d)&&!/(^|\.)(facebook\.com|linkedin\.com|google\.com|instagram\.com|wixsite\.com|blogspot\.com)$/.test(d))out.push('w:'+d);
+ return out;
+}
+function hubOpenSearchTab(tab,query){
+ closeHubModal();
+ if(tab==='scripts')scriptQ=query;
+ if(tab==='commodities')commodityFilter={q:query,traded:false,section:''};
+ showTab(tab);
+}
+onHub('cardChips',function(l,e){
+ var v=hubVerified(l),flag=hubFlag(l.country);
+ return '<span class="chip gold">Score '+hubScore(l)+'/100</span>'+
+ '<span class="chip">'+esc((flag?flag+' ':'')+(l.country||'Country not recorded'))+'</span>'+
+ '<span class="chip">'+esc(hubSize(l))+'</span>'+
+ (v.ok?'<span class="chip green" title="'+esc(v.text)+'">&#10003; Verified lead</span>':'')+
+ (sharedGet('bad:'+l.id)?'<span class="chip red">Reported bad lead</span>':'');
+});
+onHub('cardWarnings',function(l,e){
+ var h='',v=hubVerified(l),bad=sharedGet('bad:'+l.id),n=hubDuplicateCount(l);
+ if(v.ok)h+='<div class="note">Verified: '+esc(v.text)+'</div>';
+ if(bad)h+='<div class="warnbox">Reported bad lead: '+esc(bad.reason)+(bad.details?'. '+esc(bad.details):'')+'. Contact is disabled.</div>';
+ if(n)h+='<div class="warnbox">Possible duplicate: '+n+' other lead'+(n===1?'':'s')+' with the same company, email or website. Open Lead tools and shared notes to check.</div>';
+ if(l.phone){var p=qPhone(l);h+='<div class="note">'+esc(p.text)+' | '+esc(p.ok&&!p.suspect?'International format checked':p.reason)+'</div>';}
+ return h;
+});
+onHub('toolbar',function(){return '<button type="button" class="btn small primary" data-hubopen="hub-quality" data-fn="globalSearch">Search everything</button>';});
+document.addEventListener('keydown',function(ev){
+ if(!DATA||!SESSION)return;
+ if((ev.ctrlKey||ev.metaKey)&&String(ev.key).toLowerCase()==='k'){
+   ev.preventDefault();withHubModule('hub-quality',function(){hubAPI.globalSearch();});
+ }
+ if(ev.key==='Escape'&&byId('hubmodal'))closeHubModal();
+});
+addHubSection('leads','hub-saved-filters','Saved lead filters','hub-quality','savedFilters');
+addHubSection('today','hub-new-today','New this week','hub-quality','newPanel');
+addHubSection('leads','hub-new-leads','New this week','hub-quality','newPanel');
+addHubSection('leads','hub-map','Map of leads','hub-quality','mapPanel');
+addHubSection('leads','hub-duplicates','Possible duplicate leads','hub-quality','duplicatePanel');
+addHubSection('leads','hub-bad-leads','Reported bad leads','hub-quality','badPanel');
+addHubSection('logistics','hub-logistics-map','Map of leads','hub-quality','mapPanel');
+
+// Warn while entering a new lead in Tools.
+var hubNewLeadTimer=null;
+document.addEventListener('input',function(ev){
+ if(!DATA||!ev.target.closest)return;
+ var form=ev.target.closest('form.xform');
+ if(!form||!form.elements.company||!form.elements.email||!form.elements.phone||!form.elements.website)return;
+ clearTimeout(hubNewLeadTimer);
+ hubNewLeadTimer=setTimeout(function(){
+   if(!form.isConnected||!DATA)return;
+   withHubModule('hub-quality',function(){
+     if(!form.isConnected||!DATA)return;
+     var box=form.querySelector('.hubdupcheck');
+     if(!box){box=document.createElement('div');box.className='hubdupcheck';form.appendChild(box);}
+     hubHook('leadAdded',Object.assign({id:''},readX(form)),box);
+   });
+ },300);
+},true);
 
 // ---------- personal passwords ----------
 var PROFILE_KEY = 'afriTitanHubProfiles.v2';
@@ -1860,13 +2030,16 @@ function leadCard(lead, mode){
   h += '<div class="actions">';
   if (lead.localNew && !e.blocked){
     h += '<span class="btn off">Email</span><span class="btn off">WhatsApp</span><span class="btn off">Call</span><span class="btn off">LinkedIn</span><div class="note">Contact is disabled until this new lead is vetted.</div>';
-  } else if (e.blocked){
+  } else if (e.blocked || sharedGet('bad:'+lead.id)){
     h += '<span class="btn off">Email</span><span class="btn off">WhatsApp</span><span class="btn off">Call</span><span class="btn off">LinkedIn</span>';
   } else {
     if (canEmail) h += '<a class="btn" data-email="1" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Email</a>';
     else h += '<span class="btn off">Email</span>';
-    if (lead.phone) h += '<a class="btn" href="' + esc(waLink(lead.phone, msg.body)) + '" target="_blank" rel="noopener">WhatsApp</a>'; else h += '<span class="btn off">WhatsApp</span>';
-    if (lead.phone) h += '<a class="btn" data-call="' + esc(lead.id) + '" href="tel:' + esc(lead.phone) + '">Call</a>'; else h += '<span class="btn off">Call</span>';
+    var phoneCheck=lead.phone?qPhone(lead):null;
+    if (lead.phone && (!phoneCheck.ok)) h += '<span class="btn off" title="'+esc(phoneCheck.reason)+'">WhatsApp unavailable</span><span class="btn off" title="'+esc(phoneCheck.reason)+'">Call unavailable</span>';
+    else if (lead.phone) h += '<a class="btn" href="' + esc(waLink(phoneCheck.text.split(' ext. ')[0], msg.body)) + '" target="_blank" rel="noopener">WhatsApp</a>'; else h += '<span class="btn off">WhatsApp</span>';
+    if (lead.phone && (!phoneCheck.ok)) {}
+    else if (lead.phone) h += '<a class="btn" data-call="' + esc(lead.id) + '" href="tel:' + esc(phoneCheck.text.split(' ext. ')[0]) + '">Call</a>'; else h += '<span class="btn off">Call</span>';
     h += '<a class="btn" data-linkedin="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '" href="' + esc(linkedInUrl(lead)) + '" target="_blank" rel="noopener"' + (lead.linkedin ? '' : ' title="Search LinkedIn for this company"') + '>LinkedIn</a>';
     if (lead.contactForm) h += '<a class="btn" data-form="1" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '" href="' + esc(lead.contactForm) + '" target="_blank" rel="noopener noreferrer">Contact form</a>';
   }
@@ -1912,7 +2085,7 @@ function sentTodayCount(){
   DATA.leads.forEach(function(l){ if (!(state.leads[l.id] && state.leads[l.id].status) && l.sentDate === t) n++; });
   return n;
 }
-function dueList(){ return DATA.leads.filter(function(l){ var e = eff(l); return e.fuDue && !e.blocked; }); }
+function dueList(){ return DATA.leads.filter(function(l){ var e = eff(l); return e.fuDue && !e.blocked && !sharedGet('bad:'+l.id); }); }
 function capBox(){
   var st = sentTodayCount(), cap = DATA.dailyCap || 15;
   if (st > cap) return '<div class="warnbox">Over the daily cap of ' + cap + ' emails from the AFRI TITAN address. Stop sending today to protect the domain.</div>';
@@ -1925,7 +2098,7 @@ function renderToday(){
   var h = '<div class="stats">';
   h += '<div class="stat' + (st >= cap ? ' warn' : '') + '"><b>' + st + ' / ' + cap + '</b><span>Sent today (daily cap ' + cap + ')</span></div>';
   h += '<div class="stat"><b>' + due.length + '</b><span>Follow ups due</span></div>';
-  var ns = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked; }).length;
+  var ns = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked && !sharedGet('bad:'+l.id); }).length;
   h += '<div class="stat"><b>' + ns + '</b><span>Ready leads not sent</span></div>';
   var held = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && l.held && !e.blocked; }).length;
   h += '<div class="stat"><b>' + held + '</b><span>Held, not fully vetted</span></div>';
@@ -1939,7 +2112,7 @@ function renderToday(){
   mon.forEach(function(l){ h += leadCard(l); });
   h += '<h2>Next wave (' + nxt.length + ')</h2>';
   nxt.forEach(function(l){ h += leadCard(l); });
-  var top = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked && !l.wave; })
+  var top = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked && !l.wave && !sharedGet('bad:'+l.id); })
     .sort(hubSortLeads).slice(0, 10);
   h += '<h2>Top leads by priority</h2>';
   top.forEach(function(l){ h += leadCard(l); });
@@ -1950,7 +2123,7 @@ function renderToday(){
 function dealTaskDone(d){return !!(state.dealNotes&&state.dealNotes['done:deal:'+d.counterparty]);}
 function myWorkItems(){
   var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.status === 'not_sent' && !e.blocked; });
-  var follow = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.fuDue && !e.blocked; });
+  var follow = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.fuDue && !e.blocked && !sharedGet('bad:'+l.id); });
   var deals = DATA.deals.filter(function(d){
     if (d.group === 'Closed' || d.doNotDeal || dealTaskDone(d)) return false;
     var a = (state.dealNotes['owner:' + d.counterparty]) || d.assignee;
@@ -2038,6 +2211,8 @@ function renderLeads(){
 function matchStatus(l, e, s){
   if (s === 'dnc') return !!e.blocked;
   if (e.blocked && s) return false;
+  if (sharedGet('bad:'+l.id) && (s === 'not_sent' || s === 'follow')) return false;
+  if (sharedGet('bad:'+l.id) && s === 'held') return e.status === 'not_sent';
   if (s === 'not_sent') return e.status === 'not_sent' && !l.held;
   if (s === 'held') return e.status === 'not_sent' && l.held;
   if (s === 'sent') return e.status === 'sent';
@@ -2064,6 +2239,8 @@ function renderLeadList(){
     if (filters.owner === 'me' && e.owner !== ME) return false;
     if (filters.owner === 'none' && e.owner) return false;
     if (filters.owner && filters.owner !== 'me' && filters.owner !== 'none' && e.owner !== filters.owner) return false;
+    if(filters.minScore && hubScore(l)<Number(filters.minScore))return false;
+    if(filters.warm && !hubWarm(l))return false;
     if(!filters.status&&dismissedLeads.leads[l.id])return false;
     return matchStatus(l, e, filters.status);
   }).sort(hubSortLeads);
@@ -3477,7 +3654,7 @@ function syncLocalLeads(){
  recs('newlead').forEach(function(r){
   var id='N'+r.id;if(existing[id])return;
   var o=r.data;
-  DATA.leads.push({id:id,localNew:true,localRecord:r.id,company:o.company,email:o.email||'',country:o.country||'',countrySource:'',type:o.type||'other',subtype:'',typeRaw:'',commodity:o.commodity||'',group:o.commodity||'',reason:o.notes||'Added on this device',website:o.website||'',evidence:[],phone:o.phone||'',linkedin:o.linkedin||'',vetting:'Not vetted',held:true,holdReason:'New lead added on a device. Check that it is legitimate before contact.',status:'not_sent',sentDate:'',followUpSent:false,followUpDue:false,wave:'',subject:'',body:'',styleFlags:[],precious:/gold|silver|platinum|palladium|rhodium|pgm/i.test(o.commodity||''),usCanada:isUSCanada(o.country),priority:0,assignee:r.owner,service:'',logistics:false,contactForm:''});
+  DATA.leads.push({id:id,localNew:true,localRecord:r.id,company:o.company,email:o.email||'',country:o.country||'',countrySource:'',type:o.type||'other',subtype:'',typeRaw:'',commodity:o.commodity||'',group:o.commodity||'',reason:o.notes||'Added on this device',website:o.website||'',evidence:[],phone:o.phone||'',linkedin:o.linkedin||'',vetting:'Not vetted',held:true,holdReason:'New lead added on a device. Check that it is legitimate before contact.',status:'not_sent',sentDate:'',followUpSent:false,followUpDue:false,dateFound:localDay(r.created),wave:'',subject:'',body:'',styleFlags:[],precious:/gold|silver|platinum|palladium|rhodium|pgm/i.test(o.commodity||''),usCanada:isUSCanada(o.country),priority:0,assignee:r.owner,service:'',logistics:false,contactForm:''});
  });
 }
 
@@ -4305,6 +4482,7 @@ logTool(50,'Lead checks','Add a new lead','newlead',
   if(o.website)need(/^https?:\/\//i.test(o.website),'Enter a website starting with https:// or http://.');
   var keys=duplicateKeys(o);
   var dup=DATA.leads.filter(function(l){return duplicateKeys(l).some(function(a){return keys.some(function(b){return a[0]===b[0]&&a[1]===b[1];});});});
+  if(!dup.length&&lazyLoaded['hub-quality'])dup=hubAPI.duplicates(Object.assign({id:''},o)).map(function(x){return x.lead;});
   need(!dup.length,'A matching lead already exists: '+(dup[0]?dup[0].company:'')+'. Check Duplicate lead checker.');
   if(isUSCanada(o.country))toast('US or Canada lead: no cold email');
  },function(r){return isUSCanada(r.data.country)?noteX('US or Canada: no cold email.'):'';});
