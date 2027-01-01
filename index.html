@@ -1,3 +1,1190 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>AFRI TITAN Hub</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1114;color:#e9e4d8;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}h1{color:#c9a44c;margin:0 0 8px}</style>
-<div><h1>AFRI TITAN RESOURCES</h1><p>Private outreach and deals hub. Setting up.</p></div></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a1730">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>AFRI TITAN Hub</title>
+<style>
+:root{--bg:#0a1730;--card:#10213f;--card2:#16294c;--line:#2a3f66;--txt:#ece7dc;--mut:#a39e92;--gold:#c9a44c;--gold2:#e2c27a;--red:#d9635a;--green:#5fb37a;--blue:#6aa3d8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold2)}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 96px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(15,17,20,.96);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px}
+header.top h1{font-size:17px;margin:0;color:var(--gold)}
+header.top small{color:var(--mut);display:block;font-size:12px}
+.lock{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+.who{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px;max-width:150px}
+#login,#picker{min-height:100vh;display:grid;place-items:center;padding:24px}
+.loginbox{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center}
+.loginbox h1{color:var(--gold);margin:0 0 4px;font-size:22px}
+.loginbox p{color:var(--mut);margin:0 0 16px}
+.pickgrid{display:grid;gap:8px}
+.pickgrid button{min-height:52px;text-align:left;padding:10px 14px}
+input[type=password],input[type=search],input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:46px}
+textarea{min-height:90px}
+input[type=checkbox]{width:22px;height:22px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);text-decoration:none;color:var(--txt);cursor:pointer;font-weight:600;font-size:16px}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#15130c}
+.btn.small{min-height:40px;padding:8px 10px;font-size:14px}
+.btn[disabled],.btn.off{opacity:.45;pointer-events:none}
+.full{width:100%}
+.err{color:var(--red);min-height:22px;margin-top:8px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#121418;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto}
+nav.tabs button{flex:1 0 auto;min-width:62px;background:none;border:0;color:var(--mut);padding:8px 4px 10px;font-size:11.5px;min-height:58px;cursor:pointer}
+nav.tabs button.on{color:var(--gold)}
+nav.tabs button b{display:block;font-size:17px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:24px;color:var(--gold2)}
+.stat span{color:var(--mut);font-size:13px}
+.stat.warn b{color:var(--red)}
+h2{font-size:17px;margin:18px 0 8px;color:var(--gold2)}
+h3{font-size:15px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.card.blocked{border-color:var(--red)}
+.meta{color:var(--mut);font-size:13.5px;margin:2px 0}
+.reason{margin:8px 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font-size:12px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--mut)}
+.chip.gold{color:var(--gold2);border-color:#5a4b25}
+.chip.red{color:#ffb3ad;border-color:#6b2f2b}
+.chip.green{color:#a6e0b8;border-color:#2d5a3b}
+.chip.blue{color:#b3d4f2;border-color:#2d4a66}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.actions .btn{padding:8px 4px;font-size:14px}
+.actions2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.filters .wide{grid-column:1/-1}
+.note{color:var(--mut);font-size:13px}
+.warnbox{background:#2a1d1b;border:1px solid #6b2f2b;color:#ffd2ce;border-radius:12px;padding:10px 12px;margin:8px 0}
+.infobox{background:#1b2230;border:1px solid #2d4a66;border-radius:12px;padding:10px 12px;margin:8px 0;color:#cfe2f5}
+pre.msg{white-space:pre-wrap;word-wrap:break-word;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.45 system-ui,sans-serif;margin:6px 0}
+details summary{cursor:pointer;color:var(--gold2);padding:6px 0;min-height:36px}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--gold);color:#15130c;padding:10px 16px;border-radius:999px;font-weight:600;z-index:9;display:none}
+label.f{display:block;color:var(--mut);font-size:13px;margin:8px 0 4px}
+.count{color:var(--mut);font-size:13px;margin:4px 0 8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk.done span{text-decoration:line-through;color:var(--mut)}
+.out{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.cat{margin-top:14px}
+
+.btn.big{min-height:60px;font-size:20px}
+.btn.full{width:100%}
+.task{border-color:var(--gold)}
+.pickgrid{display:grid;gap:10px;margin-top:12px}
+.pickgrid .btn{min-height:56px;font-size:18px}
+select.who{max-width:130px;min-height:40px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px}
+.guide{position:fixed;inset:0;background:rgba(5,10,22,.92);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.guide .box{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:18px;max-width:420px;width:100%}
+.guide ol{font-size:19px;padding-left:26px}
+.guide li{margin:10px 0}
+h2.cat{font-size:17px;color:var(--gold2)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t td,table.t th{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;flex:none}
+.chk.done span{text-decoration:line-through;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.out{white-space:pre-wrap;margin:8px 0;font-weight:600;color:var(--gold2)}
+nav.tabs{overflow-x:auto}
+nav.tabs button{flex:0 0 auto;min-width:76px}
+
+</style>
+</head>
+<body>
+<div id="login">
+  <form class="loginbox" id="loginform" autocomplete="off">
+    <h1>AFRI TITAN RESOURCES</h1>
+    <p>Private outreach, deals and logistics hub</p>
+    <input type="password" id="pass" placeholder="Passphrase" autocomplete="current-password" enterkeyhint="go">
+    <div style="height:10px"></div>
+    <button class="btn primary full" type="submit" id="unlockbtn">Unlock</button>
+    <div class="err" id="loginerr"></div>
+    <p class="note" id="loadnote">Loading encrypted data...</p>
+  </form>
+</div>
+
+<div id="picker" class="hidden">
+  <div class="loginbox">
+    <h1>Who are you?</h1>
+    <p>Pick your name. It is saved on this device only.</p>
+    <div class="pickgrid" id="pickgrid"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div style="flex:1"><h1>AFRI TITAN Hub</h1><small id="built"></small></div>
+    <select class="who" id="whosel" title="Who are you?"></select>
+    <button class="lock" id="lockbtn">Lock</button>
+  </header>
+  <main class="wrap">
+    <section id="tab-today"></section>
+    <section id="tab-mywork" class="hidden"></section>
+    <section id="tab-leads" class="hidden"></section>
+    <section id="tab-logistics" class="hidden"></section>
+    <section id="tab-deals" class="hidden"></section>
+    <section id="tab-follow" class="hidden"></section>
+    <section id="tab-scripts" class="hidden"></section>
+    <section id="tab-tools" class="hidden"></section>
+    <section id="tab-team" class="hidden"></section>
+    <section id="tab-company" class="hidden"></section>
+    <section id="tab-help" class="hidden"></section>
+  </main>
+  <nav class="tabs" id="tabs">
+    <button data-tab="today"><b>&#9733;</b>Today</button>
+    <button data-tab="mywork"><b>&#9786;</b>My Work</button>
+    <button data-tab="leads"><b>&#9776;</b>Leads</button>
+    <button data-tab="logistics"><b>&#9873;</b>Logistics</button>
+    <button data-tab="deals"><b>&#9670;</b>Deals</button>
+    <button data-tab="follow"><b>&#8635;</b>Follow ups</button>
+    <button data-tab="scripts"><b>&#9998;</b>Scripts</button>
+    <button data-tab="tools"><b>&#9881;</b>Tools</button>
+    <button data-tab="team"><b>&#9787;</b>Team</button>
+    <button data-tab="company"><b>&#9873;</b>Company</button>
+    <button data-tab="help"><b>?</b>Help</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<div id="guide" class="guide hidden">
+  <div class="box">
+    <h2>Start in 3 steps</h2>
+    <ol><li>Enter the passphrase.</li><li>Pick your name.</li><li>Open My Work and tap Next task.</li></ol>
+    <p class="note">Tip: in Chrome tap the three dots, then Add to Home screen, so the hub opens like an app.</p>
+    <button class="btn primary full big" id="guideok" onclick="this.closest('.guide').classList.add('hidden');try{localStorage.setItem('afriTitanHubGuideSeen','1')}catch(e){}">Got it</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var DATA = null, ENC = null;
+var STATE_KEY = 'afriTitanHubState.v1';
+var PASS_KEY = 'afriTitanHubPass';
+var WHO_KEY = 'afriTitanHubWho';
+var state = loadState();
+var filters = {q:'', group:'', country:'', type:'', status:'not_sent', owner:''};
+var lfilters = {q:'', service:'', country:'', status:''};
+var dealOwner = '';
+var currentTab = 'today';
+var ME = null;
+try { ME = localStorage.getItem(WHO_KEY) || null; } catch(e){}
+var TABS = ['today','mywork','leads','logistics','deals','follow','scripts','tools','team','company','help'];
+
+function loadState(){
+  try { var s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); s.leads = s.leads || {}; s.dealNotes = s.dealNotes || {}; s.checks = s.checks || {}; s.lists = s.lists || {}; s.updated = s.updated || {}; return s; }
+  catch(e){ return {leads:{}, dealNotes:{}, checks:{}, lists:{}, updated:{}}; }
+}
+function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){} }
+function ls(id){ if(!state.leads[id]) state.leads[id] = {}; return state.leads[id]; }
+function touch(id){ state.updated[id] = new Date().toISOString(); }
+function todayStr(){ var d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function daysBetween(a, b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000); }
+function addDays(d, n){ var x = new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toast(t){ var el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function(){ el.style.display = 'none'; }, 1800); }
+function b64(s){ var bin = atob(s); var u = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
+function num(v){ var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; }
+function fmt(n, d){ if (!isFinite(n)) return ''; return n.toLocaleString('en-ZA', {maximumFractionDigits: d == null ? 2 : d}); }
+function member(id){ for (var i=0;i<DATA.team.length;i++) if (DATA.team[i].id === id) return DATA.team[i]; return null; }
+function memberName(id){ var m = member(id); return m ? m.name : ''; }
+function me(){ return member(ME) || DATA.team[0]; }
+
+// ---------- crypto ----------
+function decrypt(pass){
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function(base){
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(ENC.salt), iterations:ENC.iterations, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  }).then(function(key){
+    return crypto.subtle.decrypt({name:'AES-GCM', iv:b64(ENC.iv)}, key, b64(ENC.ct));
+  }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
+}
+function start(){
+  fetch('data.enc.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
+    ENC = j;
+    document.getElementById('loadnote').textContent = '';
+    var saved = null; try { saved = sessionStorage.getItem(PASS_KEY); } catch(e){}
+    if (saved){ decrypt(saved).then(function(d){ unlock(d); }).catch(function(){ try{ sessionStorage.removeItem(PASS_KEY); }catch(e){} }); }
+  }).catch(function(e){ document.getElementById('loadnote').textContent = 'Could not load the data file (' + e.message + ').'; });
+}
+function unlock(data, pass){
+  DATA = data;
+  if (pass){ try { sessionStorage.setItem(PASS_KEY, pass); } catch(e){} }
+  document.getElementById('login').classList.add('hidden');
+  if (!ME || !member(ME)) { showPicker(); return; }
+  enterApp();
+}
+function showPicker(){
+  var g = document.getElementById('pickgrid');
+  g.innerHTML = DATA.team.map(function(m){ return '<button class="btn" data-pick="' + esc(m.id) + '"><b>' + esc(m.name) + '</b>&nbsp;<span class="note">' + esc(m.role) + '</span></button>'; }).join('');
+  document.getElementById('picker').classList.remove('hidden');
+  document.getElementById('app').classList.add('hidden');
+}
+function enterApp(){
+  document.getElementById('picker').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('built').textContent = 'Data built ' + (DATA.built || '');
+  var seenGuide = null; try { seenGuide = localStorage.getItem('afriTitanHubGuideSeen'); } catch(e){}
+  if (!seenGuide) showGuide();
+  var sel = document.getElementById('whosel');
+  sel.innerHTML = DATA.team.map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === ME ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
+  showTab(currentTab);
+}
+document.getElementById('pickgrid').addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-pick]'); if (!b) return;
+  ME = b.getAttribute('data-pick'); try { localStorage.setItem(WHO_KEY, ME); } catch(e){}
+  enterApp();
+});
+document.getElementById('whosel').addEventListener('change', function(){
+  ME = this.value; try { localStorage.setItem(WHO_KEY, ME); } catch(e){}
+  refresh();
+});
+document.getElementById('loginform').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var p = document.getElementById('pass').value;
+  var err = document.getElementById('loginerr');
+  if (!ENC){ err.textContent = 'Data is still loading.'; return; }
+  if (!p){ err.textContent = 'Enter the passphrase.'; return; }
+  err.textContent = 'Unlocking...';
+  document.getElementById('unlockbtn').disabled = true;
+  decrypt(p).then(function(d){ err.textContent = ''; unlock(d, p); document.getElementById('pass').value = ''; })
+    .catch(function(){ err.textContent = 'Wrong passphrase.'; })
+    .then(function(){ document.getElementById('unlockbtn').disabled = false; });
+});
+document.getElementById('lockbtn').addEventListener('click', function(){
+  try { sessionStorage.removeItem(PASS_KEY); } catch(e){}
+  DATA = null; location.reload();
+});
+
+// ---------- lead helpers ----------
+function normName(s){ return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\b(pty|ltd|limited|the|co|company|inc|llc|sa|cc|group|plc|pvt|private)\b/g,' ').trim().replace(/\s+/g,' '); }
+function dncHit(lead){
+  var e = (lead.email || '').toLowerCase();
+  var n = normName(lead.company);
+  for (var i=0;i<DATA.dnc.length;i++){
+    var d = DATA.dnc[i];
+    if (e && d.email && d.email === e) return d;
+    if (d.company && normName(d.company) === n) return d;
+  }
+  return null;
+}
+function ownerOf(lead){ var s = state.leads[lead.id]; return (s && s.assignee) || lead.assignee || ''; }
+function eff(lead){
+  var s = state.leads[lead.id] || {};
+  var blocked = dncHit(lead);
+  var status = s.status || lead.status;
+  var sentDate = s.sentDate || lead.sentDate || '';
+  var fuSent = !!s.followUpSent || !!lead.followUpSent;
+  var fuDue = false;
+  if (status === 'sent' && sentDate && !fuSent && daysBetween(sentDate, todayStr()) >= 5) fuDue = true;
+  return {status: status, sentDate: sentDate, fuSent: fuSent, fuDue: fuDue, blocked: blocked, outcome: s.outcome || '', note: s.note || '', owner: ownerOf(lead)};
+}
+function statusLabel(lead, e){
+  if (e.blocked) return 'Do not contact';
+  if (e.status === 'not_sent' && lead.held) return 'Held';
+  return {not_sent:'Not sent', sent:'Sent', replied:'Replied', declined:'Declined'}[e.status] || e.status;
+}
+function mailto(to, subject, body, cc){
+  var q = [];
+  if (cc && cc.length) q.push('cc=' + encodeURIComponent(cc.join(',')));
+  if (subject) q.push('subject=' + encodeURIComponent(subject));
+  if (body) q.push('body=' + encodeURIComponent(body));
+  return 'mailto:' + encodeURIComponent(to).replace(/%40/g,'@') + (q.length ? '?' + q.join('&') : '');
+}
+function ccFor(m){
+  if (m.id === 'zeyad') return DATA.teamCc.slice();
+  return DATA.team.filter(function(x){ return x.id !== m.id; }).map(function(x){ return x.email; });
+}
+function waLink(phone, text){ return 'https://wa.me/' + phone.replace(/[^\d]/g,'') + '?text=' + encodeURIComponent(text); }
+function skill(id){ var all = DATA.skills || []; for (var i=0;i<all.length;i++) if (all[i].id === id) return all[i]; return null; }
+function scriptByTitle(t){ var all = DATA.skills || []; for (var i=0;i<all.length;i++) if (all[i].title === t) return all[i]; return null; }
+function fill(t, lead){
+  var short = (lead.company || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  var c = (lead.commodity || '').split(',')[0].trim() || (lead.service ? lead.service.toLowerCase() : 'your product');
+  return String(t||'').replace(/\{company\}/g, short).replace(/\{commodity\}/g, c).replace(/\{country\}/g, lead.country || '');
+}
+function openerFor(lead){
+  if (lead.subject && lead.body && lead.status === 'not_sent') return {subject: lead.subject, body: lead.body};
+  var s = null;
+  if (lead.logistics) s = scriptByTitle(/ship|forward|clear/i.test(lead.service) ? 'Shipping partner opener' : 'Trucking partner opener');
+  if (!s) s = scriptByTitle(lead.type === 'buyer' ? 'Buyer opener: Chrome' : lead.type === 'mandate' ? 'Mandate opener: Chrome' : 'Procurement partner opener');
+  if (lead.precious) s = scriptByTitle('Mandate opener: gold or PGM (introducer only)') || s;
+  if (!s) return {subject: lead.subject || '', body: lead.body || ''};
+  var subj = fill(s.subject, lead);
+  if (lead.type === 'buyer' && !lead.precious && lead.commodity) subj = 'Introduction from AFRI-TITAN RESOURCES: ' + lead.commodity.split(',')[0].trim();
+  return {subject: subj, body: fill(s.body, lead), generic: true};
+}
+function followText(lead){
+  var f = scriptByTitle('First follow up (same thread)') || DATA.scripts[3];
+  var subj = lead.subject ? ('Re: ' + lead.subject.replace(/^re:\s*/i, '')) : 'Following up on my earlier email';
+  return {subject: subj, body: fill(f.body, lead)};
+}
+function typeLabel(l){ return l.type === 'buyer' ? 'Buyer' : l.type === 'mandate' ? 'Mandate or seller' : l.type === 'partner' ? ('Partner' + (l.subtype ? ': ' + l.subtype : '')) : 'Other'; }
+
+// ---------- cards ----------
+function leadCard(lead, mode){
+  var e = eff(lead);
+  var m = me();
+  var h = '<div class="card' + (e.blocked ? ' blocked' : '') + '" data-id="' + esc(lead.id) + '">';
+  h += '<h3>' + esc(lead.company) + '</h3>';
+  h += '<div class="meta">' + esc([lead.country || 'Country not recorded', lead.city, lead.logistics ? (lead.service || 'Logistics') : lead.commodity, lead.logistics ? '' : typeLabel(lead)].filter(Boolean).join(' | ')) + '</div>';
+  h += '<div class="chips">';
+  h += '<span class="chip ' + (e.blocked ? 'red' : e.status === 'sent' ? 'blue' : e.status === 'replied' ? 'green' : '') + '">' + esc(statusLabel(lead, e)) + '</span>';
+  if (e.fuDue) h += '<span class="chip gold">Follow up due</span>';
+  if (e.fuSent) h += '<span class="chip">Follow up sent</span>';
+  h += '<span class="chip' + (lead.vetting === 'LEGIT' ? ' green' : '') + '">' + esc(lead.vetting) + '</span>';
+  if (lead.wave === 'monday') h += '<span class="chip gold">Monday 4 Jan wave</span>';
+  if (lead.wave === 'next') h += '<span class="chip gold">Next wave</span>';
+  if (lead.usCanada) h += '<span class="chip red">US or Canada: no cold email</span>';
+  if (lead.precious) h += '<span class="chip gold">Introducer only</span>';
+  if (e.sentDate) h += '<span class="chip">Sent ' + esc(e.sentDate) + '</span>';
+  if (e.outcome) h += '<span class="chip blue">' + esc(e.outcome) + '</span>';
+  if (e.owner) h += '<span class="chip' + (e.owner === ME ? ' green' : '') + '">Owner: ' + esc(memberName(e.owner)) + '</span>';
+  h += '</div>';
+  if (lead.reason) h += '<div class="reason">' + esc(lead.reason) + '</div>';
+  if (lead.held && lead.holdReason && e.status === 'not_sent') h += '<div class="note">Held: ' + esc(lead.holdReason) + '</div>';
+  if (e.blocked) h += '<div class="warnbox">Do not contact. ' + esc(e.blocked.reason || '') + '</div>';
+  var links = [];
+  if (lead.website) links.push('<a href="' + esc(lead.website) + '" target="_blank" rel="noopener noreferrer">Website</a>');
+  (lead.evidence || []).forEach(function(u, i){ if (u !== lead.website) links.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Evidence ' + (i+1) + '</a>'); });
+  if (lead.email) links.push('<span class="note">' + esc(lead.email) + '</span>');
+  if (lead.phone) links.push('<span class="note">' + esc(lead.phone) + '</span>');
+  if (links.length) h += '<div class="meta">' + links.join(' &middot; ') + '</div>';
+
+  var isFollow = mode === 'follow' || (e.status === 'sent' && e.fuDue);
+  var msg = isFollow ? followText(lead) : openerFor(lead);
+  var readyQueue = lead.wave === 'monday' || lead.wave === 'next';
+  var canEmail = !e.blocked && lead.email && !lead.usCanada && !(readyQueue && m.id !== 'zeyad');
+  h += '<div class="actions">';
+  if (e.blocked){
+    h += '<span class="btn off">Email</span><span class="btn off">WhatsApp</span><span class="btn off">Call</span><span class="btn off">LinkedIn</span>';
+  } else {
+    if (canEmail) h += '<a class="btn" data-email="1" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Email</a>';
+    else h += '<span class="btn off">Email</span>';
+    if (lead.phone) h += '<a class="btn" href="' + esc(waLink(lead.phone, msg.body)) + '" target="_blank" rel="noopener">WhatsApp</a>'; else h += '<span class="btn off">WhatsApp</span>';
+    if (lead.phone) h += '<a class="btn" href="tel:' + esc(lead.phone) + '">Call</a>'; else h += '<span class="btn off">Call</span>';
+    if (lead.linkedin) h += '<a class="btn" href="' + esc(lead.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a>'; else h += '<span class="btn off">LinkedIn</span>';
+    if (lead.contactForm) h += '<a class="btn" data-form="1" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '" href="' + esc(lead.contactForm) + '" target="_blank" rel="noopener noreferrer">Contact form</a>';
+  }
+  h += '</div>';
+  if (readyQueue && m.id !== 'zeyad' && !e.blocked) h += '<div class="note">Ready queue emails go from the director address, so only Zeyad sends these. Copy the text if you need it.</div>';
+  if (m.id !== 'zeyad' && canEmail) h += '<div class="note">Email opens your mail app. Send it from your own company address (' + esc(m.email) + ').</div>';
+  if (!e.blocked){
+    h += '<div class="actions2">';
+    h += '<button class="btn small" data-act="copy" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '">Copy text</button>';
+    if (e.status === 'not_sent') h += '<button class="btn small primary" data-act="sent" data-id="' + esc(lead.id) + '">Mark sent</button>';
+    else h += '<button class="btn small" data-act="unsent" data-id="' + esc(lead.id) + '">Undo sent</button>';
+    if (e.status === 'sent' && !e.fuSent) h += '<button class="btn small" data-act="fusent" data-id="' + esc(lead.id) + '">Follow up sent</button>';
+    h += '<button class="btn small" data-act="replied" data-id="' + esc(lead.id) + '">Replied</button>';
+    h += '<button class="btn small" data-act="declined" data-id="' + esc(lead.id) + '">Declined</button>';
+    h += '</div>';
+    h += '<details><summary>Message, owner and notes</summary>';
+    h += '<div class="note">To: ' + esc(lead.email || 'no email') + '<br>Cc: ' + esc(ccFor(m).join(', ')) + '<br>Subject: ' + esc(msg.subject) + '</div>';
+    if (msg.generic) h += '<div class="note">Generic script filled with this lead\'s details. Check it before sending.</div>';
+    h += '<pre class="msg">' + esc(msg.body) + '</pre>';
+    if (lead.draftFixes && lead.draftFixes.length && lead.status === 'not_sent') h += '<div class="note">Draft cleaned for house style: ' + esc(lead.draftFixes.join(', ')) + '</div>';
+    h += '<label class="f">Owner</label><select data-act="owner" data-id="' + esc(lead.id) + '"><option value="">Not assigned</option>' + DATA.team.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === e.owner ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>';
+    h += '<label class="f">Outcome</label><select data-act="outcome" data-id="' + esc(lead.id) + '">' + ['', 'Interested', 'Asked for NCNDA', 'Asked for details', 'Not now', 'Wrong contact', 'Bounced'].map(function(o){ return '<option' + (o === e.outcome ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+    h += '<label class="f">Notes</label><textarea data-act="note" data-id="' + esc(lead.id) + '">' + esc(e.note) + '</textarea>';
+    h += '</details>';
+  }
+  h += '</div>';
+  return h;
+}
+
+// ---------- counters ----------
+function sentTodayCount(){
+  var t = todayStr(), n = 0;
+  DATA.leads.forEach(function(l){ var s = state.leads[l.id]; if (s && s.sentDate === t && s.status && s.status !== 'not_sent') n++; if (s && s.followUpSentDate === t) n++; });
+  DATA.leads.forEach(function(l){ if (!(state.leads[l.id] && state.leads[l.id].status) && l.sentDate === t) n++; });
+  return n;
+}
+function dueList(){ return DATA.leads.filter(function(l){ var e = eff(l); return e.fuDue && !e.blocked; }); }
+function capBox(){
+  var st = sentTodayCount(), cap = DATA.dailyCap || 15;
+  if (st > cap) return '<div class="warnbox">Over the daily cap of ' + cap + ' emails from the AFRI TITAN address. Stop sending today to protect the domain.</div>';
+  if (st >= cap) return '<div class="warnbox">Daily cap of ' + cap + ' reached. No more emails today.</div>';
+  return '';
+}
+
+function renderToday(){
+  var st = sentTodayCount(), due = dueList(), cap = DATA.dailyCap || 15;
+  var h = '<div class="stats">';
+  h += '<div class="stat' + (st >= cap ? ' warn' : '') + '"><b>' + st + ' / ' + cap + '</b><span>Sent today (daily cap ' + cap + ')</span></div>';
+  h += '<div class="stat"><b>' + due.length + '</b><span>Follow ups due</span></div>';
+  var ns = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked; }).length;
+  h += '<div class="stat"><b>' + ns + '</b><span>Ready leads not sent</span></div>';
+  var held = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && l.held && !e.blocked; }).length;
+  h += '<div class="stat"><b>' + held + '</b><span>Held, not fully vetted</span></div>';
+  h += '</div>' + capBox();
+  var mine = myWorkItems();
+  h += '<div class="infobox">Signed in as ' + esc(me().name) + '. Your open items: ' + (mine.leads.length + mine.follow.length + mine.deals.length) + '. See My Work.</div>';
+  var mon = DATA.leads.filter(function(l){ return l.wave === 'monday'; });
+  var nxt = DATA.leads.filter(function(l){ return l.wave === 'next'; });
+  h += '<h2>Monday 4 January wave (' + mon.length + ')</h2><div class="note">Drafts waiting for approval. Nothing is sent from this page.</div>';
+  mon.forEach(function(l){ h += leadCard(l); });
+  h += '<h2>Next wave (' + nxt.length + ')</h2>';
+  nxt.forEach(function(l){ h += leadCard(l); });
+  var top = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked && !l.wave; })
+    .sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); }).slice(0, 10);
+  h += '<h2>Top leads by priority</h2>';
+  top.forEach(function(l){ h += leadCard(l); });
+  if (due.length){ h += '<h2>Follow ups due (oldest ' + Math.min(5, due.length) + ')</h2>'; due.slice().sort(function(a,b){ return (eff(a).sentDate||'').localeCompare(eff(b).sentDate||''); }).slice(0,5).forEach(function(l){ h += leadCard(l, 'follow'); }); }
+  document.getElementById('tab-today').innerHTML = h;
+}
+
+function myWorkItems(){
+  var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.status === 'not_sent' && !e.blocked; });
+  var follow = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === ME && e.fuDue && !e.blocked; });
+  var deals = DATA.deals.filter(function(d){
+    if (d.group === 'Closed' || d.doNotDeal) return false;
+    var a = (state.dealNotes['owner:' + d.counterparty]) || d.assignee;
+    if (a) return a === ME;
+    return false;
+  });
+  var directorItems = [];
+  if (me().director) directorItems = DATA.deals.filter(function(d){ return d.directorsOnly && !d.assignee && d.group !== 'Closed' && !d.doNotDeal; });
+  return {leads: leads, follow: follow, deals: deals, directorItems: directorItems};
+}
+function dealCard(d){
+  var a = state.dealNotes['owner:' + d.counterparty] || d.assignee;
+  var h = '<div class="card' + (d.doNotDeal ? ' blocked' : '') + '"><h3>' + esc(d.counterparty) + (d.contact ? ' <span class="note">(' + esc(d.contact) + ')</span>' : '') + '</h3>';
+  h += '<div class="meta">' + esc([d.commodity, d.side ? (d.side + ' side') : ''].filter(Boolean).join(' | ')) + '</div>';
+  h += '<div class="chips">' + (d.owner ? '<span class="chip gold">' + esc(d.owner) + '</span>' : '') + (a ? '<span class="chip' + (a === ME ? ' green' : '') + '">Assigned: ' + esc(memberName(a)) + '</span>' : '') + (d.directorsOnly ? '<span class="chip blue">Directors</span>' : '') + (d.lastUpdate ? '<span class="chip">Updated ' + esc(d.lastUpdate) + '</span>' : '') + (d.doNotDeal ? '<span class="chip red">Do not deal</span>' : '') + '<span class="chip">' + esc(d.group) + '</span></div>';
+  h += '<div class="reason">' + esc(d.status) + '</div>';
+  if (d.nextStep) h += '<div class="meta"><b>Next step:</b> ' + esc(d.nextStep) + '</div>';
+  var n = state.dealNotes[d.counterparty] || '';
+  h += '<details><summary>Notes</summary><textarea data-deal="' + esc(d.counterparty) + '">' + esc(n) + '</textarea></details>';
+  h += '</div>';
+  return h;
+}
+function renderMyWork(){
+  var w = myWorkItems();
+  var h = '<h2>My Work: ' + esc(me().name) + '</h2>';
+  h += '<div class="stats"><div class="stat"><b>' + w.leads.length + '</b><span>My leads to contact</span></div><div class="stat"><b>' + w.follow.length + '</b><span>My follow ups due</span></div><div class="stat"><b>' + (w.deals.length + w.directorItems.length) + '</b><span>My deal next steps</span></div><div class="stat"><b>' + sentTodayCount() + '</b><span>Team sent today</span></div></div>';
+  if (w.deals.length || w.directorItems.length){
+    h += '<h2>Deal next steps</h2>';
+    w.deals.concat(w.directorItems).forEach(function(d){ h += dealCard(d); });
+  }
+  h += '<h2>Leads to contact (' + w.leads.length + ')</h2>';
+  var ready = w.leads.filter(function(l){ return !l.held; }), held = w.leads.filter(function(l){ return l.held; });
+  ready.sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ h += leadCard(l); });
+  if (held.length){ h += '<h2>Held leads assigned to me (' + held.length + ')</h2><div class="note">Held until fully vetted. Do not contact yet.</div>'; held.forEach(function(l){ h += leadCard(l); }); }
+  h += '<h2>Follow ups due (' + w.follow.length + ')</h2>';
+  w.follow.forEach(function(l){ h += leadCard(l, 'follow'); });
+  document.getElementById('tab-mywork').innerHTML = h;
+}
+
+function uniq(arr){ var o = {}; arr.forEach(function(x){ if (x) o[x] = 1; }); return Object.keys(o).sort(); }
+function opts(list, cur, all, labels){ return '<option value="">' + all + '</option>' + list.map(function(x){ return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(labels && labels[x] ? labels[x] : x) + '</option>'; }).join(''); }
+function renderLeads(){
+  var groups = uniq(DATA.leads.map(function(l){ return l.group; }));
+  var countries = uniq(DATA.leads.map(function(l){ return l.country; }));
+  var h = '<div class="filters">';
+  h += '<input class="wide" type="search" id="fq" placeholder="Search company, commodity, country" value="' + esc(filters.q) + '">';
+  h += '<select id="fgroup">' + opts(groups, filters.group, 'All commodities') + '</select>';
+  h += '<select id="fcountry">' + opts(countries, filters.country, 'All countries') + '</select>';
+  h += '<select id="ftype">' + opts(['buyer','mandate','partner'], filters.type, 'All types', {buyer:'Buyer', mandate:'Mandate or seller', partner:'Partner'}) + '</select>';
+  h += '<select id="fstatus"><option value="">All statuses</option>' + [['not_sent','Not sent'],['held','Held'],['sent','Sent'],['follow','Follow up due'],['replied','Replied'],['declined','Declined'],['dnc','Do not contact']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === filters.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+  h += '<select class="wide" id="fowner"><option value="">All owners</option><option value="me"' + (filters.owner === 'me' ? ' selected' : '') + '>Assigned to me</option>' + DATA.team.map(function(x){ return '<option value="' + x.id + '"' + (filters.owner === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="none"' + (filters.owner === 'none' ? ' selected' : '') + '>Not assigned</option></select>';
+  h += '</div><div class="count" id="lcount"></div><div id="llist"></div>';
+  document.getElementById('tab-leads').innerHTML = h;
+  ['fq','fgroup','fcountry','ftype','fstatus','fowner'].forEach(function(id){
+    document.getElementById(id).addEventListener(id === 'fq' ? 'input' : 'change', function(){
+      filters.q = document.getElementById('fq').value; filters.group = document.getElementById('fgroup').value; filters.country = document.getElementById('fcountry').value;
+      filters.type = document.getElementById('ftype').value; filters.status = document.getElementById('fstatus').value; filters.owner = document.getElementById('fowner').value;
+      renderLeadList();
+    });
+  });
+  renderLeadList();
+}
+function matchStatus(l, e, s){
+  if (s === 'dnc') return !!e.blocked;
+  if (e.blocked && s) return false;
+  if (s === 'not_sent') return e.status === 'not_sent' && !l.held;
+  if (s === 'held') return e.status === 'not_sent' && l.held;
+  if (s === 'sent') return e.status === 'sent';
+  if (s === 'follow') return e.fuDue;
+  if (s === 'replied') return e.status === 'replied';
+  if (s === 'declined') return e.status === 'declined';
+  return true;
+}
+function renderLeadList(){
+  var q = filters.q.trim().toLowerCase();
+  var list = DATA.leads.filter(function(l){
+    var e = eff(l);
+    if (q && (l.company + ' ' + l.commodity + ' ' + l.country + ' ' + l.email + ' ' + l.reason + ' ' + (l.service||'')).toLowerCase().indexOf(q) < 0) return false;
+    if (filters.group && l.group !== filters.group) return false;
+    if (filters.country && l.country !== filters.country) return false;
+    if (filters.type && l.type !== filters.type) return false;
+    if (filters.owner === 'me' && e.owner !== ME) return false;
+    if (filters.owner === 'none' && e.owner) return false;
+    if (filters.owner && filters.owner !== 'me' && filters.owner !== 'none' && e.owner !== filters.owner) return false;
+    return matchStatus(l, e, filters.status);
+  }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  document.getElementById('lcount').textContent = list.length + ' leads';
+  var max = 150;
+  var h = list.slice(0, max).map(function(l){ return leadCard(l); }).join('');
+  if (list.length > max) h += '<div class="note">Showing the first ' + max + '. Use search or filters to narrow the list.</div>';
+  document.getElementById('llist').innerHTML = h || '<div class="note">No leads match.</div>';
+}
+
+var SERVICES = ['Hauliers', 'Rail', 'Ports', 'Shipping brokers', 'Forwarders and clearing agents', 'Warehousing', 'Inspection', 'Other logistics'];
+function renderLogistics(){
+  var all = DATA.leads.filter(function(l){ return l.logistics; });
+  var countries = uniq(all.map(function(l){ return l.country; }));
+  var h = '<h2>Logistics (' + all.length + ')</h2>';
+  h += '<div class="chips">' + SERVICES.map(function(s){ var n = all.filter(function(l){ return l.service === s; }).length; return '<button class="btn small' + (lfilters.service === s ? ' primary' : '') + '" data-service="' + esc(s) + '">' + esc(s) + ' (' + n + ')</button>'; }).join('') + '<button class="btn small' + (!lfilters.service ? ' primary' : '') + '" data-service="">All</button></div>';
+  h += '<div class="filters"><input class="wide" type="search" id="lq" placeholder="Search logistics companies" value="' + esc(lfilters.q) + '">';
+  h += '<select id="lcountry">' + opts(countries, lfilters.country, 'All countries') + '</select>';
+  h += '<select id="lstatus"><option value="">All statuses</option>' + [['not_sent','Not sent'],['held','Held'],['sent','Sent'],['follow','Follow up due'],['replied','Replied'],['declined','Declined']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === lfilters.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  h += '<div class="note">Logistics partners must sign the NCNDA first. No upfront truck deposits or booking fees, and never show client rates to carriers.</div>';
+  var q = lfilters.q.trim().toLowerCase();
+  var list = all.filter(function(l){
+    var e = eff(l);
+    if (lfilters.service && l.service !== lfilters.service) return false;
+    if (lfilters.country && l.country !== lfilters.country) return false;
+    if (q && (l.company + ' ' + l.country + ' ' + l.reason + ' ' + (l.serviceRaw||'')).toLowerCase().indexOf(q) < 0) return false;
+    return matchStatus(l, e, lfilters.status);
+  }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  h += '<div class="count">' + list.length + ' logistics leads</div>';
+  h += list.slice(0, 150).map(function(l){ return leadCard(l); }).join('') || '<div class="note">No logistics leads match.</div>';
+  document.getElementById('tab-logistics').innerHTML = h;
+  document.getElementById('lq').addEventListener('input', function(){ lfilters.q = this.value; renderLogistics(); var el = document.getElementById('lq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+  document.getElementById('lcountry').addEventListener('change', function(){ lfilters.country = this.value; renderLogistics(); });
+  document.getElementById('lstatus').addEventListener('change', function(){ lfilters.status = this.value; renderLogistics(); });
+}
+
+function renderDeals(){
+  var owners = ['Zeyad', 'Lucky', 'Waiting on them'];
+  var h = '<div class="filters"><select id="downer"><option value="">All owners</option>' + owners.map(function(o){ return '<option' + (o === dealOwner ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>';
+  var groups = ['Waiting on us', 'Waiting on the other side', 'New outreach', 'On hold', 'Closed', 'Do not deal'];
+  var list = DATA.deals.filter(function(d){ return !dealOwner || d.owner === dealOwner; });
+  h += '<div class="count">' + list.length + ' deals</div>';
+  groups.forEach(function(g){
+    var items = list.filter(function(d){ return d.group === g; });
+    if (!items.length) return;
+    h += '<h2>' + esc(g) + ' (' + items.length + ')</h2>';
+    items.forEach(function(d){ h += dealCard(d); });
+  });
+  document.getElementById('tab-deals').innerHTML = h;
+  document.getElementById('downer').addEventListener('change', function(){ dealOwner = this.value; renderDeals(); });
+}
+
+function renderFollow(){
+  var due = dueList().sort(function(a,b){ return (eff(a).sentDate || '').localeCompare(eff(b).sentDate || ''); });
+  var h = '<h2>Follow ups due (' + due.length + ')</h2>';
+  h += '<div class="infobox">One follow up per lead, 5 or more days after the first email, only where no reply is recorded. Send it as a reply in the same email thread. Reply records in the files are incomplete, so check the thread before sending.</div>';
+  var byMonth = {};
+  due.forEach(function(l){ var m = (eff(l).sentDate || '').slice(0,7); byMonth[m] = (byMonth[m]||0)+1; });
+  h += '<div class="note">By month of first email: ' + Object.keys(byMonth).sort().map(function(m){ return esc(m) + ': ' + byMonth[m]; }).join(', ') + '</div>';
+  var mine = due.filter(function(l){ return eff(l).owner === ME; }).length;
+  h += '<div class="note">' + due.filter(function(l){ return l.vetting === 'LEGIT'; }).length + ' are vetted LEGIT. ' + mine + ' are assigned to you.</div>';
+  h += '<div class="actions2"><button class="btn small' + (followMine ? ' primary' : '') + '" id="fminetoggle">' + (followMine ? 'Show all' : 'Show only mine') + '</button></div>';
+  var show = followMine ? due.filter(function(l){ return eff(l).owner === ME; }) : due;
+  show.slice(0, 120).forEach(function(l){ h += leadCard(l, 'follow'); });
+  if (show.length > 120) h += '<div class="note">Showing the first 120.</div>';
+  document.getElementById('tab-follow').innerHTML = h;
+  document.getElementById('fminetoggle').addEventListener('click', function(){ followMine = !followMine; renderFollow(); });
+}
+var followMine = false;
+
+// ---------- scripts ----------
+var scriptQ = '';
+function renderScripts(){
+  var all = DATA.skills || [];
+  var h = '<h2>Scripts and skills (' + all.length + ')</h2>';
+  h += '<input type="search" id="sq" placeholder="Search scripts" value="' + esc(scriptQ) + '">';
+  var q = scriptQ.trim().toLowerCase();
+  var cats = [];
+  all.forEach(function(s){ if (cats.indexOf(s.category) < 0) cats.push(s.category); });
+  var shown = 0;
+  cats.forEach(function(c){
+    var items = all.filter(function(s){ return s.category === c && (!q || (s.title + ' ' + s.body + ' ' + s.subject + ' ' + s.category).toLowerCase().indexOf(q) >= 0); });
+    if (!items.length) return;
+    h += '<h2 class="cat">' + esc(c) + ' (' + items.length + ')</h2>';
+    items.forEach(function(s){
+      shown++;
+      h += '<div class="card"><h3>' + esc(s.title) + '</h3>';
+      if (s.subject) h += '<div class="note">Subject: ' + esc(s.subject) + '</div>';
+      h += '<pre class="msg">' + esc(s.body) + '</pre>';
+      h += '<button class="btn small primary" data-copyskill="' + esc(s.id) + '">Copy</button></div>';
+    });
+  });
+  if (!shown) h += '<div class="note">No scripts match.</div>';
+  h += '<div class="note">{company} and {commodity} are placeholders. The message builder fills them in for a chosen lead.</div>';
+  document.getElementById('tab-scripts').innerHTML = h;
+  document.getElementById('sq').addEventListener('input', function(){ scriptQ = this.value; renderScripts(); var el = document.getElementById('sq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+}
+
+
+// ---------- daily limits ----------
+var LIMITS_KEY = 'afriTitanHubLimits.v1';
+function loadLimits(){ try { return JSON.parse(localStorage.getItem(LIMITS_KEY) || '{}'); } catch(e){ return {}; } }
+function saveLimits(x){ try { localStorage.setItem(LIMITS_KEY, JSON.stringify(x)); } catch(e){} }
+function limitFor(channel, who){
+  if (channel === 'email') return 15;
+  if (channel === 'whatsapp') return 30;
+  if (channel === 'linkedin') return 20;
+  if (channel === 'form') return 20;
+  return Infinity;
+}
+function usedToday(channel, who){
+  var L = loadLimits(); var d = todayStr();
+  return (((L[who] || {})[d] || {})[channel]) || 0;
+}
+function limitReached(channel, who){ return usedToday(channel, who || ME) >= limitFor(channel, who || ME); }
+function countUse(channel, leadId){
+  var L = loadLimits(); var d = todayStr();
+  L[ME] = L[ME] || {}; L[ME][d] = L[ME][d] || {};
+  var seen = L[ME][d].seen = L[ME][d].seen || {};
+  var k = channel + ':' + (leadId || Math.random());
+  if (seen[k]) return false;
+  seen[k] = 1;
+  L[ME][d][channel] = (L[ME][d][channel] || 0) + 1;
+  saveLimits(L);
+  return true;
+}
+function limitText(channel, who){
+  who = who || ME;
+  var lim = limitFor(channel, who);
+  if (!isFinite(lim)) return 'no limit';
+  return usedToday(channel, who) + ' of ' + lim;
+}
+function limitNote(){
+  return '<div class="note">Daily limits per person: 15 emails, 30 new WhatsApp chats, 20 LinkedIn, 20 contact forms. Calls have no limit. Follow ups count too. The limits keep our emails out of spam and our WhatsApp numbers from being banned.</div>';
+}
+function bouncesMarkedToday(who){
+  var d = todayStr(), n = 0;
+  Object.keys(state.leads).forEach(function(id){ var s = state.leads[id]; if (s.outcome === 'Bounced' && s.bounceDate === d && (s.bounceBy || '') === who) n++; });
+  return n;
+}
+function bounceBanner(){
+  var h = '';
+  var logged = (DATA.bounces || []).length;
+  var marked = Object.keys(state.leads).filter(function(id){ return state.leads[id].outcome === 'Bounced'; }).length;
+  if (logged || marked) h += '<div class="warnbox">Email bounces are logged: ' + logged + ' in the company bounce list' + (marked ? ' and ' + marked + ' marked on this phone' : '') + '. Check the address before sending again, and never resend to a bounced address.</div>';
+  var mine = bouncesMarkedToday(ME);
+  if (mine >= 2) h += '<div class="warnbox">You marked ' + mine + ' bounces today. Suggestion: pause email for today and check the remaining addresses first.</div>';
+  return h;
+}
+function myCounters(){
+  var h = '<div class="stats">';
+  h += '<div class="stat' + (limitReached('email') ? ' warn' : '') + '"><b>' + limitText('email') + '</b><span>Emails today</span></div>';
+  h += '<div class="stat' + (limitReached('whatsapp') ? ' warn' : '') + '"><b>' + limitText('whatsapp') + '</b><span>New WhatsApp chats today</span></div>';
+  h += '<div class="stat' + (limitReached('linkedin') ? ' warn' : '') + '"><b>' + limitText('linkedin') + '</b><span>LinkedIn today</span></div>';
+  h += '<div class="stat' + (limitReached('form') ? ' warn' : '') + '"><b>' + limitText('form') + '</b><span>Contact forms today</span></div>';
+  h += '</div>';
+  if (limitReached('email')) h += '<div class="warnbox">You have reached your email limit for today. Email unlocks again tomorrow.</div>';
+  if (limitReached('form')) h += '<div class="warnbox">You have reached your contact form limit for today. It unlocks again tomorrow.</div>';
+  h += bounceBanner();
+  return h;
+}
+
+// ---------- company counts ----------
+function companyCounts(){
+  var sent = DATA.leads.filter(function(l){ var s = eff(l).status; return s === 'sent' || s === 'replied' || s === 'declined'; }).length;
+  var repliedLeads = DATA.leads.filter(function(l){ return eff(l).status === 'replied'; }).length;
+  var C = DATA.company || {timeline:[], live:[], signing:[], compliance:[]};
+  var signed = C.timeline.filter(function(t){ return /NCNDA/.test(t.title) && /(received|countersigned|fully signed)/.test(t.title); }).length;
+  return {sent: sent, repliedLeads: repliedLeads, live: C.live.length, signedNcndaEvents: signed};
+}
+
+// ---------- My Work with Next task ----------
+function nextQueue(){
+  var w = myWorkItems();
+  var skipped = state.skipped || {};
+  var items = [];
+  w.deals.concat(w.directorItems).forEach(function(d){ items.push({kind:'deal', deal:d, key:'deal:' + d.counterparty}); });
+  w.follow.forEach(function(l){ items.push({kind:'follow', lead:l, key:'lead:' + l.id}); });
+  w.leads.filter(function(l){ return !l.held; }).sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ items.push({kind:'lead', lead:l, key:'lead:' + l.id}); });
+  var fresh = items.filter(function(i){ return skipped[i.key] !== todayStr(); });
+  var later = items.filter(function(i){ return skipped[i.key] === todayStr(); });
+  return fresh.concat(later);
+}
+function renderMyWork(){
+  var w = myWorkItems();
+  var h = '<h2>My Work: ' + esc(me().name) + '</h2>';
+  h += myCounters();
+  h += '<button class="btn primary full big" id="nexttask">Next task</button>';
+  h += '<div id="taskbox"></div>';
+  h += '<div class="stats" style="margin-top:12px"><div class="stat"><b>' + w.leads.filter(function(l){ return !l.held; }).length + '</b><span>My leads to contact</span></div><div class="stat"><b>' + w.follow.length + '</b><span>My follow ups due</span></div><div class="stat"><b>' + (w.deals.length + w.directorItems.length) + '</b><span>My deal next steps</span></div><div class="stat"><b>' + w.leads.filter(function(l){ return l.held; }).length + '</b><span>My held leads</span></div></div>';
+  if (w.deals.length || w.directorItems.length){
+    h += '<h2>Deal next steps</h2>';
+    w.deals.concat(w.directorItems).forEach(function(d){ h += dealCard(d); });
+  }
+  var ready = w.leads.filter(function(l){ return !l.held; }), held = w.leads.filter(function(l){ return l.held; });
+  h += '<details><summary>My leads to contact (' + ready.length + ')</summary>';
+  ready.sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ h += leadCard(l); });
+  h += '</details>';
+  if (held.length){ h += '<details><summary>Held leads assigned to me (' + held.length + ')</summary><div class="note">Held until fully checked. Do not contact yet.</div>'; held.forEach(function(l){ h += leadCard(l); }); h += '</details>'; }
+  h += '<details><summary>My follow ups due (' + w.follow.length + ')</summary>';
+  w.follow.forEach(function(l){ h += leadCard(l, 'follow'); });
+  h += '</details>';
+  h += limitNote();
+  document.getElementById('tab-mywork').innerHTML = h;
+  document.getElementById('nexttask').addEventListener('click', function(){ showNextTask(); });
+}
+function showNextTask(){
+  var q = nextQueue();
+  var box = document.getElementById('taskbox');
+  if (!q.length){ box.innerHTML = '<div class="infobox">Nothing left for you right now. Well done.</div>'; return; }
+  var it = q[0];
+  var h = '<div class="card task"><div class="note">Task 1 of ' + q.length + '</div>';
+  if (it.kind === 'deal'){
+    var d = it.deal;
+    h += '<h3>' + esc(d.counterparty) + '</h3><div class="reason">' + esc(d.status) + '</div>';
+    if (d.nextStep) h += '<div class="meta"><b>Next step:</b> ' + esc(d.nextStep) + '</div>';
+    h += '<div class="note">Deal steps that commit the company are for the directors. Nothing is sent from here.</div>';
+  } else {
+    h += leadCard(it.lead, it.kind === 'follow' ? 'follow' : '');
+  }
+  h += '<div class="actions2"><button class="btn primary big" data-taskdone="' + esc(it.key) + '">Done</button><button class="btn big" data-taskskip="' + esc(it.key) + '">Skip</button></div></div>';
+  box.innerHTML = h;
+  box.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---------- Today additions ----------
+var _renderToday = renderToday;
+renderToday = function(){
+  _renderToday();
+  var c = companyCounts();
+  var h = '<h2>Company so far</h2><div class="stats">';
+  h += '<div class="stat"><b>' + c.sent + '</b><span>Leads emailed to date</span></div>';
+  h += '<div class="stat"><b>' + c.repliedLeads + '</b><span>Leads marked replied</span></div>';
+  h += '<div class="stat"><b>' + c.signedNcndaEvents + '</b><span>NCNDA signing milestones recorded</span></div>';
+  h += '<div class="stat"><b>' + c.live + '</b><span>Live deals and conversations</span></div></div>';
+  h += '<div class="note">Reply records in the files are incomplete, so the replied count is a minimum.</div>';
+  h += myCounters();
+  var el = document.getElementById('tab-today');
+  el.insertAdjacentHTML('afterbegin', h);
+};
+
+// ---------- Company tab ----------
+function renderCompany(){
+  var C = DATA.company;
+  var h = '<h2>Company timeline</h2><div class="note">Dates come from company files only. Unknown facts are marked unknown.</div>';
+  C.timeline.forEach(function(t){
+    h += '<div class="card"><div class="chips"><span class="chip gold">' + esc(t.date || 'Date unknown') + '</span></div><h3>' + esc(t.title) + '</h3><div class="reason">' + esc(t.detail) + '</div><div class="note">Source: ' + esc(t.source) + '</div></div>';
+  });
+  h += '<h2>Live leads and deals (' + C.live.length + ')</h2>';
+  C.live.forEach(function(x){
+    h += '<div class="card"><h3>' + esc(x.name) + '</h3><div class="chips"><span class="chip blue">' + esc(x.stage) + '</span><span class="chip">Last contact: ' + esc(x.lastContact || 'unknown') + '</span></div><div class="reason">' + esc(x.status) + '</div><div class="meta"><b>Next step:</b> ' + esc(x.nextStep) + '</div></div>';
+  });
+  h += '<h2>Signing list (' + C.signing.length + ')</h2>';
+  C.signing.forEach(function(x){
+    h += '<div class="card"><h3>' + esc(x.doc) + '</h3><div class="chips"><span class="chip ' + (/Waiting/.test(x.state) ? 'gold' : '') + '">' + esc(x.state) + '</span><span class="chip">Waiting on: ' + esc(x.who) + '</span></div><div class="meta"><b>Signed:</b> ' + esc(x.signed) + '</div><div class="meta"><b>Waiting:</b> ' + esc(x.waiting) + '</div></div>';
+  });
+  h += '<h2>Compliance (' + C.compliance.length + ')</h2>';
+  C.compliance.forEach(function(x){
+    h += '<div class="card"><h3>' + esc(x.item) + '</h3><div class="chips"><span class="chip ' + (x.status === 'Done' || x.status === 'Signed, lodging pending' ? 'green' : 'gold') + '">' + esc(x.status) + '</span>' + (x.date ? '<span class="chip">' + esc(x.date) + '</span>' : '') + '</div><div class="reason">' + esc(x.detail) + '</div></div>';
+  });
+  document.getElementById('tab-company').innerHTML = h;
+}
+
+// ---------- Team tab ----------
+function renderTeam(){
+  var h = '<h2>Team</h2><div class="note">Not sent leads and follow ups are split evenly between the six of us. Deal steps that commit the company stay with Zeyad and Lucky.</div>';
+  DATA.team.forEach(function(m){
+    var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.status === 'not_sent' && !e.blocked; });
+    var fu = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.fuDue && !e.blocked; });
+    var deals = DATA.deals.filter(function(d){ return (state.dealNotes['owner:' + d.counterparty] || d.assignee) === m.id && d.group !== 'Closed' && !d.doNotDeal; }).length;
+    h += '<div class="card"><h3>' + esc(m.name) + ' <span class="note">' + esc(m.role) + '</span></h3><div class="chips">';
+    h += '<span class="chip">Leads to contact: ' + leads.filter(function(l){ return !l.held; }).length + '</span><span class="chip">Held: ' + leads.filter(function(l){ return l.held; }).length + '</span>';
+    h += '<span class="chip">Follow ups: ' + fu.length + '</span><span class="chip">Deals: ' + deals + '</span>';
+    h += '<span class="chip gold">Emails today: ' + limitText('email', m.id) + '</span><span class="chip">WhatsApp today: ' + limitText('whatsapp', m.id) + '</span><span class="chip">LinkedIn today: ' + limitText('linkedin', m.id) + '</span><span class="chip">Forms today: ' + limitText('form', m.id) + '</span>' + (bouncesMarkedToday(m.id) >= 2 ? '<span class="chip red">' + bouncesMarkedToday(m.id) + ' bounces marked today: pause email</span>' : '') + '</div></div>';
+  });
+  h += '<h2>Share progress</h2><div class="card"><div class="note">Progress is saved on this phone only. To share it with the team, export your updates and send the file. Others can import it to merge.</div><div class="actions2"><button class="btn primary" id="expupd">Export my updates</button><label class="btn">Import updates<input type="file" id="impupd" accept=".json,application/json" class="hidden"></label></div><div id="impmsg" class="note"></div></div>';
+  h += limitNote();
+  document.getElementById('tab-team').innerHTML = h;
+  document.getElementById('expupd').addEventListener('click', exportUpdates);
+  document.getElementById('impupd').addEventListener('change', importUpdates);
+}
+function exportUpdates(){
+  var payload = {app:'afri-titan-hub', by: ME, exportedAt: new Date().toISOString(), leads: state.leads, dealNotes: state.dealNotes, updated: state.updated, limits: loadLimits()};
+  download('afri-titan-updates-' + ME + '-' + todayStr() + '.json', JSON.stringify(payload, null, 1), 'application/json');
+}
+function importUpdates(ev){
+  var f = ev.target.files && ev.target.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try {
+      var p = JSON.parse(rd.result);
+      if (!p || p.app !== 'afri-titan-hub') throw new Error('not an updates file');
+      var n = 0;
+      Object.keys(p.leads || {}).forEach(function(id){
+        var theirs = (p.updated || {})[id] || p.exportedAt || '';
+        var ours = state.updated[id] || '';
+        if (!state.leads[id] || theirs >= ours){ state.leads[id] = Object.assign({}, state.leads[id] || {}, p.leads[id]); state.updated[id] = theirs; n++; }
+      });
+      Object.keys(p.dealNotes || {}).forEach(function(k){ if (!state.dealNotes[k]) state.dealNotes[k] = p.dealNotes[k]; });
+      saveState();
+      var L = loadLimits();
+      Object.keys(p.limits || {}).forEach(function(who){ if (who !== ME) L[who] = p.limits[who]; });
+      saveLimits(L);
+      var msg = document.getElementById('impmsg'); if (msg) msg.textContent = 'Merged updates for ' + n + ' leads from ' + (memberName(p.by) || 'a teammate') + '.';
+      toast('Updates merged');
+    } catch(e){ var m2 = document.getElementById('impmsg'); if (m2) m2.textContent = 'Could not read that file.'; }
+  };
+  rd.readAsText(f);
+}
+
+// ---------- Help ----------
+function renderHelp(){
+  var qa = [
+    ['How do I start?', 'Enter the passphrase, pick your name, then open My Work.'],
+    ['Where is my work?', 'Tap My Work, then the big Next task button. It shows one task at a time.'],
+    ['How do I send an email?', 'Tap Email on the card. Your mail app opens with the message ready. Check it, then press send there.'],
+    ['How do I mark it done?', 'Tap Mark sent on the card, or Done on the Next task.'],
+    ['Why is Email grey?', 'The lead is do not contact, is in the US or Canada, has no email, is a ready queue email for Zeyad only, or you reached your daily limit.'],
+    ['Why do we start with an NCNDA?', 'It protects both sides before any names, prices or documents are shared.'],
+    ['What are the daily limits?', 'Per person per day: 15 emails, 30 new WhatsApp chats, 20 LinkedIn, 20 contact forms. Calls have no limit. Follow ups count too.'],
+    ['Why are there limits?', 'They keep our emails out of spam and our WhatsApp numbers from being banned.'],
+    ['How do I use a contact form?', 'Tap Contact form. The message is copied and the form opens. Paste the message into the form and send it.'],
+    ['What if an email bounces?', 'Open the card, set Outcome to Bounced. If you mark two or more bounces in a day, the hub suggests pausing email for you.'],
+    ['How do I share my progress?', 'Open Team, tap Export my updates, and send the file. Import updates merges a teammate\'s file.'],
+    ['How do I put it on my home screen?', 'In Chrome tap the three dots, then Add to Home screen, then Install.'],
+    ['Is my progress saved?', 'Yes, automatically on this phone.'],
+    ['Who can sign for the company?', 'Only both directors, Zeyad and Lucky, together.']
+  ];
+  var h = '<h2>Help</h2>';
+  qa.forEach(function(x){ h += '<div class="card"><h3>' + esc(x[0]) + '</h3><div class="reason">' + esc(x[1]) + '</div></div>'; });
+  h += '<h2>Company rules</h2><div class="card"><div class="note">' + DATA.rules.map(esc).join('<br>') + '</div></div>';
+  h += '<button class="btn" id="showguide">Show the 3 step start guide</button>';
+  document.getElementById('tab-help').innerHTML = h;
+  document.getElementById('showguide').addEventListener('click', function(){ showGuide(); });
+}
+function showGuide(){
+  var g = document.getElementById('guide');
+  g.classList.remove('hidden');
+}
+function hideGuide(){
+  document.getElementById('guide').classList.add('hidden');
+  try { localStorage.setItem('afriTitanHubGuideSeen', '1'); } catch(e){}
+}
+
+
+// ---------- Tools (35) ----------
+function fld(id, label, type, val, ph){
+  return '<label class="f">' + esc(label) + '</label><input type="' + (type||'number') + '" id="' + id + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph||'') + '"' + (type === 'number' || !type ? ' inputmode="decimal"' : '') + '>';
+}
+function v(id){ var el = document.getElementById(id); return el ? el.value : ''; }
+function out(id, text){ var el = document.getElementById(id); if (el) el.textContent = text; }
+function checklist(key, items){
+  var saved = state.checks[key] || {};
+  return items.map(function(t, i){ var on = !!saved[i]; return '<label class="chk' + (on ? ' done' : '') + '"><input type="checkbox" data-chk="' + esc(key) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(t) + '</span></label>'; }).join('');
+}
+function listTool(key, placeholder){
+  var items = state.lists[key] || [];
+  var h = '<div class="row"><input type="text" id="li_' + key + '" placeholder="' + esc(placeholder) + '" style="flex:1"><button class="btn small" data-listadd="' + key + '">Add</button></div>';
+  h += items.map(function(x, i){ return '<div class="chk"><span style="flex:1">' + esc(x.text) + (x.date ? ' <span class="note">(' + esc(x.date) + ')</span>' : '') + (x.status ? ' <span class="chip">' + esc(x.status) + '</span>' : '') + '</span>' + (x.statuses ? '<button class="btn small" data-listnext="' + key + '" data-i="' + i + '">Next stage</button>' : '') + '<button class="btn small" data-listdel="' + key + '" data-i="' + i + '">Remove</button></div>'; }).join('');
+  return h;
+}
+var NCNDA_STAGES = ['Details requested', 'NCNDA sent', 'Signed by them', 'Countersigned by both directors', 'KYC exchanged'];
+var DEAL_STAGES = ['Intro', 'NCNDA', 'KYC', 'Mandate or LOI', 'Offer or contract', 'LC and inspection', 'Closed'];
+
+var TOOLS = [
+ {cat:'Messages', title:'Message builder', html:function(){ return '<label class="f">Type part of a company name</label><input type="search" id="bq" placeholder="Company name"><label class="f">Lead</label><select id="blead"></select><label class="f">Script</label><select id="bscript">' + (DATA.skills||[]).map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.title) + '</option>'; }).join('') + '<option value="draft">The lead\'s own draft</option></select><div id="bout"></div>'; }, init:function(){ fillBuilderLeads(''); document.getElementById('bq').addEventListener('input', function(){ fillBuilderLeads(this.value); }); document.getElementById('blead').addEventListener('change', builderOut); document.getElementById('bscript').addEventListener('change', builderOut); }},
+ {cat:'Messages', title:'WhatsApp link maker', html:function(){ return fld('wa_num', 'Phone number with country code', 'tel', '', '+27...') + '<label class="f">Message</label><textarea id="wa_txt"></textarea><div class="actions2"><button class="btn" data-calc="wa">Make link</button></div><div class="out" id="wa_out"></div><div id="wa_link"></div>'; }},
+ {cat:'Messages', title:'Email link maker', html:function(){ return fld('ml_to', 'To email', 'email') + fld('ml_subj', 'Subject', 'text') + '<label class="f">Message</label><textarea id="ml_body"></textarea><div class="note">The team is copied automatically.</div><div id="ml_link"></div>'; }},
+ {cat:'Messages', title:'Subject line helper', html:function(){ return '<label class="f">Side</label><select id="sl_side"><option>Buyer</option><option>Mandate or seller</option><option>Partner</option><option>Follow up</option></select>' + fld('sl_com', 'Commodity or service', 'text') + '<div class="actions2"><button class="btn" data-calc="subj">Make subject</button></div><div class="out" id="sl_out"></div>'; }},
+ {cat:'Messages', title:'Company signature', html:function(){ return '<pre class="msg">' + esc(DATA.signoff) + '</pre><button class="btn small primary" data-copytext="sig">Copy</button>'; }},
+ {cat:'Messages', title:'Team copy list', html:function(){ return '<div class="note">Deal and outreach emails copy the team:</div><pre class="msg">' + esc(ccFor(me()).join('\n')) + '</pre><button class="btn small primary" data-copytext="cc">Copy</button>'; }},
+ {cat:'Messages', title:'Notes pad', html:function(){ return '<textarea id="notepad" style="min-height:160px">' + esc(state.lists.notepad || '') + '</textarea><div class="note">Saved automatically on this phone.</div>'; }},
+
+ {cat:'Calculators', title:'Tonnage and truckloads (34 t side tippers)', html:function(){ return fld('tt_t', 'Total tonnes') + fld('tt_cap', 'Tonnes per truck', 'number', 34) + '<div class="actions2"><button class="btn" data-calc="truck">Calculate</button></div><div class="out" id="tt_out"></div>'; }},
+ {cat:'Calculators', title:'Margin and commission (FOB, FCA, CIF)', html:function(){ return '<label class="f">Incoterm</label><select id="mg_inc"><option>FOB</option><option>FCA</option><option>CIF</option></select><div class="grid2"><div>' + fld('mg_buy', 'Buy price per tonne') + '</div><div>' + fld('mg_sell', 'Sell price per tonne') + '</div></div>' + fld('mg_cost', 'Costs per tonne (transport, port, freight, inspection)') + fld('mg_qty', 'Tonnes') + fld('mg_comm', 'Commission per tonne, if paid separately') + '<div class="actions2"><button class="btn" data-calc="margin">Calculate</button></div><div class="out" id="mg_out"></div><div class="note">Enter your own figures. The hub holds no prices.</div>'; }},
+ {cat:'Calculators', title:'Commission split', html:function(){ return fld('cs_total', 'Total commission') + fld('cs_pct', 'Our share (%)', 'number', 50) + '<div class="actions2"><button class="btn" data-calc="split">Calculate</button></div><div class="out" id="cs_out"></div>'; }},
+ {cat:'Calculators', title:'USD and ZAR converter', html:function(){ return fld('fx_rate', 'Rate: rand per 1 US dollar') + fld('fx_amt', 'Amount') + '<label class="f">Direction</label><select id="fx_dir"><option value="u2z">US dollars to rand</option><option value="z2u">Rand to US dollars</option></select><div class="actions2"><button class="btn" data-calc="fx">Convert</button></div><div class="out" id="fx_out"></div><div class="note">Type today\'s rate yourself. The hub does not fetch rates.</div>'; }},
+ {cat:'Calculators', title:'Moisture and dry tonnes', html:function(){ return fld('mo_wet', 'Wet tonnes') + fld('mo_pct', 'Moisture (%)') + '<div class="actions2"><button class="btn" data-calc="moist">Calculate</button></div><div class="out" id="mo_out"></div>'; }},
+ {cat:'Calculators', title:'Grade penalty', html:function(){ return fld('gp_spec', 'Contract grade (%)') + fld('gp_act', 'Actual grade (%)') + fld('gp_pen', 'Penalty per 1% below spec, per tonne') + fld('gp_qty', 'Tonnes') + fld('gp_price', 'Price per tonne') + '<div class="actions2"><button class="btn" data-calc="grade">Calculate</button></div><div class="out" id="gp_out"></div><div class="note">Use the penalty written in the contract.</div>'; }},
+ {cat:'Calculators', title:'Tonnes and kilograms', html:function(){ return fld('uk_val', 'Amount') + '<label class="f">Convert</label><select id="uk_dir"><option value="t2k">Tonnes to kilograms</option><option value="k2t">Kilograms to tonnes</option></select><div class="actions2"><button class="btn" data-calc="units">Convert</button></div><div class="out" id="uk_out"></div>'; }},
+ {cat:'Calculators', title:'Shipment plan by truckloads', html:function(){ return fld('sp_t', 'Shipment tonnes') + fld('sp_cap', 'Tonnes per truck', 'number', 34) + fld('sp_day', 'Truckloads per day') + '<div class="actions2"><button class="btn" data-calc="plan">Calculate</button></div><div class="out" id="sp_out"></div>'; }},
+
+ {cat:'Dates', title:'Follow up date planner', html:function(){ return '<label class="f">Date the first email was sent</label><input type="date" id="fp_date" value="' + todayStr() + '">' + fld('fp_days', 'Days to wait', 'number', 5) + '<div class="actions2"><button class="btn" data-calc="fup">Plan</button></div><div class="out" id="fp_out"></div>'; }},
+ {cat:'Dates', title:'Days since a date', html:function(){ return '<label class="f">Date</label><input type="date" id="ds_date"><div class="actions2"><button class="btn" data-calc="since">Calculate</button></div><div class="out" id="ds_out"></div>'; }},
+ {cat:'Dates', title:'Follow up due checker', html:function(){ return '<label class="f">Date the first email was sent</label><input type="date" id="fd_date"><div class="actions2"><button class="btn" data-calc="due">Check</button></div><div class="out" id="fd_out"></div>'; }},
+ {cat:'Dates', title:'Laycan day counter', html:function(){ return '<label class="f">Laycan start</label><input type="date" id="lc_a"><label class="f">Laycan end</label><input type="date" id="lc_b"><div class="actions2"><button class="btn" data-calc="laycan">Calculate</button></div><div class="out" id="lc_out"></div>'; }},
+
+ {cat:'Checklists', title:'Letter of credit checklist', html:function(){ return checklist('lc', ['Irrevocable documentary letter of credit', 'Payable at sight', 'Payable to AFRI-TITAN RESOURCES (PTY) LTD', 'Issued by a bank acceptable to both sides', 'Amount and currency match the contract', 'Latest shipment date and expiry date checked', 'Documents listed match what we can provide', 'Inspection certificate by SGS or Bureau Veritas', 'No upfront fees, deposits or guarantees asked']); }},
+ {cat:'Checklists', title:'Counterparty vetting checklist', html:function(){ return '<div class="actions2"><a class="btn small" href="https://www.cipc.co.za" target="_blank" rel="noopener noreferrer">Open CIPC</a><a class="btn small" href="https://b2bhint.com" target="_blank" rel="noopener noreferrer">Open b2bhint</a><a class="btn small" href="https://opencorporates.com" target="_blank" rel="noopener noreferrer">Open OpenCorporates</a></div>' + checklist('vet', ['Registered company found on CIPC or a registry site', 'Registration name matches the name they use', 'Website is live and belongs to them', 'Email is on their own company domain', 'Phone and address match the website', 'Track record or past deals found', 'Domain is not new or parked', 'No scam flags, upfront fees or free email addresses', 'Contact person and title confirmed']); }},
+ {cat:'Checklists', title:'SGS and Bureau Veritas inspection checklist', html:function(){ return checklist('insp', ['Inspector is SGS or Bureau Veritas', 'Inspection booked before loading', 'Sampling at the loading point agreed', 'Weight checked at loading', 'Quality specs match the contract', 'Certificate of inspection issued', 'Certificate listed in the LC documents']); }},
+ {cat:'Checklists', title:'Company KYC pack checklist', html:function(){ return checklist('kyc', ['CIPC registration and MOI', 'Directors resolution', 'B-BBEE affidavit', 'Business address proof', 'Tax PIN letter', 'Certified ID copies of both directors, certified within three months', 'Bank confirmation letter in the company name', 'NCNDA signed before sharing KYC']); }},
+ {cat:'Checklists', title:'Signing checklist', html:function(){ return checklist('sign', ['Both directors sign', 'Correct company name on the document', 'Signature lines complete', 'Any handwritten changes initialled', 'Scanned copy saved', 'Returned only after Zeyad approves']); }},
+ {cat:'Checklists', title:'Red flag checker', html:function(){ return checklist('red', ['Asks for an upfront fee, deposit or guarantee', 'Wants payment to a personal bank account', 'Cannot show a mandate or link to the seller', 'Wants to skip the NCNDA', 'Free email address only', 'New or parked website', 'Asks for escrow or payment before inspection', 'Pressure to act immediately']) + '<div class="note">If any box is ticked, pause and tell Zeyad before going further.</div>'; }},
+ {cat:'Checklists', title:'Before you send checklist', html:function(){ return checklist('send', ['Lead is checked and LEGIT', 'Not on the do not contact list', 'Not in the US or Canada', 'All five team addresses in copy', 'NCNDA first line included', 'No prices, offers or stock claims', 'Standard signature at the end', 'Within my daily limit']); }},
+
+ {cat:'Trackers', title:'NCNDA tracker', html:function(){ return listTool('ncnda', 'Company name') + '<div class="note">Stages: ' + NCNDA_STAGES.join(', ') + '.</div>'; }, list:{key:'ncnda', statuses:NCNDA_STAGES}},
+ {cat:'Trackers', title:'Deal stage tracker', html:function(){ return listTool('dealstage', 'Deal or company name') + '<div class="note">Stages: ' + DEAL_STAGES.join(', ') + '.</div>'; }, list:{key:'dealstage', statuses:DEAL_STAGES}},
+ {cat:'Trackers', title:'Daily limits counter', html:function(){ return myCounters() + limitNote(); }},
+ {cat:'Trackers', title:'Pipeline stats', html:function(){ return '<div id="tstats"></div>'; }, init:function(){ renderToolStats(); }},
+
+ {cat:'Guides', title:'Incoterms guide', html:function(){ return '<table class="t"><tr><th>Term</th><th>Plain meaning</th></tr><tr><td>EXW</td><td>Buyer collects from the seller\'s premises and carries all costs and risks from there.</td></tr><tr><td>FCA</td><td>Seller hands the goods to the buyer\'s carrier at a named place.</td></tr><tr><td>FOB</td><td>Seller delivers the goods on board the vessel at the named port of shipment.</td></tr><tr><td>CFR</td><td>Seller pays freight to the destination port. Risk passes when goods are on board at shipment.</td></tr><tr><td>CIF</td><td>Like CFR, and the seller also pays insurance to the destination port.</td></tr><tr><td>DAP</td><td>Seller delivers at the named destination, ready for unloading.</td></tr><tr><td>DDP</td><td>Seller delivers at destination with import duties paid.</td></tr></table><div class="note">FOB, CFR and CIF are for sea freight. Based on ICC Incoterms 2020.</div>'; }},
+ {cat:'Guides', title:'Deal steps guide', html:function(){ return '<pre class="msg">1. Introduction\n2. Mutual NCNDA signed by both sides\n3. KYC documents exchanged\n4. Seller written mandate, buyer LOI or ICPO\n5. Offer or contract, only with a signed mandate\n6. Irrevocable LC at sight\n7. SGS or Bureau Veritas inspection and loading\n8. Documents presented and payment</pre>'; }},
+
+ {cat:'Data', title:'Export leads to CSV', html:function(){ return '<div class="note">All leads with the status, outcomes and notes saved on this phone.</div><button class="btn" id="expcsv">Export CSV</button>'; }, init:function(){ document.getElementById('expcsv').addEventListener('click', function(){ exportData('csv'); }); }},
+ {cat:'Data', title:'Export my updates', html:function(){ return '<div class="note">A file of your progress to share with the team.</div><button class="btn" id="expupd2">Export my updates</button>'; }, init:function(){ document.getElementById('expupd2').addEventListener('click', exportUpdates); }},
+ {cat:'Data', title:'Import updates', html:function(){ return '<div class="note">Choose an updates file from a teammate to merge their progress.</div><label class="btn">Choose file<input type="file" id="impupd2" accept=".json,application/json" class="hidden"></label><div id="impmsg" class="note"></div>'; }, init:function(){ document.getElementById('impupd2').addEventListener('change', importUpdates); }}
+];
+var toolQ = '';
+function renderTools(){
+  var h = '<h2>Tools (' + TOOLS.length + ')</h2><input type="search" id="tq" placeholder="Search tools" value="' + esc(toolQ) + '">';
+  var q = toolQ.trim().toLowerCase();
+  var cats = [];
+  TOOLS.forEach(function(t){ if (cats.indexOf(t.cat) < 0) cats.push(t.cat); });
+  var shown = 0;
+  cats.forEach(function(c){
+    var items = TOOLS.map(function(t, i){ return {t:t, i:i}; }).filter(function(x){ return x.t.cat === c && (!q || (x.t.title + ' ' + x.t.cat).toLowerCase().indexOf(q) >= 0); });
+    if (!items.length) return;
+    h += '<h2 class="cat">' + esc(c) + ' (' + items.length + ')</h2>';
+    items.forEach(function(x){ shown++; h += '<details class="card" data-tool="' + x.i + '"><summary>' + esc(x.t.title) + '</summary><div class="toolbody"></div></details>'; });
+  });
+  if (!shown) h += '<div class="note">No tools match.</div>';
+  h += '<h2>Do not contact list (' + DATA.dnc.length + ')</h2><details><summary>Show list</summary><div class="card">' + DATA.dnc.map(function(d){ return '<div class="meta"><b>' + esc(d.company || d.email) + '</b>' + (d.company && d.email ? ' | ' + esc(d.email) : '') + '<br>' + esc(d.reason) + '</div>'; }).join('') + '</div></details>';
+  document.getElementById('tab-tools').innerHTML = h;
+  document.getElementById('tq').addEventListener('input', function(){ toolQ = this.value; renderTools(); var el = document.getElementById('tq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+  Array.prototype.forEach.call(document.querySelectorAll('details[data-tool]'), function(d){
+    d.addEventListener('toggle', function(){
+      if (!d.open || d.getAttribute('data-loaded')) return;
+      var t = TOOLS[+d.getAttribute('data-tool')];
+      d.querySelector('.toolbody').innerHTML = t.html();
+      d.setAttribute('data-loaded', '1');
+      if (t.init) t.init();
+    });
+    if (q) { d.open = true; }
+  });
+}
+function fillBuilderLeads(q){
+  q = (q||'').toLowerCase();
+  var sel = document.getElementById('blead'); if (!sel) return;
+  var list = DATA.leads.filter(function(l){ return !q || l.company.toLowerCase().indexOf(q) >= 0; }).slice(0, 60);
+  sel.innerHTML = list.map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.company) + '</option>'; }).join('');
+  builderOut();
+}
+function builderOut(){
+  var sel = document.getElementById('blead'); if (!sel) return;
+  var id = sel.value;
+  var lead = DATA.leads.filter(function(l){ return l.id === id; })[0];
+  var outEl = document.getElementById('bout');
+  if (!lead){ outEl.innerHTML = '<div class="note">No lead found.</div>'; return; }
+  var sid = document.getElementById('bscript').value;
+  var msg;
+  if (sid === 'draft') msg = openerFor(lead);
+  else { var s = skill(sid); msg = {subject: fill(s.subject, lead), body: fill(s.body, lead)}; }
+  var e = eff(lead);
+  var m = me();
+  var readyQueue = lead.wave === 'monday' || lead.wave === 'next';
+  var h = '';
+  if (e.blocked) h += '<div class="warnbox">Do not contact. ' + esc(e.blocked.reason) + '</div>';
+  if (lead.usCanada) h += '<div class="warnbox">US or Canada lead. No cold email.</div>';
+  h += '<div class="note" style="margin-top:8px">To: ' + esc(lead.email || 'no email') + '<br>Cc: ' + esc(ccFor(m).join(', ')) + '<br>Subject: ' + esc(msg.subject) + '</div>';
+  h += '<pre class="msg">' + esc(msg.body) + '</pre><div class="actions2">';
+  if (!e.blocked && !lead.usCanada && lead.email && !(readyQueue && m.id !== 'zeyad') && !limitReached('email')) h += '<a class="btn primary" data-email="1" data-lead="' + esc(lead.id) + '" href="' + esc(mailto(lead.email, msg.subject, msg.body, ccFor(m))) + '">Open in email</a>';
+  h += '<button class="btn" id="bcopy">Copy</button></div>';
+  outEl.innerHTML = h;
+  document.getElementById('bcopy').addEventListener('click', function(){ copyText((msg.subject ? 'Subject: ' + msg.subject + '\n\n' : '') + msg.body); });
+}
+function renderToolStats(){
+  var c = {not_sent:0, held:0, sent:0, replied:0, declined:0, dnc:0, follow:0};
+  DATA.leads.forEach(function(l){ var e = eff(l); if (e.blocked){ c.dnc++; return; } if (e.status === 'not_sent'){ if (l.held) c.held++; else c.not_sent++; } else c[e.status] = (c[e.status]||0)+1; if (e.fuDue) c.follow++; });
+  var h = '<div class="stats">';
+  h += '<div class="stat"><b>' + sentTodayCount() + '</b><span>Marked sent today</span></div>';
+  h += '<div class="stat"><b>' + c.follow + '</b><span>Follow ups due</span></div>';
+  h += '<div class="stat"><b>' + c.not_sent + '</b><span>Not sent (ready)</span></div>';
+  h += '<div class="stat"><b>' + c.held + '</b><span>Held</span></div>';
+  h += '<div class="stat"><b>' + c.sent + '</b><span>Sent</span></div>';
+  h += '<div class="stat"><b>' + c.replied + '</b><span>Replied</span></div>';
+  h += '<div class="stat"><b>' + c.declined + '</b><span>Declined</span></div>';
+  h += '<div class="stat"><b>' + DATA.leads.length + '</b><span>Leads in hub</span></div>';
+  h += '<div class="stat"><b>' + DATA.deals.length + '</b><span>Deals</span></div>';
+  h += '<div class="stat"><b>' + DATA.dnc.length + '</b><span>Do not contact entries</span></div>';
+  h += '<div class="stat"><b>' + DATA.leads.filter(function(l){ return l.logistics; }).length + '</b><span>Logistics leads</span></div>';
+  h += '</div>';
+  var el = document.getElementById('tstats'); if (el) el.innerHTML = h;
+}
+function exportRows(){
+  return DATA.leads.map(function(l){ var e = eff(l); return {id:l.id, company:l.company, email:l.email, country:l.country, type:typeLabel(l), commodity:l.commodity, service:l.service || '', vetting:l.vetting, owner: memberName(e.owner), status: e.blocked ? 'do not contact' : statusLabel(l, e), sentDate:e.sentDate, followUpDue: e.fuDue ? 'yes' : 'no', followUpSent: e.fuSent ? 'yes' : 'no', outcome:e.outcome, note:e.note}; });
+}
+function download(name, text, type){
+  var blob = new Blob([text], {type: type}); var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportData(kind){
+  var rows = exportRows();
+  if (kind === 'json') download('afri-titan-leads-' + todayStr() + '.json', JSON.stringify({leads: rows, deals: DATA.deals, dealNotes: state.dealNotes}, null, 1), 'application/json');
+  else {
+    var cols = Object.keys(rows[0] || {});
+    var csv = cols.join(',') + '\n' + rows.map(function(r){ return cols.map(function(c){ var val = String(r[c] == null ? '' : r[c]); return /[",\n]/.test(val) ? '"' + val.replace(/"/g, '""') + '"' : val; }).join(','); }).join('\n');
+    download('afri-titan-leads-' + todayStr() + '.csv', csv, 'text/csv');
+  }
+}
+function copyText(t){
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copied'); }, function(){ fallbackCopy(t); });
+  else fallbackCopy(t);
+}
+function fallbackCopy(t){ var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied'); } catch(e){ toast('Copy failed'); } ta.remove(); }
+
+function runCalc(kind){
+  if (kind === 'truck'){ var t = num(v('tt_t')), cap = num(v('tt_cap')) || 34; out('tt_out', t > 0 ? fmt(t) + ' tonnes needs ' + Math.ceil(t / cap) + ' truckloads of ' + fmt(cap) + ' t.' : 'Enter the tonnes.'); }
+  if (kind === 'margin'){
+    var buy = num(v('mg_buy')), sell = num(v('mg_sell')), cost = num(v('mg_cost')), qty = num(v('mg_qty')), comm = num(v('mg_comm'));
+    var per = sell - buy - cost + comm;
+    out('mg_out', v('mg_inc') + ': margin per tonne ' + fmt(per) + (qty ? '\nTotal for ' + fmt(qty) + ' t: ' + fmt(per * qty) : '') + (sell ? '\nMargin as share of sell price: ' + fmt(per / sell * 100, 1) + '%' : ''));
+  }
+  if (kind === 'split'){ var tot = num(v('cs_total')), pct = num(v('cs_pct')); out('cs_out', 'Our share (' + fmt(pct) + '%): ' + fmt(tot * pct / 100) + '\nOther share: ' + fmt(tot * (100 - pct) / 100)); }
+  if (kind === 'fx'){ var r = num(v('fx_rate')), a = num(v('fx_amt')); if (!r){ out('fx_out', 'Enter the rate.'); return; } out('fx_out', v('fx_dir') === 'u2z' ? 'USD ' + fmt(a) + ' = ZAR ' + fmt(a * r) : 'ZAR ' + fmt(a) + ' = USD ' + fmt(a / r)); }
+  if (kind === 'moist'){ var w = num(v('mo_wet')), m = num(v('mo_pct')); out('mo_out', 'Dry tonnes: ' + fmt(w * (1 - m / 100), 3) + '\nWater: ' + fmt(w * m / 100, 3) + ' t'); }
+  if (kind === 'grade'){ var spec = num(v('gp_spec')), act = num(v('gp_act')), pen = num(v('gp_pen')), q = num(v('gp_qty')), pr = num(v('gp_price')); var below = Math.max(0, spec - act); var pt = below * pen; out('gp_out', below ? 'Below spec by ' + fmt(below) + ' points.\nPenalty per tonne: ' + fmt(pt) + (q ? '\nTotal penalty: ' + fmt(pt * q) : '') + (pr ? '\nPrice after penalty per tonne: ' + fmt(pr - pt) : '') : 'At or above spec. No penalty.'); }
+  if (kind === 'units'){ var x = num(v('uk_val')); out('uk_out', v('uk_dir') === 't2k' ? fmt(x) + ' t = ' + fmt(x * 1000, 3) + ' kg' : fmt(x) + ' kg = ' + fmt(x / 1000, 3) + ' t'); }
+  if (kind === 'plan'){ var st = num(v('sp_t')), sc = num(v('sp_cap')) || 34, sd = num(v('sp_day')); var loads = Math.ceil(st / sc); out('sp_out', loads + ' truckloads of ' + fmt(sc) + ' t.' + (sd ? '\nAbout ' + Math.ceil(loads / sd) + ' days at ' + fmt(sd) + ' loads a day.' : '')); }
+  if (kind === 'fup'){ var d0 = v('fp_date'), dd = num(v('fp_days')) || 5; out('fp_out', d0 ? 'Follow up from ' + addDays(d0, dd) + '.' : 'Pick a date.'); }
+  if (kind === 'since'){ var d1 = v('ds_date'); out('ds_out', d1 ? daysBetween(d1, todayStr()) + ' days ago.' : 'Pick a date.'); }
+  if (kind === 'due'){ var d2 = v('fd_date'); if (!d2){ out('fd_out', 'Pick a date.'); return; } var n = daysBetween(d2, todayStr()); out('fd_out', n >= 5 ? 'Follow up is due (' + n + ' days since the first email).' : 'Not due yet. Due from ' + addDays(d2, 5) + '.'); }
+  if (kind === 'laycan'){ var a1 = v('lc_a'), b1 = v('lc_b'); out('lc_out', a1 && b1 ? (daysBetween(a1, b1) + 1) + ' days in the laycan window.' : 'Pick both dates.'); }
+  if (kind === 'wa'){ var pn = v('wa_num').replace(/[^\d]/g, ''); var link = 'https://wa.me/' + pn + '?text=' + encodeURIComponent(v('wa_txt')); out('wa_out', pn ? link : 'Enter a phone number.'); document.getElementById('wa_link').innerHTML = pn ? '<a class="btn primary" data-wa="1" target="_blank" rel="noopener" href="' + esc(link) + '">Open WhatsApp</a>' : ''; }
+  if (kind === 'subj'){ var side = v('sl_side'), com = v('sl_com').trim(); var s = side === 'Buyer' ? 'Introduction from AFRI-TITAN RESOURCES' + (com ? ': ' + com : '') : side === 'Mandate or seller' ? 'Sales mandate enquiry' + (com ? ': ' + com : '') : side === 'Partner' ? (com ? com + ' partnership' : 'Partnership') + ' introduction from AFRI-TITAN RESOURCES' : 'Following up on my earlier email'; out('sl_out', s); }
+}
+
+// ---------- events ----------
+document.addEventListener('click', function(ev){
+  var calc = ev.target.closest('[data-calc]');
+  if (calc){ runCalc(calc.getAttribute('data-calc')); return; }
+  var ct = ev.target.closest('[data-copytext]');
+  if (ct){ copyText(ct.getAttribute('data-copytext') === 'sig' ? DATA.signoff : ccFor(me()).join(', ')); return; }
+  var sb = ev.target.closest('[data-service]');
+  if (sb){ lfilters.service = sb.getAttribute('data-service'); renderLogistics(); return; }
+  var td = ev.target.closest('[data-taskdone]');
+  if (td){
+    var key = td.getAttribute('data-taskdone');
+    if (key.indexOf('lead:') === 0){ var id = key.slice(5); var s = ls(id); var lead = DATA.leads.filter(function(l){ return l.id === id; })[0]; var e = eff(lead); if (e.status === 'sent'){ s.followUpSent = true; s.followUpSentDate = todayStr(); } else { s.status = 'sent'; s.sentDate = todayStr(); } touch(id); }
+    else { state.dealNotes['done:' + key] = todayStr(); }
+    saveState(); renderMyWork(); showNextTask(); toast('Marked done'); return;
+  }
+  var ts = ev.target.closest('[data-taskskip]');
+  if (ts){ state.skipped = state.skipped || {}; state.skipped[ts.getAttribute('data-taskskip')] = todayStr(); saveState(); showNextTask(); return; }
+  var la = ev.target.closest('[data-listadd]');
+  if (la){ var k = la.getAttribute('data-listadd'); var inp = document.getElementById('li_' + k); if (inp.value.trim()){ state.lists[k] = state.lists[k] || []; state.lists[k].push({text: inp.value.trim(), date: todayStr(), status: k === 'ncnda' ? NCNDA_STAGES[0] : DEAL_STAGES[0], statuses: true}); saveState(); reopenTool(la); } return; }
+  var ln = ev.target.closest('[data-listnext]');
+  if (ln){ var k2 = ln.getAttribute('data-listnext'); var arr = k2 === 'ncnda' ? NCNDA_STAGES : DEAL_STAGES; var it = state.lists[k2][+ln.getAttribute('data-i')]; var ix = arr.indexOf(it.status); it.status = arr[Math.min(arr.length - 1, ix + 1)]; saveState(); reopenTool(ln); return; }
+  var ld = ev.target.closest('[data-listdel]');
+  if (ld){ var k3 = ld.getAttribute('data-listdel'); state.lists[k3].splice(+ld.getAttribute('data-i'), 1); saveState(); reopenTool(ld); return; }
+  var fm = ev.target.closest('a[data-form]');
+  if (fm){
+    if (limitReached('form')){ ev.preventDefault(); toast('Your contact form limit for today is reached. It unlocks tomorrow.'); return; }
+    var fid = fm.getAttribute('data-id');
+    var fl = DATA.leads.filter(function(l){ return l.id === fid; })[0];
+    if (fl){ var fmsg = fm.getAttribute('data-mode') === 'follow' ? followText(fl) : openerFor(fl); copyText(fmsg.body); }
+    countUse('form', fid); applyLocks();
+    return;
+  }
+  var wa = ev.target.closest('a[href^="https://wa.me/"]');
+  if (wa){
+    if (limitReached('whatsapp')){ ev.preventDefault(); toast('WhatsApp limit reached for today'); return; }
+    var card = wa.closest('[data-id]'); countUse('whatsapp', card ? card.getAttribute('data-id') : wa.getAttribute('href')); applyLocks();
+    return;
+  }
+  var li = ev.target.closest('a[href*="linkedin.com"]');
+  if (li && li.classList.contains('btn')){
+    if (limitReached('linkedin')){ ev.preventDefault(); toast('LinkedIn limit reached for today'); return; }
+    var card2 = li.closest('[data-id]'); countUse('linkedin', card2 ? card2.getAttribute('data-id') : li.getAttribute('href')); applyLocks();
+    return;
+  }
+  var b = ev.target.closest('[data-act]');
+  if (b && b.tagName === 'BUTTON'){
+    var id2 = b.getAttribute('data-id'), act = b.getAttribute('data-act');
+    var lead2 = DATA.leads.filter(function(l){ return l.id === id2; })[0];
+    var s2 = ls(id2);
+    if (act === 'sent'){ s2.status = 'sent'; s2.sentDate = todayStr(); }
+    if (act === 'unsent'){ delete s2.status; delete s2.sentDate; }
+    if (act === 'fusent'){ s2.followUpSent = true; s2.followUpSentDate = todayStr(); }
+    if (act === 'replied'){ s2.status = 'replied'; }
+    if (act === 'declined'){ s2.status = 'declined'; }
+    if (act === 'copy' && lead2){ var mm = b.getAttribute('data-mode') === 'follow' ? followText(lead2) : openerFor(lead2); copyText('Subject: ' + mm.subject + '\n\n' + mm.body); return; }
+    touch(id2); saveState(); refresh(); toast('Saved');
+    return;
+  }
+  var c = ev.target.closest('[data-copyskill]');
+  if (c){ var sk = skill(c.getAttribute('data-copyskill')); copyText((sk.subject ? 'Subject: ' + sk.subject + '\n\n' : '') + sk.body); return; }
+  var em = ev.target.closest('a[href^="mailto:"]');
+  if (em){
+    if (limitReached('email')){ ev.preventDefault(); toast('Your email limit for today is reached. It unlocks tomorrow.'); return; }
+    var card3 = em.closest('[data-id]');
+    countUse('email', card3 ? card3.getAttribute('data-id') : (em.getAttribute('data-lead') || em.getAttribute('href'))); applyLocks();
+  }
+});
+function reopenTool(el){
+  var d = el.closest('details[data-tool]'); if (!d) return;
+  var t = TOOLS[+d.getAttribute('data-tool')];
+  d.querySelector('.toolbody').innerHTML = t.html();
+  if (t.init) t.init();
+}
+document.addEventListener('change', function(ev){
+  var t = ev.target;
+  if (t.matches('select[data-act="outcome"]')){ var os = ls(t.getAttribute('data-id')); os.outcome = t.value; if (t.value === 'Bounced'){ os.bounceDate = todayStr(); os.bounceBy = ME; } else { delete os.bounceDate; delete os.bounceBy; } touch(t.getAttribute('data-id')); saveState(); toast('Saved'); refresh(); }
+  if (t.matches('select[data-act="owner"]')){ ls(t.getAttribute('data-id')).assignee = t.value; touch(t.getAttribute('data-id')); saveState(); toast('Owner saved'); refresh(); }
+  if (t.matches('input[data-chk]')){ var k = t.getAttribute('data-chk'); state.checks[k] = state.checks[k] || {}; state.checks[k][t.getAttribute('data-i')] = t.checked; saveState(); t.closest('.chk').classList.toggle('done', t.checked); }
+});
+document.addEventListener('input', function(ev){
+  var t = ev.target;
+  if (t.matches('textarea[data-act="note"]')){ ls(t.getAttribute('data-id')).note = t.value; touch(t.getAttribute('data-id')); saveState(); }
+  if (t.matches('textarea[data-deal]')){ state.dealNotes[t.getAttribute('data-deal')] = t.value; saveState(); }
+  if (t.id === 'notepad'){ state.lists.notepad = t.value; saveState(); }
+  if (t.id === 'ml_to' || t.id === 'ml_subj' || t.id === 'ml_body'){
+    var to = v('ml_to'); var box = document.getElementById('ml_link');
+    if (box) box.innerHTML = to ? '<a class="btn primary" data-email="1" href="' + esc(mailto(to, v('ml_subj'), v('ml_body'), ccFor(me()))) + '">Open in email</a>' : '';
+  }
+});
+document.getElementById('tabs').addEventListener('click', function(ev){
+  var b = ev.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab'));
+});
+function refresh(){ showTab(currentTab, true); }
+function showTab(tab, keepScroll){
+  currentTab = tab;
+  TABS.forEach(function(t){ document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab); });
+  Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+  if (tab === 'today') renderToday();
+  if (tab === 'mywork') renderMyWork();
+  if (tab === 'leads') renderLeads();
+  if (tab === 'logistics') renderLogistics();
+  if (tab === 'deals') renderDeals();
+  if (tab === 'follow') renderFollow();
+  if (tab === 'scripts') renderScripts();
+  if (tab === 'tools') renderTools();
+  if (tab === 'team') renderTeam();
+  if (tab === 'company') renderCompany();
+  if (tab === 'help') renderHelp();
+  applyLocks();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+function applyLocks(){
+  if (limitReached('email')) Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'), function(a){ a.classList.add('off'); a.setAttribute('aria-disabled', 'true'); });
+  if (limitReached('whatsapp')) Array.prototype.forEach.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function(a){ a.classList.add('off'); });
+  if (limitReached('linkedin')) Array.prototype.forEach.call(document.querySelectorAll('a.btn[href*="linkedin.com"]'), function(a){ a.classList.add('off'); });
+  if (limitReached('form')) Array.prototype.forEach.call(document.querySelectorAll('a[data-form]'), function(a){ a.classList.add('off'); });
+}
+var _origShow = showTab;
+// first open guide
+(function(){
+  var seen = null; try { seen = localStorage.getItem('afriTitanHubGuideSeen'); } catch(e){}
+
+})();
+start();
+})();
+</script>
+</body>
+</html>
