@@ -102,19 +102,15 @@ table.t td,table.t th{border:1px solid var(--line);padding:6px;text-align:left;v
 nav.tabs{overflow-x:auto}
 nav.tabs button{flex:0 0 auto;min-width:76px}
 
+.authlabel{text-align:left;margin-top:14px;font-size:16px;color:var(--txt)}
+.authleft{text-align:left;margin-top:6px}
+.authlinks{display:grid;gap:10px;margin-top:14px}
+#changepw .box{max-height:100%;overflow:auto}
 </style>
 </head>
 <body>
 <div id="login">
-  <form class="loginbox" id="loginform" autocomplete="off">
-    <h1>AFRI TITAN RESOURCES</h1>
-    <p>Private outreach, deals and logistics hub</p>
-    <input type="password" id="pass" placeholder="Passphrase" autocomplete="current-password" enterkeyhint="go">
-    <div style="height:10px"></div>
-    <button class="btn primary full" type="submit" id="unlockbtn">Unlock</button>
-    <div class="err" id="loginerr"></div>
-    <p class="note" id="loadnote">Loading encrypted data...</p>
-  </form>
+  <div class="loginbox" id="loginbox"></div>
 </div>
 
 <div id="picker" class="hidden">
@@ -163,7 +159,7 @@ nav.tabs button{flex:0 0 auto;min-width:76px}
 <div id="guide" class="guide hidden">
   <div class="box">
     <h2>Start in 3 steps</h2>
-    <ol><li>Enter the passphrase.</li><li>Pick your name.</li><li>Open My Work and tap Next task.</li></ol>
+    <ol><li>Enter the invite code from Zeyad, pick your name and create your own password.</li><li>Next time, enter only your personal password.</li><li>Open My Work and tap Next task.</li></ol>
     <p class="note">Tip: in Chrome tap the three dots, then Add to Home screen, so the hub opens like an app.</p>
     <button class="btn primary full big" id="guideok" onclick="this.closest('.guide').classList.add('hidden');try{localStorage.setItem('afriTitanHubGuideSeen','1')}catch(e){}">Got it</button>
   </div>
@@ -204,71 +200,358 @@ function member(id){ for (var i=0;i<DATA.team.length;i++) if (DATA.team[i].id ==
 function memberName(id){ var m = member(id); return m ? m.name : ''; }
 function me(){ return member(ME) || DATA.team[0]; }
 
-// ---------- crypto ----------
-function decrypt(pass){
-  var enc = new TextEncoder();
-  return crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function(base){
-    return crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(ENC.salt), iterations:ENC.iterations, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
-  }).then(function(key){
+// ---------- personal passwords ----------
+var PROFILE_KEY = 'afriTitanHubProfiles.v2';
+var ACTIVE_KEY = 'afriTitanHubActive.v2';
+var PERSONAL_ITER = 600000;
+var IDLE_MS = 30 * 60 * 1000;
+var PENDING = null, SESSION = null, LOCK_NOTE = '';
+var lastActivity = Date.now(), authGen = 0;
+function byId(id){ return document.getElementById(id); }
+function to64(buf){
+  var u = buf instanceof Uint8Array ? buf : new Uint8Array(buf), s = '';
+  for (var i=0;i<u.length;i++) s += String.fromCharCode(u[i]);
+  return btoa(s);
+}
+function bytes(s){ return new TextEncoder().encode(s); }
+function deriveWrap(password, salt, iterations){
+  if (!iterations || iterations < 600000) return Promise.reject(new Error('Weak encryption settings'));
+  return crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveKey']).then(function(base){
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:iterations, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  });
+}
+function loadProfiles(){
+  try { var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch(e){ return {}; }
+}
+function writeProfiles(p){ localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
+function activeProfile(){
+  try { var id = localStorage.getItem(ACTIVE_KEY); var p = loadProfiles(); return id && p[id] ? id : null; } catch(e){ return null; }
+}
+function wipe(k){ if (k) k.fill(0); }
+function openData(raw){
+  return crypto.subtle.importKey('raw', raw, {name:'AES-GCM'}, false, ['decrypt']).then(function(key){
     return crypto.subtle.decrypt({name:'AES-GCM', iv:b64(ENC.iv)}, key, b64(ENC.ct));
   }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
 }
-function start(){
-  fetch('data.enc.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
-    ENC = j;
-    document.getElementById('loadnote').textContent = '';
-    var saved = null; try { saved = sessionStorage.getItem(PASS_KEY); } catch(e){}
-    if (saved){ decrypt(saved).then(function(d){ unlock(d); }).catch(function(){ try{ sessionStorage.removeItem(PASS_KEY); }catch(e){} }); }
-  }).catch(function(e){ document.getElementById('loadnote').textContent = 'Could not load the data file (' + e.message + ').'; });
+async function openWithInvite(pass){
+  if (!ENC || ENC.v !== 2) throw new Error('Unsupported data file');
+  var kek = await deriveWrap(pass, b64(ENC.salt), ENC.iterations);
+  var raw = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(ENC.wrapIv), additionalData:bytes('afri-titan-data-key-v2')}, kek, b64(ENC.wrappedKey)));
+  try { var data = await openData(raw); return {data:data, raw:raw}; }
+  catch(e){ wipe(raw); throw e; }
 }
-function unlock(data, pass){
-  DATA = data;
-  if (pass){ try { sessionStorage.setItem(PASS_KEY, pass); } catch(e){} }
-  document.getElementById('login').classList.add('hidden');
-  if (!ME || !member(ME)) { showPicker(); return; }
-  enterApp();
+async function unwrapProfile(id, password){
+  var p = loadProfiles()[id];
+  if (!p) throw new Error('No personal password');
+  var kek = await deriveWrap(password, b64(p.salt), p.iterations);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(p.iv), additionalData:bytes('afri-titan-personal-v2:' + id)}, kek, b64(p.wrappedKey)));
+}
+async function wrapProfile(id, name, password, raw){
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var kek = await deriveWrap(password, salt, PERSONAL_ITER);
+  var wrapped = await crypto.subtle.encrypt({name:'AES-GCM', iv:iv, additionalData:bytes('afri-titan-personal-v2:' + id)}, kek, raw);
+  return {name:name, kdf:'PBKDF2-SHA256', iterations:PERSONAL_ITER, cipher:'AES-GCM-256', salt:to64(salt), iv:to64(iv), wrappedKey:to64(wrapped)};
+}
+function saveProfile(id, rec){
+  var p = loadProfiles(); p[id] = rec; writeProfiles(p);
+  localStorage.setItem(ACTIVE_KEY, id);
+  localStorage.setItem(WHO_KEY, id);
+}
+async function fetchData(){
+  var r = await fetch('data.enc.json', {cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  ENC = await r.json();
+  return ENC;
+}
+function clearPending(){
+  if (PENDING) wipe(PENDING.raw);
+  PENDING = null;
+}
+function clearHub(){
+  if (SESSION) wipe(SESSION.raw);
+  SESSION = null; DATA = null;
+  clearPending();
+  byId('app').classList.add('hidden');
+  byId('guide').classList.add('hidden');
+  var cm = byId('changepw'); if (cm) cm.remove();
+  TABS.forEach(function(t){ var el = byId('tab-' + t); if (el) el.innerHTML = ''; });
+  byId('pickgrid').innerHTML = '';
+  byId('whosel').innerHTML = '';
+  byId('built').textContent = '';
+}
+function showLogin(){
+  byId('app').classList.add('hidden');
+  byId('picker').classList.add('hidden');
+  byId('login').classList.remove('hidden');
+}
+function lockHub(note, switching){
+  authGen++;
+  clearHub();
+  LOCK_NOTE = note || '';
+  if (switching) return showSwitch();
+  var id = activeProfile();
+  fetchData().catch(function(){}).then(function(){});
+  if (id) showWelcome(id); else showInvite();
+}
+function authForm(title, intro, fields, button, extra){
+  showLogin();
+  byId('loginbox').innerHTML = '<form id="authform" autocomplete="off"><h1>' + esc(title) + '</h1><p>' + esc(intro) + '</p>' + fields +
+    '<div class="err" id="loginerr" role="alert">' + esc(LOCK_NOTE) + '</div>' +
+    (button ? '<button class="btn primary full" type="submit" id="unlockbtn">' + esc(button) + '</button>' : '') +
+    '</form><div class="authlinks">' + (extra || '') + '</div><p class="note" id="loadnote">' + (ENC ? '' : 'Loading encrypted data...') + '</p>';
+  LOCK_NOTE = '';
+}
+function linkBtn(id, text){ return '<button type="button" class="btn full" id="' + id + '">' + esc(text) + '</button>'; }
+function on(id, fn){ var el = byId(id); if (el) el.addEventListener('click', fn); }
+function busy(onOff){ var b = byId('unlockbtn'); if (b) b.disabled = onOff; }
+function msg(t){ var e = byId('loginerr'); if (e) e.textContent = t; }
+function submit(fn){
+  var f = byId('authform');
+  f.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var b = byId('unlockbtn'); if (b && b.disabled) return;
+    fn();
+  });
+}
+function pwField(id, label, auto){
+  return '<label class="f authlabel" for="' + id + '">' + esc(label) + '</label><input type="password" id="' + id + '" autocomplete="' + (auto || 'off') + '" enterkeyhint="go">';
+}
+function newPwFields(){
+  return pwField('newpw', 'New personal password', 'new-password') +
+    '<div class="note authleft" id="strength">Use at least 8 characters. Longer passwords with letters, numbers and symbols are stronger.</div>' +
+    pwField('newpw2', 'Type the same password again', 'new-password');
+}
+function strengthText(p){
+  if (!p) return 'Use at least 8 characters. Longer passwords with letters, numbers and symbols are stronger.';
+  if (p.length < 8) return 'Too short. Use at least 8 characters.';
+  var kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(function(r){ return r.test(p); }).length;
+  if (p.length >= 12 && kinds >= 3) return 'Strong password.';
+  if (p.length >= 10 || kinds >= 3) return 'Good password.';
+  return 'Okay. Make it longer or mix letters, numbers and symbols to make it stronger.';
+}
+function bindStrength(){
+  byId('newpw').addEventListener('input', function(){ byId('strength').textContent = strengthText(this.value); });
+}
+function checkNewPw(){
+  var a = byId('newpw').value, b = byId('newpw2').value;
+  if (a.length < 8) return 'Your password must have at least 8 characters.';
+  if (!a.trim()) return 'Choose a password that is not only spaces.';
+  if (a !== b) return 'The two passwords do not match. Type them again.';
+  return '';
+}
+
+function showInvite(opts){
+  opts = opts || {};
+  clearPending();
+  DATA = null;
+  var p = loadProfiles();
+  var intro = opts.reset ? 'Enter the invite code to reset your personal password on this device.' : 'First time on this device? Enter the invite code from Zeyad.';
+  var extra = '';
+  if (opts.reset && p[opts.reset]) extra += linkBtn('backlogin', 'Back');
+  else if (Object.keys(p).length) extra += linkBtn('backswitch', 'Choose a person saved on this device');
+  authForm('AFRI TITAN RESOURCES', intro, pwField('pass', 'Invite code from Zeyad'), 'Continue', extra);
+  on('backlogin', function(){ showWelcome(opts.reset); });
+  on('backswitch', showSwitch);
+  submit(async function(){
+    var pass = byId('pass').value;
+    if (!pass){ msg('Enter the invite code from Zeyad.'); return; }
+    var gen = authGen;
+    busy(true); msg('Checking...');
+    try {
+      await fetchData();
+      var opened = await openWithInvite(pass);
+      pass = '';
+      if (gen !== authGen){ wipe(opened.raw); return; }
+      if (byId('pass')) byId('pass').value = '';
+      PENDING = opened; DATA = opened.data;
+      lastActivity = Date.now();
+      if (opts.reset) {
+        var profiles = loadProfiles();
+        delete profiles[opts.reset];
+        writeProfiles(profiles);
+        PENDING.person = opts.reset;
+        showCreatePassword(opts.reset);
+      } else showPicker();
+    } catch(e){
+      if (gen !== authGen) return;
+      msg(ENC ? 'Could not unlock. Check the invite code and try again.' : 'Could not load the data file. Check your connection.');
+      busy(false);
+    }
+  });
+}
+function showWelcome(id){
+  var p = loadProfiles()[id];
+  if (!p) return showInvite();
+  try { localStorage.setItem(ACTIVE_KEY, id); } catch(e){}
+  authForm('Welcome back, ' + p.name, 'Enter your personal password.', pwField('personalpw', 'Personal password', 'current-password'), 'Unlock',
+    linkBtn('switchperson', 'Not you? Switch person') + linkBtn('forgotpw', 'Forgot password? Use invite code again'));
+  on('switchperson', showSwitch);
+  on('forgotpw', function(){ showInvite({reset:id}); });
+  submit(async function(){
+    var password = byId('personalpw').value;
+    if (!password){ msg('Enter your personal password.'); return; }
+    var gen = authGen, raw = null;
+    busy(true); msg('Unlocking...');
+    try {
+      try { raw = await unwrapProfile(id, password); }
+      catch(e){ if (gen === authGen){ msg('Wrong password. Try again.'); busy(false); byId('personalpw').value = ''; } return; }
+      password = '';
+      try { await fetchData(); }
+      catch(e){ if (gen === authGen){ msg('Could not load the data file. Check your connection.'); busy(false); } return; }
+      var data;
+      try { data = await openData(raw); }
+      catch(e){ if (gen === authGen){ msg('The hub data has changed. Use the invite code again to set up this device.'); busy(false); } return; }
+      if (gen !== authGen) return;
+      if (!data.team.some(function(m){ return m.id === id; })){ msg('This person is no longer on the team.'); busy(false); return; }
+      ME = id;
+      SESSION = {id:id, raw:raw}; raw = null;
+      DATA = data;
+      enterApp();
+    } finally { wipe(raw); }
+  });
+}
+function showSwitch(){
+  authGen++;
+  clearHub();
+  var p = loadProfiles(), ids = Object.keys(p);
+  authForm('Switch person', ids.length ? 'Choose your name.' : 'No one is saved on this device yet.', '<div class="pickgrid">' +
+    ids.map(function(id){ return '<button type="button" class="btn" data-saved="' + esc(id) + '"><b>' + esc(p[id].name) + '</b></button>'; }).join('') + '</div>',
+    '', linkBtn('anotherperson', 'Set up another person with the invite code'));
+  Array.prototype.forEach.call(document.querySelectorAll('[data-saved]'), function(b){
+    b.addEventListener('click', function(){ showWelcome(b.getAttribute('data-saved')); });
+  });
+  on('anotherperson', function(){ showInvite(); });
 }
 function showPicker(){
-  var g = document.getElementById('pickgrid');
-  g.innerHTML = DATA.team.map(function(m){ return '<button class="btn" data-pick="' + esc(m.id) + '"><b>' + esc(m.name) + '</b>&nbsp;<span class="note">' + esc(m.role) + '</span></button>'; }).join('');
-  document.getElementById('picker').classList.remove('hidden');
-  document.getElementById('app').classList.add('hidden');
+  if (!PENDING) return showInvite();
+  byId('login').classList.add('hidden');
+  var g = byId('pickgrid');
+  var p = loadProfiles();
+  g.innerHTML = PENDING.data.team.map(function(m){ return '<button class="btn" data-pick="' + esc(m.id) + '"><b>' + esc(m.name) + '</b>' + (p[m.id] ? '<span class="note">Saved on this device</span>' : '') + '</button>'; }).join('');
+  byId('picker').classList.remove('hidden');
+  byId('app').classList.add('hidden');
+}
+byId('pickgrid').addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-pick]'); if (!b || !PENDING) return;
+  var id = b.getAttribute('data-pick');
+  if (loadProfiles()[id]) {
+    clearPending(); DATA = null;
+    showWelcome(id);
+    return;
+  }
+  PENDING.person = id;
+  showCreatePassword(id);
+});
+function showCreatePassword(id){
+  if (!PENDING) return showInvite();
+  var m = PENDING.data.team.filter(function(x){ return x.id === id; })[0];
+  if (!m) return showInvite();
+  authForm('Create your password', 'Choose a personal password for ' + m.name + '. Next time on this device, you only need this password.', newPwFields(), 'Save password and open hub',
+    linkBtn('cancelsetup', 'Cancel'));
+  bindStrength();
+  on('cancelsetup', function(){ lockHub(); });
+  submit(async function(){
+    var problem = checkNewPw();
+    if (problem){ msg(problem); return; }
+    var gen = authGen, pending = PENDING;
+    busy(true); msg('Saving...');
+    try {
+      var rec = await wrapProfile(id, m.name, byId('newpw').value, pending.raw);
+      if (gen !== authGen || PENDING !== pending) return;
+      try { saveProfile(id, rec); }
+      catch(e){ msg('This browser could not save your password. Allow site storage and try again.'); busy(false); return; }
+      PENDING = null;
+      SESSION = {id:id, raw:pending.raw};
+      DATA = pending.data;
+      ME = id;
+      byId('loginbox').innerHTML = '';
+      currentTab = 'mywork';
+      enterApp();
+    } catch(e){
+      if (gen === authGen){ msg('Could not save your password. Try again.'); busy(false); }
+    }
+  });
 }
 function enterApp(){
-  document.getElementById('picker').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  document.getElementById('built').textContent = 'Data built ' + (DATA.built || '');
+  if (!SESSION || !DATA) return lockHub();
+  byId('login').classList.add('hidden');
+  byId('loginbox').innerHTML = '';
+  byId('picker').classList.add('hidden');
+  byId('pickgrid').innerHTML = '';
+  byId('app').classList.remove('hidden');
+  byId('built').textContent = 'Data built ' + (DATA.built || '');
+  lastActivity = Date.now();
   var seenGuide = null; try { seenGuide = localStorage.getItem('afriTitanHubGuideSeen'); } catch(e){}
   if (!seenGuide) showGuide();
-  var sel = document.getElementById('whosel');
-  sel.innerHTML = DATA.team.map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === ME ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
+  var sel = byId('whosel');
+  sel.innerHTML = '<option value="' + esc(ME) + '" selected>' + esc(me().name) + '</option><option value="__switch">Switch person</option>';
   showTab(currentTab);
 }
-document.getElementById('pickgrid').addEventListener('click', function(ev){
-  var b = ev.target.closest('[data-pick]'); if (!b) return;
-  ME = b.getAttribute('data-pick'); try { localStorage.setItem(WHO_KEY, ME); } catch(e){}
-  enterApp();
+byId('whosel').addEventListener('change', function(){
+  if (this.value === '__switch') showSwitch();
 });
-document.getElementById('whosel').addEventListener('change', function(){
-  ME = this.value; try { localStorage.setItem(WHO_KEY, ME); } catch(e){}
-  refresh();
+byId('lockbtn').addEventListener('click', function(){ lockHub(); });
+
+function showChangePassword(){
+  if (!SESSION || byId('changepw')) return;
+  var box = document.createElement('div');
+  box.id = 'changepw'; box.className = 'guide';
+  box.innerHTML = '<div class="box"><h2>Change my password</h2><form id="cpform" autocomplete="off">' +
+    pwField('curpw', 'Current personal password', 'current-password') + newPwFields() +
+    '<div class="err" id="cperr" role="alert"></div><div class="authlinks"><button class="btn primary full" type="submit" id="cpsave">Save new password</button><button class="btn full" type="button" id="cpcancel">Cancel</button></div></form></div>';
+  document.body.appendChild(box);
+  bindStrength();
+  var closed = false;
+  byId('cpcancel').addEventListener('click', function(){ closed = true; box.remove(); });
+  byId('cpform').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var save = byId('cpsave'); if (save.disabled) return;
+    var err = byId('cperr');
+    var problem = checkNewPw();
+    if (problem){ err.textContent = problem; return; }
+    var session = SESSION, oldRaw = null;
+    save.disabled = true; err.textContent = 'Saving...';
+    try {
+      try { oldRaw = await unwrapProfile(session.id, byId('curpw').value); }
+      catch(e){ err.textContent = 'Your current password is wrong.'; save.disabled = false; return; }
+      var rec = await wrapProfile(session.id, loadProfiles()[session.id].name, byId('newpw').value, oldRaw);
+      if (closed || SESSION !== session) return;
+      saveProfile(session.id, rec);
+      box.remove();
+      toast('Password changed');
+    } catch(e){
+      err.textContent = 'Could not change your password. Try again.'; save.disabled = false;
+    } finally { wipe(oldRaw); }
+  });
+}
+
+function checkIdle(){
+  if ((SESSION || PENDING) && Date.now() - lastActivity >= IDLE_MS){
+    lockHub('The hub locked after 30 minutes without use.');
+    return true;
+  }
+  return false;
+}
+['pointerdown','keydown','touchstart','click','scroll','input'].forEach(function(type){
+  document.addEventListener(type, function(ev){
+    if (checkIdle()){ ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); return; }
+    if (SESSION || PENDING) lastActivity = Date.now();
+  }, {capture:true, passive:false});
 });
-document.getElementById('loginform').addEventListener('submit', function(ev){
-  ev.preventDefault();
-  var p = document.getElementById('pass').value;
-  var err = document.getElementById('loginerr');
-  if (!ENC){ err.textContent = 'Data is still loading.'; return; }
-  if (!p){ err.textContent = 'Enter the passphrase.'; return; }
-  err.textContent = 'Unlocking...';
-  document.getElementById('unlockbtn').disabled = true;
-  decrypt(p).then(function(d){ err.textContent = ''; unlock(d, p); document.getElementById('pass').value = ''; })
-    .catch(function(){ err.textContent = 'Wrong passphrase.'; })
-    .then(function(){ document.getElementById('unlockbtn').disabled = false; });
-});
-document.getElementById('lockbtn').addEventListener('click', function(){
-  try { sessionStorage.removeItem(PASS_KEY); } catch(e){}
-  DATA = null; location.reload();
-});
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkIdle(); });
+window.addEventListener('focus', checkIdle);
+window.addEventListener('pageshow', checkIdle);
+setInterval(checkIdle, 15000);
+
+function start(){
+  try { sessionStorage.removeItem(PASS_KEY); localStorage.removeItem(PASS_KEY); } catch(e){}
+  var id = activeProfile();
+  if (id) showWelcome(id); else showInvite();
+  fetchData().then(function(){ var n = byId('loadnote'); if (n) n.textContent = ''; })
+    .catch(function(e){ var n = byId('loadnote'); if (n) n.textContent = 'Could not load the data file (' + e.message + ').'; });
+}
+
 
 // ---------- lead helpers ----------
 function normName(s){ return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\b(pty|ltd|limited|the|co|company|inc|llc|sa|cc|group|plc|pvt|private)\b/g,' ').trim().replace(/\s+/g,' '); }
@@ -464,7 +747,7 @@ function dealCard(d){
   var a = state.dealNotes['owner:' + d.counterparty] || d.assignee;
   var h = '<div class="card' + (d.doNotDeal ? ' blocked' : '') + '"><h3>' + esc(d.counterparty) + (d.contact ? ' <span class="note">(' + esc(d.contact) + ')</span>' : '') + '</h3>';
   h += '<div class="meta">' + esc([d.commodity, d.side ? (d.side + ' side') : ''].filter(Boolean).join(' | ')) + '</div>';
-  h += '<div class="chips">' + (d.owner ? '<span class="chip gold">' + esc(d.owner) + '</span>' : '') + (a ? '<span class="chip' + (a === ME ? ' green' : '') + '">Assigned: ' + esc(memberName(a)) + '</span>' : '') + (d.directorsOnly ? '<span class="chip blue">Directors</span>' : '') + (d.lastUpdate ? '<span class="chip">Updated ' + esc(d.lastUpdate) + '</span>' : '') + (d.doNotDeal ? '<span class="chip red">Do not deal</span>' : '') + '<span class="chip">' + esc(d.group) + '</span></div>';
+  h += '<div class="chips">' + (d.owner ? '<span class="chip gold">' + esc(d.owner) + '</span>' : '') + (a ? '<span class="chip' + (a === ME ? ' green' : '') + '">Assigned: ' + esc(memberName(a)) + '</span>' : '') + (d.directorsOnly ? '<span class="chip blue">Zeyad and Lucky</span>' : '') + (d.lastUpdate ? '<span class="chip">Updated ' + esc(d.lastUpdate) + '</span>' : '') + (d.doNotDeal ? '<span class="chip red">Do not deal</span>' : '') + '<span class="chip">' + esc(d.group) + '</span></div>';
   h += '<div class="reason">' + esc(d.status) + '</div>';
   if (d.nextStep) h += '<div class="meta"><b>Next step:</b> ' + esc(d.nextStep) + '</div>';
   var n = state.dealNotes[d.counterparty] || '';
@@ -474,7 +757,7 @@ function dealCard(d){
 }
 function renderMyWork(){
   var w = myWorkItems();
-  var h = '<h2>My Work: ' + esc(me().name) + '</h2>';
+  var h = '<h2>My Work: ' + esc(me().name) + '</h2><button class="btn small" data-changepw="1" style="margin-bottom:10px">Change my password</button>';
   h += '<div class="stats"><div class="stat"><b>' + w.leads.length + '</b><span>My leads to contact</span></div><div class="stat"><b>' + w.follow.length + '</b><span>My follow ups due</span></div><div class="stat"><b>' + (w.deals.length + w.directorItems.length) + '</b><span>My deal next steps</span></div><div class="stat"><b>' + sentTodayCount() + '</b><span>Team sent today</span></div></div>';
   if (w.deals.length || w.directorItems.length){
     h += '<h2>Deal next steps</h2>';
@@ -718,7 +1001,7 @@ function nextQueue(){
 }
 function renderMyWork(){
   var w = myWorkItems();
-  var h = '<h2>My Work: ' + esc(me().name) + '</h2>';
+  var h = '<h2>My Work: ' + esc(me().name) + '</h2><button class="btn small" data-changepw="1" style="margin-bottom:10px">Change my password</button>';
   h += myCounters();
   h += '<button class="btn primary full big" id="nexttask">Next task</button>';
   h += '<div id="taskbox"></div>';
@@ -749,7 +1032,7 @@ function showNextTask(){
     var d = it.deal;
     h += '<h3>' + esc(d.counterparty) + '</h3><div class="reason">' + esc(d.status) + '</div>';
     if (d.nextStep) h += '<div class="meta"><b>Next step:</b> ' + esc(d.nextStep) + '</div>';
-    h += '<div class="note">Deal steps that commit the company are for the directors. Nothing is sent from here.</div>';
+    h += '<div class="note">Deal steps that commit the company are for Zeyad and Lucky. Nothing is sent from here.</div>';
   } else {
     h += leadCard(it.lead, it.kind === 'follow' ? 'follow' : '');
   }
@@ -803,12 +1086,13 @@ function renderTeam(){
     var leads = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.status === 'not_sent' && !e.blocked; });
     var fu = DATA.leads.filter(function(l){ var e = eff(l); return e.owner === m.id && e.fuDue && !e.blocked; });
     var deals = DATA.deals.filter(function(d){ return (state.dealNotes['owner:' + d.counterparty] || d.assignee) === m.id && d.group !== 'Closed' && !d.doNotDeal; }).length;
-    h += '<div class="card"><h3>' + esc(m.name) + ' <span class="note">' + esc(m.role) + '</span></h3><div class="chips">';
+    h += '<div class="card"><h3>' + esc(m.name) + '</h3><div class="chips">';
     h += '<span class="chip">Leads to contact: ' + leads.filter(function(l){ return !l.held; }).length + '</span><span class="chip">Held: ' + leads.filter(function(l){ return l.held; }).length + '</span>';
     h += '<span class="chip">Follow ups: ' + fu.length + '</span><span class="chip">Deals: ' + deals + '</span>';
     h += '<span class="chip gold">Emails today: ' + limitText('email', m.id) + '</span><span class="chip">WhatsApp today: ' + limitText('whatsapp', m.id) + '</span><span class="chip">LinkedIn today: ' + limitText('linkedin', m.id) + '</span><span class="chip">Forms today: ' + limitText('form', m.id) + '</span>' + (bouncesMarkedToday(m.id) >= 2 ? '<span class="chip red">' + bouncesMarkedToday(m.id) + ' bounces marked today: pause email</span>' : '') + '</div></div>';
   });
   h += '<h2>Share progress</h2><div class="card"><div class="note">Progress is saved on this phone only. To share it with the team, export your updates and send the file. Others can import it to merge.</div><div class="actions2"><button class="btn primary" id="expupd">Export my updates</button><label class="btn">Import updates<input type="file" id="impupd" accept=".json,application/json" class="hidden"></label></div><div id="impmsg" class="note"></div></div>';
+  h += '<button class="btn full" data-changepw="1">Change my password</button>';
   h += limitNote();
   document.getElementById('tab-team').innerHTML = h;
   document.getElementById('expupd').addEventListener('click', exportUpdates);
@@ -846,7 +1130,12 @@ function importUpdates(ev){
 // ---------- Help ----------
 function renderHelp(){
   var qa = [
-    ['How do I start?', 'Enter the passphrase, pick your name, then open My Work.'],
+    ['How do I start?', 'The first time, enter the invite code from Zeyad, pick your name and create your own password of at least 8 characters.'],
+    ['How do I open the hub next time?', 'Enter your personal password. It works only on the device where you created it.'],
+    ['How do I change my password?', 'Tap Change my password on My Work, Team or Help, then enter your current password and your new one.'],
+    ['What if I forget my password?', 'On the unlock screen, tap Forgot password? Use invite code again, then create a new personal password.'],
+    ['How do I switch to another person?', 'Tap Lock or choose Switch person at the top. The other person needs their own password or the invite code.'],
+    ['Why did the hub lock?', 'It locks itself after 30 minutes without use. Tap Lock whenever you want to close it sooner.'],
     ['Where is my work?', 'Tap My Work, then the big Next task button. It shows one task at a time.'],
     ['How do I send an email?', 'Tap Email on the card. Your mail app opens with the message ready. Check it, then press send there.'],
     ['How do I mark it done?', 'Tap Mark sent on the card, or Done on the Next task.'],
@@ -859,12 +1148,12 @@ function renderHelp(){
     ['How do I share my progress?', 'Open Team, tap Export my updates, and send the file. Import updates merges a teammate\'s file.'],
     ['How do I put it on my home screen?', 'In Chrome tap the three dots, then Add to Home screen, then Install.'],
     ['Is my progress saved?', 'Yes, automatically on this phone.'],
-    ['Who can sign for the company?', 'Only both directors, Zeyad and Lucky, together.']
+    ['Who can sign for the company?', 'Only Zeyad and Lucky, together.']
   ];
   var h = '<h2>Help</h2>';
   qa.forEach(function(x){ h += '<div class="card"><h3>' + esc(x[0]) + '</h3><div class="reason">' + esc(x[1]) + '</div></div>'; });
   h += '<h2>Company rules</h2><div class="card"><div class="note">' + DATA.rules.map(esc).join('<br>') + '</div></div>';
-  h += '<button class="btn" id="showguide">Show the 3 step start guide</button>';
+  h += '<div class="actions2"><button class="btn" data-changepw="1">Change my password</button><button class="btn" id="showguide">Show the 3 step start guide</button></div>';
   document.getElementById('tab-help').innerHTML = h;
   document.getElementById('showguide').addEventListener('click', function(){ showGuide(); });
 }
@@ -894,7 +1183,7 @@ function listTool(key, placeholder){
   h += items.map(function(x, i){ return '<div class="chk"><span style="flex:1">' + esc(x.text) + (x.date ? ' <span class="note">(' + esc(x.date) + ')</span>' : '') + (x.status ? ' <span class="chip">' + esc(x.status) + '</span>' : '') + '</span>' + (x.statuses ? '<button class="btn small" data-listnext="' + key + '" data-i="' + i + '">Next stage</button>' : '') + '<button class="btn small" data-listdel="' + key + '" data-i="' + i + '">Remove</button></div>'; }).join('');
   return h;
 }
-var NCNDA_STAGES = ['Details requested', 'NCNDA sent', 'Signed by them', 'Countersigned by both directors', 'KYC exchanged'];
+var NCNDA_STAGES = ['Details requested', 'NCNDA sent', 'Signed by them', 'Countersigned by Zeyad and Lucky', 'KYC exchanged'];
 var DEAL_STAGES = ['Intro', 'NCNDA', 'KYC', 'Mandate or LOI', 'Offer or contract', 'LC and inspection', 'Closed'];
 
 var TOOLS = [
@@ -924,7 +1213,7 @@ var TOOLS = [
  {cat:'Checklists', title:'Counterparty vetting checklist', html:function(){ return '<div class="actions2"><a class="btn small" href="https://www.cipc.co.za" target="_blank" rel="noopener noreferrer">Open CIPC</a><a class="btn small" href="https://b2bhint.com" target="_blank" rel="noopener noreferrer">Open b2bhint</a><a class="btn small" href="https://opencorporates.com" target="_blank" rel="noopener noreferrer">Open OpenCorporates</a></div>' + checklist('vet', ['Registered company found on CIPC or a registry site', 'Registration name matches the name they use', 'Website is live and belongs to them', 'Email is on their own company domain', 'Phone and address match the website', 'Track record or past deals found', 'Domain is not new or parked', 'No scam flags, upfront fees or free email addresses', 'Contact person and title confirmed']); }},
  {cat:'Checklists', title:'SGS and Bureau Veritas inspection checklist', html:function(){ return checklist('insp', ['Inspector is SGS or Bureau Veritas', 'Inspection booked before loading', 'Sampling at the loading point agreed', 'Weight checked at loading', 'Quality specs match the contract', 'Certificate of inspection issued', 'Certificate listed in the LC documents']); }},
  {cat:'Checklists', title:'Company KYC pack checklist', html:function(){ return checklist('kyc', ['CIPC registration and MOI', 'Directors resolution', 'B-BBEE affidavit', 'Business address proof', 'Tax PIN letter', 'Certified ID copies of both directors, certified within three months', 'Bank confirmation letter in the company name', 'NCNDA signed before sharing KYC']); }},
- {cat:'Checklists', title:'Signing checklist', html:function(){ return checklist('sign', ['Both directors sign', 'Correct company name on the document', 'Signature lines complete', 'Any handwritten changes initialled', 'Scanned copy saved', 'Returned only after Zeyad approves']); }},
+ {cat:'Checklists', title:'Signing checklist', html:function(){ return checklist('sign', ['Zeyad and Lucky both sign', 'Correct company name on the document', 'Signature lines complete', 'Any handwritten changes initialled', 'Scanned copy saved', 'Returned only after Zeyad approves']); }},
  {cat:'Checklists', title:'Red flag checker', html:function(){ return checklist('red', ['Asks for an upfront fee, deposit or guarantee', 'Wants payment to a personal bank account', 'Cannot show a mandate or link to the seller', 'Wants to skip the NCNDA', 'Free email address only', 'New or parked website', 'Asks for escrow or payment before inspection', 'Pressure to act immediately']) + '<div class="note">If any box is ticked, pause and tell Zeyad before going further.</div>'; }},
  {cat:'Checklists', title:'Before you send checklist', html:function(){ return checklist('send', ['Lead is checked and LEGIT', 'Not on the do not contact list', 'Not in the US or Canada', 'All five team addresses in copy', 'NCNDA first line included', 'No prices, offers or stock claims', 'Standard signature at the end', 'Within my daily limit']); }},
 
@@ -1060,6 +1349,7 @@ function runCalc(kind){
   if (kind === 'subj'){ var side = v('sl_side'), com = v('sl_com').trim(); var s = side === 'Buyer' ? 'Introduction from AFRI-TITAN RESOURCES' + (com ? ': ' + com : '') : side === 'Mandate or seller' ? 'Sales mandate enquiry' + (com ? ': ' + com : '') : side === 'Partner' ? (com ? com + ' partnership' : 'Partnership') + ' introduction from AFRI-TITAN RESOURCES' : 'Following up on my earlier email'; out('sl_out', s); }
 }
 
+document.addEventListener('click', function(ev){ if (ev.target.closest('[data-changepw]')) showChangePassword(); });
 // ---------- events ----------
 document.addEventListener('click', function(ev){
   var calc = ev.target.closest('[data-calc]');
@@ -1080,7 +1370,8 @@ document.addEventListener('click', function(ev){
   var la = ev.target.closest('[data-listadd]');
   if (la){ var k = la.getAttribute('data-listadd'); var inp = document.getElementById('li_' + k); if (inp.value.trim()){ state.lists[k] = state.lists[k] || []; state.lists[k].push({text: inp.value.trim(), date: todayStr(), status: k === 'ncnda' ? NCNDA_STAGES[0] : DEAL_STAGES[0], statuses: true}); saveState(); reopenTool(la); } return; }
   var ln = ev.target.closest('[data-listnext]');
-  if (ln){ var k2 = ln.getAttribute('data-listnext'); var arr = k2 === 'ncnda' ? NCNDA_STAGES : DEAL_STAGES; var it = state.lists[k2][+ln.getAttribute('data-i')]; var ix = arr.indexOf(it.status); it.status = arr[Math.min(arr.length - 1, ix + 1)]; saveState(); reopenTool(ln); return; }
+  if (ln){ var k2 = ln.getAttribute('data-listnext'); var arr = k2 === 'ncnda' ? NCNDA_STAGES : DEAL_STAGES; var it = state.lists[k2][+ln.getAttribute('data-i')]; var ix = arr.indexOf(it.status); if (it.status === 'Countersigned by both directors') ix = 3;
+    it.status = arr[Math.min(arr.length - 1, ix + 1)]; saveState(); reopenTool(ln); return; }
   var ld = ev.target.closest('[data-listdel]');
   if (ld){ var k3 = ld.getAttribute('data-listdel'); state.lists[k3].splice(+ld.getAttribute('data-i'), 1); saveState(); reopenTool(ld); return; }
   var fm = ev.target.closest('a[data-form]');
