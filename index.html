@@ -481,6 +481,104 @@ function memberName(id){ var m = member(id); return m ? m.name : ''; }
 function me(){ return member(ME) || DATA.team[0]; }
 
 
+
+// ---------- Automatic outreach sequence and saved drafts ----------
+function hubHash(text){var h=0;text=String(text||'');for(var i=0;i<text.length;i++)h=((h*31)+text.charCodeAt(i))>>>0;return h;}
+function hubAB(lead){
+ var s=state.leads[lead.id]||{};
+ return s.abVariant||s.abSelected||(hubHash(lead.id)%2?'B':'A');
+}
+function hubFollow(lead){
+ var s=state.leads[lead.id]||{},sent=s.sentDate||lead.sentDate||'';
+ var done=[];
+ if(Array.isArray(s.fuDone))done=s.fuDone.map(Number);
+ else if(s.followUpSent||lead.followUpSent){
+   done=[3];
+   if(s.followUpSentDate&&sent){
+     [3,7,14].forEach(function(d){if(d>3&&daysBetween(sent,s.followUpSentDate)>=d)done.push(d);});
+   }
+ }
+ var today=todayStr(),elapsed=sent?daysBetween(sent,today):-1;
+ var remaining=[3,7,14].filter(function(d){return done.indexOf(d)<0;});
+ var dueStages=remaining.filter(function(d){return elapsed>=d;});
+ var stage=dueStages.length?dueStages[dueStages.length-1]:(remaining[0]||0);
+ var status=s.status||lead.status;
+ var stopped=status!=='sent'||!!lead.localNew||['Wrong contact','Bounced'].indexOf(s.outcome)>=0;
+ var auditHeld=!!lead.held&&(lead.vetting==='DROPPED'||lead.vetting==='PROBABLY OK');
+ var sameDay=!!s.followUpSentDate&&s.followUpSentDate===today;
+ return {done:done,remaining:remaining,stage:stage,due:!stopped&&!auditHeld&&!!sent&&dueStages.length>0&&!sameDay,
+   date:sent&&stage?addDays(sent,stage):'',stopped:stopped};
+}
+function hubWarm(lead){
+ var s=state.leads[lead.id]||{},status=s.status||lead.status;
+ if(dncHit(lead)||status==='declined')return 0;
+ if(['Interested','Asked for NCNDA','Asked for details'].indexOf(s.outcome)>=0)return 2;
+ if(status==='replied')return 2;
+ if(sharedGet('warm:'+lead.id))return 1;
+ return 0;
+}
+function hubScore(lead){
+ if(!lead)return 1;
+ var e=state.leads[lead.id]||{};
+ if(dncHit(lead)||sharedGet('bad:'+lead.id))return 1;
+ var n=10;
+ if(lead.vetting==='LEGIT')n+=30;else if(lead.vetting==='PROBABLY OK')n+=10;
+ if(lead.website)n+=8;
+ if(lead.email&&!lead.emailIssue)n+=10;
+ if(lead.phone&&!sharedGet('dead:'+lead.id))n+=6;
+ if(lead.country)n+=4;
+ if(lead.commodity||lead.service)n+=5;
+ if((lead.evidence||[]).length>=2)n+=5;
+ n+=Math.min(8,Math.max(0,Math.round(((Number(lead.priority)||0)-50)/3)));
+ n+=hubWarm(lead)*8;
+ if(lead.held||lead.localNew)n-=25;
+ if(e.outcome==='Wrong contact'||e.outcome==='Bounced')n-=25;
+ if((e.status||lead.status)==='declined')n-=30;
+ return Math.max(1,Math.min(100,Math.round(n)));
+}
+function hubSortLeads(a,b){
+ return hubWarm(b)-hubWarm(a)||hubScore(b)-hubScore(a)||(Number(b.priority)||0)-(Number(a.priority)||0)||String(a.company).localeCompare(String(b.company));
+}
+function hubDraft(lead,kind){
+ var d=sharedGet('draft:'+lead.id+':'+ME+':'+kind);
+ if(!d)return null;
+ if(kind==='follow'&&Number(d.stage)!==Number(hubFollow(lead).stage))return null;
+ return {subject:d.subject,body:d.body,generic:false,custom:true};
+}
+function hubSplitMessage(body){
+ body=String(body||'');
+ var sig=signX();
+ if(body.slice(-sig.length)===sig)return {text:body.slice(0,-sig.length).trim(),signature:sig};
+ var m=body.match(/\n\s*(Kind regards|Best regards|Regards|Warm regards|Yours sincerely)[,.]?\s*\n/i);
+ if(m)return {text:body.slice(0,m.index).trim(),signature:body.slice(m.index).trim()};
+ return {text:body.trim(),signature:sig};
+}
+function openerFor(lead){
+ var saved=hubDraft(lead,'intro');
+ if(saved)return saved;
+ var base=hubBaseOpener(lead);
+ if(base.generic&&base.body&&hubAB(lead)==='B'&&(!lead.localNew)){
+   var parts=hubSplitMessage(base.body);
+   var c=(lead.commodity||'').split(',')[0].trim()||lead.service||'this';
+   var question=lead.type==='partner'?'Could you tell me who is the right person to speak with about working together?':'Could you tell me who handles '+c.toLowerCase()+' enquiries at your company?';
+   var paras=parts.text.split(/\n\s*\n/);
+   paras.splice(Math.min(2,paras.length),0,question);
+   return {subject:base.subject,body:paras.join('\n\n')+'\n\n'+parts.signature,generic:true};
+ }
+ return base;
+}
+function followText(lead){
+ var saved=hubDraft(lead,'follow');if(saved)return saved;
+ var f=hubFollow(lead),stage=f.stage||3;
+ var c=(lead.commodity||'').split(',')[0].trim()||lead.service||'our introduction';
+ var company=(lead.company||'').replace(/\s*\(.*?\)\s*/g,' ').trim();
+ var text=stage===3?'I am following up on my earlier message. Is this something you would like to discuss?':
+   stage===7?'I wanted to check whether you or a colleague would be the right person to discuss '+c+'. ':
+   'This is my final follow up on my earlier message. If the timing is not right, there is no need to reply. You are welcome to contact me if this becomes relevant later.';
+ var initialSubject=lead.subject||hubBaseOpener(lead).subject||'My earlier message';
+ return {subject:'Re: '+initialSubject.replace(/^re:\s*/i,''),body:'Dear '+(company?company+' team':'team')+',\n\n'+text.trim()+'\n\nAs standard, we sign a mutual NCNDA first, before any names, prices or documents are shared. We do not pay or request upfront fees.\n\n'+signX()};
+}
+
 // ---------- Shared upgrade features ----------
 var hubApplyingRemote=false, hubAPI={}, hubLeadContext='';
 function sharedAll(){if(!state.shared||typeof state.shared!=='object')state.shared={};return state.shared;}
@@ -634,6 +732,9 @@ function addHubSection(tab,id,title,module,fn,only){
  hubSections[tab]=hubSections[tab]||[];
  hubSections[tab].push({id:id,title:title,module:module,fn:fn,only:only||null});
 }
+addHubSection('today','hub-daily-plan','My daily outreach plan','hub-outreach','dailyPlan');
+addHubSection('mywork','hub-daily-plan-work','My daily outreach plan','hub-outreach','dailyPlan');
+addHubSection('scripts','hub-message-library','Message library and A/B results','hub-outreach','libraryPanel');
 addHubSection('team','hub-sync-section','Automatic team sync','hub-team','syncPanel');
 addHubSection('team','hub-presence-section','Who is working on what','hub-team','presencePanel');
 addHubSection('team','hub-mentions-section','Mentions and handovers for me','hub-team','inboxPanel');
@@ -717,12 +818,8 @@ function renderHubToolbar(){
 }
 
 
-
-
-
-
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-system": "2ef2b78b6b84"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-system": "2ef2b78b6b84"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -884,6 +981,7 @@ findLead:{enumerable:true,configurable:true,get:function(){try{return findLead;}
 finishGame:{enumerable:true,configurable:true,get:function(){try{return finishGame;}catch(e){return undefined;}},set:function(v){finishGame=v;}},
 fld:{enumerable:true,configurable:true,get:function(){try{return fld;}catch(e){return undefined;}},set:function(v){fld=v;}},
 fmt:{enumerable:true,configurable:true,get:function(){try{return fmt;}catch(e){return undefined;}},set:function(v){fmt=v;}},
+followLimit:{enumerable:true,configurable:true,get:function(){try{return followLimit;}catch(e){return undefined;}},set:function(v){followLimit=v;}},
 followMine:{enumerable:true,configurable:true,get:function(){try{return followMine;}catch(e){return undefined;}},set:function(v){followMine=v;}},
 followText:{enumerable:true,configurable:true,get:function(){try{return followText;}catch(e){return undefined;}},set:function(v){followText=v;}},
 formX:{enumerable:true,configurable:true,get:function(){try{return formX;}catch(e){return undefined;}},set:function(v){formX=v;}},
@@ -906,13 +1004,18 @@ gradeNumber:{enumerable:true,configurable:true,get:function(){try{return gradeNu
 hideGuide:{enumerable:true,configurable:true,get:function(){try{return hideGuide;}catch(e){return undefined;}},set:function(v){hideGuide=v;}},
 holidayList:{enumerable:true,configurable:true,get:function(){try{return holidayList;}catch(e){return undefined;}},set:function(v){holidayList=v;}},
 holidayX:{enumerable:true,configurable:true,get:function(){try{return holidayX;}catch(e){return undefined;}},set:function(v){holidayX=v;}},
+hubAB:{enumerable:true,configurable:true,get:function(){try{return hubAB;}catch(e){return undefined;}},set:function(v){hubAB=v;}},
 hubAPI:{enumerable:true,configurable:true,get:function(){try{return hubAPI;}catch(e){return undefined;}},set:function(v){hubAPI=v;}},
 hubAddSections:{enumerable:true,configurable:true,get:function(){try{return hubAddSections;}catch(e){return undefined;}},set:function(v){hubAddSections=v;}},
 hubApplyDisplay:{enumerable:true,configurable:true,get:function(){try{return hubApplyDisplay;}catch(e){return undefined;}},set:function(v){hubApplyDisplay=v;}},
 hubApplyingRemote:{enumerable:true,configurable:true,get:function(){try{return hubApplyingRemote;}catch(e){return undefined;}},set:function(v){hubApplyingRemote=v;}},
+hubBaseOpener:{enumerable:true,configurable:true,get:function(){try{return hubBaseOpener;}catch(e){return undefined;}},set:function(v){hubBaseOpener=v;}},
 hubBlock:{enumerable:true,configurable:true,get:function(){try{return hubBlock;}catch(e){return undefined;}},set:function(v){hubBlock=v;}},
 hubDisplayPrefs:{enumerable:true,configurable:true,get:function(){try{return hubDisplayPrefs;}catch(e){return undefined;}},set:function(v){hubDisplayPrefs=v;}},
+hubDraft:{enumerable:true,configurable:true,get:function(){try{return hubDraft;}catch(e){return undefined;}},set:function(v){hubDraft=v;}},
 hubEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubEndpoint;}catch(e){return undefined;}},set:function(v){hubEndpoint=v;}},
+hubFollow:{enumerable:true,configurable:true,get:function(){try{return hubFollow;}catch(e){return undefined;}},set:function(v){hubFollow=v;}},
+hubHash:{enumerable:true,configurable:true,get:function(){try{return hubHash;}catch(e){return undefined;}},set:function(v){hubHash=v;}},
 hubHook:{enumerable:true,configurable:true,get:function(){try{return hubHook;}catch(e){return undefined;}},set:function(v){hubHook=v;}},
 hubId:{enumerable:true,configurable:true,get:function(){try{return hubId;}catch(e){return undefined;}},set:function(v){hubId=v;}},
 hubLeadContext:{enumerable:true,configurable:true,get:function(){try{return hubLeadContext;}catch(e){return undefined;}},set:function(v){hubLeadContext=v;}},
@@ -920,12 +1023,16 @@ hubModal:{enumerable:true,configurable:true,get:function(){try{return hubModal;}
 hubPublicEndpoint:{enumerable:true,configurable:true,get:function(){try{return hubPublicEndpoint;}catch(e){return undefined;}},set:function(v){hubPublicEndpoint=v;}},
 hubRememberPassword:{enumerable:true,configurable:true,get:function(){try{return hubRememberPassword;}catch(e){return undefined;}},set:function(v){hubRememberPassword=v;}},
 hubSafeUrl:{enumerable:true,configurable:true,get:function(){try{return hubSafeUrl;}catch(e){return undefined;}},set:function(v){hubSafeUrl=v;}},
+hubScore:{enumerable:true,configurable:true,get:function(){try{return hubScore;}catch(e){return undefined;}},set:function(v){hubScore=v;}},
 hubSections:{enumerable:true,configurable:true,get:function(){try{return hubSections;}catch(e){return undefined;}},set:function(v){hubSections=v;}},
+hubSortLeads:{enumerable:true,configurable:true,get:function(){try{return hubSortLeads;}catch(e){return undefined;}},set:function(v){hubSortLeads=v;}},
+hubSplitMessage:{enumerable:true,configurable:true,get:function(){try{return hubSplitMessage;}catch(e){return undefined;}},set:function(v){hubSplitMessage=v;}},
 hubStarted:{enumerable:true,configurable:true,get:function(){try{return hubStarted;}catch(e){return undefined;}},set:function(v){hubStarted=v;}},
 hubSyncKnown:{enumerable:true,configurable:true,get:function(){try{return hubSyncKnown;}catch(e){return undefined;}},set:function(v){hubSyncKnown=v;}},
 hubTime:{enumerable:true,configurable:true,get:function(){try{return hubTime;}catch(e){return undefined;}},set:function(v){hubTime=v;}},
 hubValidSyncUrl:{enumerable:true,configurable:true,get:function(){try{return hubValidSyncUrl;}catch(e){return undefined;}},set:function(v){hubValidSyncUrl=v;}},
 hubValue:{enumerable:true,configurable:true,get:function(){try{return hubValue;}catch(e){return undefined;}},set:function(v){hubValue=v;}},
+hubWarm:{enumerable:true,configurable:true,get:function(){try{return hubWarm;}catch(e){return undefined;}},set:function(v){hubWarm=v;}},
 icsDate:{enumerable:true,configurable:true,get:function(){try{return icsDate;}catch(e){return undefined;}},set:function(v){icsDate=v;}},
 icsEscape:{enumerable:true,configurable:true,get:function(){try{return icsEscape;}catch(e){return undefined;}},set:function(v){icsEscape=v;}},
 icsUTC:{enumerable:true,configurable:true,get:function(){try{return icsUTC;}catch(e){return undefined;}},set:function(v){icsUTC=v;}},
@@ -1161,6 +1268,21 @@ function hubHook(name){
 }
 function onHub(name,fn){(hubHooks[name]=hubHooks[name]||[]).push(fn);}
 /* LAZY BRIDGE END */
+// ---------- core lazy actions ----------
+onHub('leadTools',function(l){
+ var items=[
+ ['hub-outreach','openComposer','Write a message'],
+ ['hub-quality','openQuality','Check lead and report problem'],
+ ['hub-deals','openSafetyLead','Check for scams and upfront fees']
+ ];
+ return items.filter(function(x){return lazyManifest[x[0]];}).map(function(x){return '<button class="btn small" data-hubopen="'+x[0]+'" data-fn="'+x[1]+'">'+x[2]+'</button>';}).join('');
+});
+onHub('leadRestriction',function(l,act){
+ if(sharedGet('bad:'+l.id))return 'This lead was reported as a bad lead. Restore it in Lead tools before contacting it.';
+ if(l.held&&(l.vetting==='DROPPED'||l.vetting==='PROBABLY OK'))return 'Held: '+(l.holdReason||'Wait until this lead is vetted.');
+ return '';
+});
+
 // ---------- personal passwords ----------
 var PROFILE_KEY = 'afriTitanHubProfiles.v2';
 var ACTIVE_KEY = 'afriTitanHubActive.v2';
@@ -1640,9 +1762,9 @@ function eff(lead){
   var blocked = dncHit(lead);
   var status = s.status || lead.status;
   var sentDate = s.sentDate || lead.sentDate || '';
-  var fuSent = !!s.followUpSent || !!lead.followUpSent;
-  var fuDue = false;
-  if (status === 'sent' && sentDate && !fuSent && daysBetween(sentDate, todayStr()) >= 5) fuDue = true;
+  var followInfo=hubFollow(lead);
+  var fuSent = followInfo.remaining.length===0;
+  var fuDue = followInfo.due;
   return {status: status, sentDate: sentDate, fuSent: fuSent, fuDue: fuDue, blocked: blocked, outcome: s.outcome || '', note: s.note || '', owner: ownerOf(lead)};
 }
 function statusLabel(lead, e){
@@ -1669,7 +1791,7 @@ function fill(t, lead){
   var c = (lead.commodity || '').split(',')[0].trim() || (lead.service ? lead.service.toLowerCase() : 'your product');
   return String(t||'').replace(/\{company\}/g, short).replace(/\{commodity\}/g, c).replace(/\{country\}/g, lead.country || '');
 }
-function openerFor(lead){
+function hubBaseOpener(lead){
   if (!lead.precious && lead.subject && lead.body && lead.status === 'not_sent') return {subject: lead.subject, body: lead.body};
   var s = null;
   if (lead.logistics) s = scriptByTitle(/ship|forward|clear/i.test(lead.service) ? 'Shipping partner opener' : 'Trucking partner opener');
@@ -1692,11 +1814,6 @@ function openerFor(lead){
   if (lead.type === 'buyer' && !lead.precious && lead.commodity) subj = 'Introduction from AFRI-TITAN RESOURCES: ' + lead.commodity.split(',')[0].trim();
   return {subject: subj, body: fill(s.body, lead), generic: true};
 }
-function followText(lead){
-  var f = scriptByTitle('First follow up (same thread)') || DATA.scripts[3];
-  var subj = lead.subject ? ('Re: ' + lead.subject.replace(/^re:\s*/i, '')) : 'Following up on my earlier email';
-  return {subject: subj, body: fill(f.body, lead)};
-}
 function typeLabel(l){ if(l.partnerTypes && l.partnerTypes.length && l.type === 'partner')return 'Partner: ' + l.partnerTypes.join(', '); return l.type === 'buyer' ? 'Buyer' : l.type === 'mandate' ? 'Mandate or seller' : l.type === 'partner' ? ('Partner' + (l.subtype ? ': ' + l.subtype : '')) : 'Other'; }
 
 // ---------- cards ----------
@@ -1709,7 +1826,9 @@ function leadCard(lead, mode){
   h += '<div class="chips">';
   h += '<span class="chip ' + (e.blocked ? 'red' : e.status === 'sent' ? 'blue' : e.status === 'replied' ? 'green' : '') + '">' + esc(statusLabel(lead, e)) + '</span>';
   if (e.fuDue) h += '<span class="chip gold">Follow up due</span>';
-  if (e.fuSent) h += '<span class="chip">Follow up sent</span>';
+  if (e.fuSent) h += '<span class="chip">All follow ups sent</span>';
+  else if(e.status==='sent'&&e.sentDate){var hfi=hubFollow(lead);if(hfi.stage)h+='<span class="chip">Day '+hfi.stage+' follow up: '+esc(hfi.date)+'</span>';}
+  if(hubWarm(lead))h+='<span class="chip green">Warm lead</span>';
   h += '<span class="chip' + (lead.vetting === 'LEGIT' ? ' green' : '') + '">' + esc(lead.vetting) + '</span>';
   if (lead.wave === 'monday') h += '<span class="chip gold">Monday 4 Jan wave</span>';
   if (lead.wave === 'next') h += '<span class="chip gold">Next wave</span>';
@@ -1759,7 +1878,7 @@ function leadCard(lead, mode){
     h += '<button class="btn small" data-act="copy" data-id="' + esc(lead.id) + '" data-mode="' + (isFollow ? 'follow' : 'intro') + '">Copy text</button>';
     if (e.status === 'not_sent') h += '<button class="btn small primary" data-act="sent" data-id="' + esc(lead.id) + '">Mark sent</button>';
     else h += '<button class="btn small" data-act="unsent" data-id="' + esc(lead.id) + '">Undo sent</button>';
-    if (e.status === 'sent' && !e.fuSent) h += '<button class="btn small" data-act="fusent" data-id="' + esc(lead.id) + '">Follow up sent</button>';
+    if (e.status === 'sent' && e.fuDue) h += '<button class="btn small" data-act="fusent" data-id="' + esc(lead.id) + '">Follow up sent</button>';
     if(e.status!=='replied')h += '<button class="btn small" data-act="replied" data-id="' + esc(lead.id) + '">Replied</button>';
     if(e.status!=='declined')h += '<button class="btn small" data-act="declined" data-id="' + esc(lead.id) + '">Declined</button>';
     if(e.status==='not_sent'||e.fuDue)h+='<button class="btn small listskip" data-listskip="1" data-taskskip="lead:'+esc(lead.id)+'">Skip</button>';
@@ -1774,7 +1893,7 @@ function leadCard(lead, mode){
     h += '<label class="f">Notes</label><textarea data-act="note" data-id="' + esc(lead.id) + '">' + esc(e.note) + '</textarea>';
     h += '<div class="actions2">';
     if(e.status==='not_sent')h+='<button class="btn small primary" data-act="sent" data-id="'+esc(lead.id)+'">Mark sent</button>';
-    if(e.status==='sent'&&!e.fuSent)h+='<button class="btn small" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
+    if(e.status==='sent'&&e.fuDue)h+='<button class="btn small" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
     if(e.status!=='replied')h+='<button class="btn small" data-act="replied" data-id="'+esc(lead.id)+'">Replied</button>';
     if(e.status!=='declined')h+='<button class="btn small" data-act="declined" data-id="'+esc(lead.id)+'">Declined</button>';
     h+='<button class="btn small" data-act="dnc" data-id="'+esc(lead.id)+'">Do not contact</button></div>';
@@ -1821,7 +1940,7 @@ function renderToday(){
   h += '<h2>Next wave (' + nxt.length + ')</h2>';
   nxt.forEach(function(l){ h += leadCard(l); });
   var top = DATA.leads.filter(function(l){ var e = eff(l); return e.status === 'not_sent' && !l.held && !e.blocked && !l.wave; })
-    .sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); }).slice(0, 10);
+    .sort(hubSortLeads).slice(0, 10);
   h += '<h2>Top leads by priority</h2>';
   top.forEach(function(l){ h += leadCard(l); });
   if (due.length){ h += '<h2>Follow ups due (oldest ' + Math.min(5, due.length) + ')</h2>'; due.slice().sort(function(a,b){ return (eff(a).sentDate||'').localeCompare(eff(b).sentDate||''); }).slice(0,5).forEach(function(l){ h += leadCard(l, 'follow'); }); }
@@ -1947,7 +2066,7 @@ function renderLeadList(){
     if (filters.owner && filters.owner !== 'me' && filters.owner !== 'none' && e.owner !== filters.owner) return false;
     if(!filters.status&&dismissedLeads.leads[l.id])return false;
     return matchStatus(l, e, filters.status);
-  }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  }).sort(hubSortLeads);
   list=skippedOrder(list);
   document.getElementById('lcount').textContent = list.length + ' leads';
   var max = 150;
@@ -1974,7 +2093,7 @@ function renderLogistics(){
     if (q && (l.company + ' ' + l.country + ' ' + l.reason + ' ' + (l.serviceRaw||'')).toLowerCase().indexOf(q) < 0) return false;
     if(!lfilters.status&&dismissedLeads.logistics[l.id])return false;
     return matchStatus(l, e, lfilters.status);
-  }).sort(function(a,b){ return b.priority - a.priority || a.company.localeCompare(b.company); });
+  }).sort(hubSortLeads);
   list=skippedOrder(list);
   h += '<div class="count">' + list.length + ' logistics leads</div>';
   h += list.slice(0, 150).map(function(l){ return leadCard(l); }).join('') || '<div class="note">No logistics leads match.</div>';
@@ -2003,7 +2122,9 @@ function renderDeals(){
 function renderFollow(){
   var due = dueList().sort(function(a,b){ return (eff(a).sentDate || '').localeCompare(eff(b).sentDate || ''); });
   var h = '<h2>Follow ups due (' + due.length + ')</h2>';
-  h += '<div class="infobox">One follow up per lead, 5 or more days after the first email, only where no reply is recorded. Send it as a reply in the same email thread. Reply records in the files are incomplete, so check the thread before sending.</div>';
+  var upcoming=DATA.leads.filter(function(l){var e=eff(l),f=hubFollow(l);return e.status==='sent'&&!e.blocked&&!f.due&&f.remaining.length&&!f.stopped&&f.date;}).sort(function(a,b){return hubFollow(a).date.localeCompare(hubFollow(b).date);});
+  h+='<details class="card"><summary>Upcoming follow ups ('+upcoming.length+')</summary>'+upcoming.slice(0,100).map(function(l){var f=hubFollow(l);return '<div class="hubitem"><b>'+esc(l.company)+'</b><div class="note">Day '+f.stage+' | '+esc(f.date)+' | '+esc(memberName(ownerOf(l))||'Not assigned')+'</div></div>';}).join('')+'</details>';
+  h += '<div class="infobox">Follow ups appear on day 3, day 7 and day 14 after the first message, only where no reply is recorded. Send it as a reply in the same email thread. Reply records in the files are incomplete, so check the thread before sending.</div>';
   var byMonth = {};
   due.forEach(function(l){ var m = (eff(l).sentDate || '').slice(0,7); byMonth[m] = (byMonth[m]||0)+1; });
   h += '<div class="note">By month of first email: ' + Object.keys(byMonth).sort().map(function(m){ return esc(m) + ': ' + byMonth[m]; }).join(', ') + '</div>';
@@ -2011,12 +2132,13 @@ function renderFollow(){
   h += '<div class="note">' + due.filter(function(l){ return l.vetting === 'LEGIT'; }).length + ' are vetted LEGIT. ' + mine + ' are assigned to you.</div>';
   h += '<div class="actions2"><button class="btn small' + (followMine ? ' primary' : '') + '" id="fminetoggle">' + (followMine ? 'Show all' : 'Show only mine') + '</button></div>';
   var show = followMine ? due.filter(function(l){ return eff(l).owner === ME; }) : due;
-  show.slice(0, 120).forEach(function(l){ h += leadCard(l, 'follow'); });
-  if (show.length > 120) h += '<div class="note">Showing the first 120.</div>';
+  show.slice(0, followLimit).forEach(function(l){ h += leadCard(l, 'follow'); });
+  if (show.length > followLimit) h += '<div class="note">Showing '+followLimit+' of '+show.length+'.</div><button class="btn" id="fmore">Show more follow ups</button>';
   document.getElementById('tab-follow').innerHTML = h;
-  document.getElementById('fminetoggle').addEventListener('click', function(){ followMine = !followMine; renderFollow(); });
+  document.getElementById('fminetoggle').addEventListener('click', function(){ followMine = !followMine; followLimit=120; renderFollow(); });
+  if(document.getElementById('fmore'))document.getElementById('fmore').addEventListener('click',function(){followLimit+=120;renderFollow();hubAddSections('follow');});
 }
-var followMine = false;
+var followMine = false, followLimit = 120;
 
 // ---------- scripts ----------
 var scriptQ = '';
@@ -2197,7 +2319,14 @@ function nextQueue(){
   var items = [];
   w.deals.concat(w.directorItems).forEach(function(d){ items.push({kind:'deal', deal:d, key:'deal:' + d.counterparty}); });
   w.follow.forEach(function(l){ items.push({kind:'follow', lead:l, key:'lead:' + l.id}); });
-  w.leads.filter(function(l){ return !l.held; }).sort(function(a,b){ return b.priority - a.priority; }).forEach(function(l){ items.push({kind:'lead', lead:l, key:'lead:' + l.id}); });
+  w.leads.filter(function(l){ return !l.held&&!lockedByOther(l)&&!sharedGet('bad:'+l.id); }).sort(hubSortLeads).forEach(function(l){ items.push({kind:'lead', lead:l, key:'lead:' + l.id}); });
+  items=items.filter(function(i){return i.kind!=='deal'||true;});
+  var firstLead=items.findIndex(function(i){return i.kind!=='deal';});
+  if(firstLead>=0){
+    var tail=items.slice(firstLead);
+    tail=tail.filter(function(i){return !i.lead||hubWarm(i.lead);}).concat(tail.filter(function(i){return i.lead&&!hubWarm(i.lead);}));
+    items=items.slice(0,firstLead).concat(tail);
+  }
   var fresh = items.filter(function(i){ return skipped[i.key] !== todayStr(); });
   var order=state.skipOrder||{};
   var later = items.filter(function(i){ return skipped[i.key] === todayStr(); });
@@ -2217,7 +2346,7 @@ function renderMyWork(){
   }
   var ready = w.leads.filter(function(l){ return !l.held; }), held = w.leads.filter(function(l){ return l.held; });
   h += '<details><summary>My leads to contact (' + ready.length + ')</summary>';
-  skippedOrder(ready.sort(function(a,b){ return b.priority - a.priority; })).forEach(function(l){ h += leadCard(l); });
+  skippedOrder(ready.sort(hubSortLeads)).forEach(function(l){ h += leadCard(l); });
   h += '</details>';
   if (held.length){ h += '<details><summary>Held leads assigned to me (' + held.length + ')</summary><div class="note">Held until fully checked. Do not contact yet.</div>'; held.forEach(function(l){ h += leadCard(l); }); h += '</details>'; }
   h += '<details><summary>My follow ups due (' + w.follow.length + ')</summary>';
@@ -2553,7 +2682,7 @@ function builderOut(){
   h += '<button class="btn" id="bcopy">Copy</button>';
   if(!e.blocked&&!lead.localNew){
     if(e.status==='not_sent')h+='<button class="btn primary" data-act="sent" data-id="'+esc(lead.id)+'">Mark sent</button>';
-    else if(e.status==='sent'&&!e.fuSent)h+='<button class="btn" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
+    else if(e.status==='sent'&&e.fuDue)h+='<button class="btn" data-act="fusent" data-id="'+esc(lead.id)+'">Follow up sent</button>';
     if(e.status!=='replied')h+='<button class="btn" data-act="replied" data-id="'+esc(lead.id)+'">Replied</button>';
     if(e.status!=='declined')h+='<button class="btn" data-act="declined" data-id="'+esc(lead.id)+'">Declined</button>';
     h+='<button class="btn" data-act="dnc" data-id="'+esc(lead.id)+'">Do not contact</button>';
@@ -2715,6 +2844,7 @@ function changeLead(id,act,target){
  if(actionRestriction&&(act==='sent'||act==='fusent')){toast(actionRestriction);return;}
  if(act==='sent'&&before.status!=='not_sent')return;
  if(act==='fusent'&&(before.status!=='sent'||before.fuSent))return;
+ if(act==='fusent'&&!before.fuDue){toast('The next follow up is not due yet');return;}
  if((act==='replied'||act==='declined')&&before.status===act)return;
  var v=preserveView(),u=backupLead(id,target),x=ls(id),key='lead:'+id;
  if(act==='sent'){reserveLead(lead);x.status='sent';x.sentDate=todayStr();x.sentBy=ME;}
@@ -2724,7 +2854,14 @@ function changeLead(id,act,target){
    x.contactLock=null;
    x.contactLockCleared=true;
  }
- if(act==='fusent'){x.followUpSent=true;x.followUpSentDate=todayStr();}
+ if(act==='sent')x.abVariant=hubAB(lead);
+ if(act==='fusent'){
+   var fi=hubFollow(lead);
+   x.fuDone=[3,7,14].filter(function(d){return fi.done.indexOf(d)>=0||d<=fi.stage;});
+   x.followUpSent=x.fuDone.length===3;
+   x.followUpSentDate=todayStr();
+ }
+ if(act==='unsent'){x.fuDone='';x.followUpSent=false;x.followUpSentDate='';x.abVariant='';}
  if(act==='replied')x.status='replied';
  if(act==='declined')x.status='declined';
  if(act==='dnc'){
