@@ -818,7 +818,6 @@ window.addEventListener('click', function(ev){
   }
  }
 }, true);
-onHub('started', function(){ loadHubModule('hub-u1-outreach').catch(function(){}); });
 
 
 var hubPublicEndpoint=null;
@@ -909,6 +908,8 @@ function renderHubToolbar(){
 
 
 
+
+onHub('started', function(){ loadHubModule('hub-u1-outreach').catch(function(){}); });
 /* LAZY BRIDGE START */
 var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84", "hub-u1-outreach": "620cd5c68b8b"};
 

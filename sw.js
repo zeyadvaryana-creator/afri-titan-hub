@@ -1,5 +1,5 @@
 
-var CACHE='afri-titan-hub-eb1b1ca8e6ec';
+var CACHE='afri-titan-hub-0dbaead8a28b';
 var ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./hub-team.js?v=eee3159f8f1d", "./hub-outreach.js?v=43a71e61049b", "./hub-quality.js?v=5fedb58fabb0", "./hub-deals.js?v=23ae50a0dce3", "./hub-learning.js?v=4fc81b0113f1", "./hub-system.js?v=2ef2b78b6b84", "./hub-u1-outreach.js?v=620cd5c68b8b"];
 var SCOPE=new URL(self.registration.scope);
 self.addEventListener('install',function(event){
