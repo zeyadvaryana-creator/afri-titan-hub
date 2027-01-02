@@ -925,6 +925,7 @@ function renderHubToolbar(){
 
 
 
+
 /* LAZY BRIDGE START */
 var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84", "hub-u1-outreach": "620cd5c68b8b", "hub-u2-deals": "cbce96a91194", "hub-u3-leads-safety": "f0d4898bd290", "hub-u4-team-market-fun": "ead61afedbd1"};
 
@@ -4923,6 +4924,9 @@ var GAMES=[
  ['memory','Match the Grade','Match commodity cards with their specifications.'],
  ['tycoon','Port Tycoon','Manage berths, trucks and ships waiting at the port.'],
  ['chain','Deal Chain Puzzle','Put the steps of a safe commodity deal in order.'],
+ ['freightracer','Freight Rate Racer','Steer your bulk ship to collect CIF charters and dodge port storms.'],
+ ['lcchecker','LC Checker Challenge','Accept compliant irrevocable LCs at sight and reject risky terms.'],
+ ['spotscam','Spot the Scam Email','Separate legitimate commodity enquiries from scam traps.'],
 ];
 var G=null;
 function shuffleX(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -5424,7 +5428,7 @@ function dailyChallenge(day){
  day=day||todayStr();
  var n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);
  var g=GAMES[((n%GAMES.length)+GAMES.length)%GAMES.length];
- var targets={diesel:180,loader:120,grade:60,port:240,quiz:60,scam:60,convoy:180,tetris:150,trader:80,memory:100,tycoon:150,chain:150};
+ var targets={diesel:180,loader:120,grade:60,port:240,quiz:60,scam:60,convoy:180,tetris:150,trader:80,memory:100,tycoon:150,chain:150,freightracer:150,lcchecker:200,spotscam:200};
  return {id:g[0],name:g[1],day:day,target:targets[g[0]]||100,bonus:100};
 }
 function weeklyGameRows(week){
