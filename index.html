@@ -763,6 +763,63 @@ addHubSection('team','hub-presence-section','Who is working on what','hub-team',
 addHubSection('team','hub-mentions-section','Mentions and handovers for me','hub-team','inboxPanel');
 addHubSection('team','hub-summary-section','Daily team summary','hub-team','summaryPanel');
 addHubSection('team','hub-dashboard-section','Team dashboard','hub-team','dashboardPanel',['zeyad','lucky']);
+addHubSection('today','hub-u1-safety','Outreach safety guard, mailbox caps, bounces and reply inbox','hub-u1-outreach','u1SafetyPanel');
+addHubSection('follow','hub-u1-safety-fu','Outreach safety guard, bounces and reply inbox','hub-u1-outreach','u1SafetyPanel');
+addHubSection('scripts','hub-u1-writer','Follow up writer, LinkedIn, languages, preview and checks','hub-u1-outreach','u1WriterPanel');
+addHubSection('scripts','hub-u1-calls','Call scripts, outcomes, callbacks, clocks, holidays and heat map','hub-u1-outreach','u1CallsPanel');
+
+// Pre-send already-contacted, bounce, DNC and mailbox cap guard (upgrades 22, 23, 24, 39)
+function u1PreSendCheck(email, leadId, isFollowUp){
+ var em = String(email || '').trim().toLowerCase();
+ if (!em && leadId){ var _ld = findLead(leadId); if (_ld) em = String(_ld.email || '').trim().toLowerCase(); }
+ if (typeof window.u1GuardCheck === 'function') return window.u1GuardCheck(em, leadId, isFollowUp);
+ if (!DATA) return {stop:false};
+ if (em){
+  var bHit = (DATA.bounces || []).some(function(b){ return String(b.email || '').toLowerCase() === em; }) ||
+   sharedList('u1_bounce').some(function(b){ return String(b.email || '').toLowerCase() === em; });
+  if (bHit) return {stop:true, hard:true, reason:'This address bounced before. Do not send.'};
+  var dHit = (DATA.dnc || []).some(function(d){ return String(d.email || '').toLowerCase() === em; }) ||
+   sharedList('u1_dnc').some(function(d){ return String(d.email || '').toLowerCase() === em; });
+  if (dHit) return {stop:true, hard:true, reason:'This address is on the Do Not Contact list.'};
+  if (!isFollowUp && DATA.sentLog && DATA.sentLog[em]){
+   return {stop:true, hard:false, reason:'Already contacted in sent log (' + ((DATA.sentLog[em].dates || []).join(', ') || 'earlier') + '). Do not resend.'};
+  }
+  if (!isFollowUp){
+   var sentHit = (DATA.leads || []).filter(function(l){ return String(l.email || '').toLowerCase() === em && (eff(l).status === 'sent' || eff(l).status === 'replied'); })[0];
+   if (sentHit) return {stop:true, hard:false, reason:'Already contacted in hub (' + sentHit.company + ', ' + (eff(sentHit).sentDate || eff(sentHit).status) + ').'};
+  }
+ }
+ if (limitReached('email')) return {stop:true, hard:true, reason:'Daily send cap reached for your mailbox (' + limitFor('email', ME) + ' emails today).'};
+ return {stop:false};
+}
+window.addEventListener('click', function(ev){
+ if (!DATA || !ev.target.closest) return;
+ var a = ev.target.closest('a[href^="mailto:"],a[data-webmail]');
+ if (!a || a.getAttribute('data-u1override') === '1') return;
+ var href = a.getAttribute('href') || '';
+ var to = '';
+ if (/^mailto:/i.test(href)) to = decodeURIComponent(href.replace(/^mailto:/i, '').split('?')[0] || '');
+ else { try { to = new URL(href).searchParams.get('to') || ''; } catch(e){} }
+ var card = a.closest('[data-id]');
+ var id = a.getAttribute('data-lead') || (card && card.getAttribute('data-id')) || '';
+ var isFu = !!(card && card.getAttribute('data-mode') === 'follow') || /follow/i.test(a.textContent || '');
+ var chk = u1PreSendCheck(to, id, isFu);
+ if (chk && chk.stop){
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if (chk.hard){ toast(chk.reason); return; }
+  var box = hubModal('Already contacted warning', '<div class="warnbox"><b>Stop and check:</b> ' + esc(chk.reason) + '</div><div class="hubactions"><button type="button" class="btn primary" data-hubclose="1">Cancel (recommended)</button>' + ((ME === 'zeyad' || ME === 'lucky') ? '<button type="button" class="btn small" id="u1allowonce">Director override once</button>' : '') + '</div>');
+  if (byId('u1allowonce')){
+   byId('u1allowonce').addEventListener('click', function(){
+    closeHubModal();
+    a.setAttribute('data-u1override', '1');
+    a.click();
+    setTimeout(function(){ a.removeAttribute('data-u1override'); }, 500);
+   });
+  }
+ }
+}, true);
+onHub('started', function(){ loadHubModule('hub-u1-outreach').catch(function(){}); });
+
 
 var hubPublicEndpoint=null;
 function hubValidSyncUrl(u){return /^https:\/\/script\.google\.com\/(?:u\/\d+\/)?(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(u||''));}
@@ -850,8 +907,10 @@ function renderHubToolbar(){
 
 
 
+
+
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84", "hub-u1-outreach": "620cd5c68b8b"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -1285,6 +1344,7 @@ touch:{enumerable:true,configurable:true,get:function(){try{return touch;}catch(
 traderGame:{enumerable:true,configurable:true,get:function(){try{return traderGame;}catch(e){return undefined;}},set:function(v){traderGame=v;}},
 tycoonGame:{enumerable:true,configurable:true,get:function(){try{return tycoonGame;}catch(e){return undefined;}},set:function(v){tycoonGame=v;}},
 typeLabel:{enumerable:true,configurable:true,get:function(){try{return typeLabel;}catch(e){return undefined;}},set:function(v){typeLabel=v;}},
+u1PreSendCheck:{enumerable:true,configurable:true,get:function(){try{return u1PreSendCheck;}catch(e){return undefined;}},set:function(v){u1PreSendCheck=v;}},
 undoChange:{enumerable:true,configurable:true,get:function(){try{return undoChange;}catch(e){return undefined;}},set:function(v){undoChange=v;}},
 undoSendUse:{enumerable:true,configurable:true,get:function(){try{return undoSendUse;}catch(e){return undefined;}},set:function(v){undoSendUse=v;}},
 uniq:{enumerable:true,configurable:true,get:function(){try{return uniq;}catch(e){return undefined;}},set:function(v){uniq=v;}},
@@ -2534,7 +2594,7 @@ function limitDay(L,who){
  return day;
 }
 function limitFor(channel, who){
-  if (channel === 'email') return 15;
+  if (channel === 'email'){ var _mc = typeof sharedGet === 'function' ? sharedGet('u1_mcap:' + (who || ME)) : null; return (_mc && Number(_mc.cap) > 0) ? Math.min(50, Math.max(1, Number(_mc.cap))) : (DATA && DATA.dailyCap ? DATA.dailyCap : 15); }
   if (channel === 'whatsapp') return 30;
   if (channel === 'linkedin') return 20;
   if (channel === 'form') return 20;
