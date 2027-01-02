@@ -774,6 +774,9 @@ addHubSection('leads','hub-u3-leads','Lead inspector, vetting, registries, tags,
 addHubSection('leads','hub-u3-data','CSV import, Excel export and duplicate lead merger','hub-u3-leads-safety','u3DataPanel');
 addHubSection('help','hub-u3-safety','Fraud library, upfront fee detector, watermark, PIN lock, auto logout and access log','hub-u3-leads-safety','u3SafetySuitePanel');
 addHubSection('today','hub-u3-safety-top','Safety suite, upfront fee detector, PIN lock and backup','hub-u3-leads-safety','u3SafetySuitePanel');
+addHubSection('team','hub-u4-team','Check ins, replies leaderboard, tasks, Lucky queue, calendar, briefs, training, quiz, kudos and awards','hub-u4-team-market-fun','u4TeamPanel');
+addHubSection('commodities','hub-u4-market','Price chart, alerts, freight, SA diesel, weekly notes, competitors, country risk, gallery, grades and calendar','hub-u4-team-market-fun','u4MarketPanel');
+addHubSection('company','hub-u4-story','Company story timeline (verified milestones)','hub-u4-team-market-fun','u4StoryPanel');
 
 // Pre-send already-contacted, bounce, DNC and mailbox cap guard (upgrades 22, 23, 24, 39)
 function u1PreSendCheck(email, leadId, isFollowUp){
@@ -796,6 +799,7 @@ function u1PreSendCheck(email, leadId, isFollowUp){
    if (sentHit) return {stop:true, hard:false, reason:'Already contacted in hub (' + sentHit.company + ', ' + (eff(sentHit).sentDate || eff(sentHit).status) + ').'};
   }
  }
+ if (ME !== 'zeyad' && ME !== 'lucky' && !(sharedGet('u4_quiz:' + ME) && sharedGet('u4_quiz:' + ME).passed)) return {stop:true, hard:true, reason:'Complete the 5 question Rule Quiz in the Team tab before sending outreach.'};
  if (limitReached('email')) return {stop:true, hard:true, reason:'Daily send cap reached for your mailbox (' + limitFor('email', ME) + ' emails today).'};
  return {stop:false};
 }
@@ -919,8 +923,10 @@ function renderHubToolbar(){
 
 
 
+
+
 /* LAZY BRIDGE START */
-var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84", "hub-u1-outreach": "620cd5c68b8b", "hub-u2-deals": "cbce96a91194", "hub-u3-leads-safety": "f0d4898bd290"};
+var lazyManifest={"hub-team": "eee3159f8f1d", "hub-outreach": "43a71e61049b", "hub-quality": "5fedb58fabb0", "hub-deals": "23ae50a0dce3", "hub-learning": "4fc81b0113f1", "hub-system": "2ef2b78b6b84", "hub-u1-outreach": "620cd5c68b8b", "hub-u2-deals": "cbce96a91194", "hub-u3-leads-safety": "f0d4898bd290", "hub-u4-team-market-fun": "ead61afedbd1"};
 
 var lazyLoading={},lazyLoaded={},lazyEnv=null,hubHooks={};
 function loadHubModule(name){
@@ -1403,6 +1409,7 @@ function onHub(name,fn){(hubHooks[name]=hubHooks[name]||[]).push(fn);}
 onHub('started', function(){ loadHubModule('hub-u1-outreach').catch(function(){}); });
 onHub('started', function(){ loadHubModule('hub-u2-deals').catch(function(){}); });
 onHub('started', function(){ loadHubModule('hub-u3-leads-safety').catch(function(){}); });
+onHub('started', function(){ loadHubModule('hub-u4-team-market-fun').catch(function(){}); });
 onHub('leadTools',function(l){
  var items=[
  ['hub-outreach','openComposer','Write a message'],
@@ -5079,6 +5086,8 @@ function startGame(id){
  if(id==='quiz'||id==='scam')questionGame(body,id);
  var extra={convoy:convoyGame,tetris:tetrisGame,trader:traderGame,memory:memoryGame,tycoon:tycoonGame,chain:chainGame};
  if(extra[id])extra[id](body);
+ if(typeof window.u4StartGame==='function'&&window.u4StartGame(id,body))return;
+ if(id==='freightracer'||id==='lcchecker'||id==='spotscam'){withHubModule('hub-u4-team-market-fun',function(){if(window.u4StartGame)window.u4StartGame(id,body);});}
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)pauseGame();});
 window.addEventListener('pagehide',pauseGame);
